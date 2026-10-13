@@ -1,0 +1,20 @@
+<div class="pn-registrar">
+  {% if estado != 'hecha' %}
+  <form method="post" action="{% url 'plan_registrar' finca.pk %}" class="pn-registrar-form">
+    {% csrf_token %}<input type="hidden" name="fraccion" value="{{ n }}">
+    <label><span>Fecha</span><input type="date" name="fecha" value="{{ hoy|date:'Y-m-d' }}" min="{{ d.inicio|date:'Y-m-d' }}"></label>
+    <label><span>Responsable</span><input type="text" name="responsable" maxlength="80" placeholder="Opcional"></label>
+    <details class="pn-elegir-lotes"><summary>Solo algunos lotes</summary>
+      <div class="pn-lotes-check">{% for r in d.lotes %}<label><input type="checkbox" name="lotes" value="{{ r.lote.pk }}"><span>{{ r.lote.codigo }}</span></label>{% endfor %}</div>
+      <small>Si no marcas ninguno se registran todos los lotes pendientes.</small></details>
+    <button class="button button-small">✓ Registrar como aplicada</button>
+  </form>
+  {% endif %}
+  {% if hechos %}
+  <form method="post" action="{% url 'plan_registrar' finca.pk %}" class="pn-deshacer">
+    {% csrf_token %}<input type="hidden" name="fraccion" value="{{ n }}"><input type="hidden" name="accion" value="deshacer">
+    <span>{% if estado == 'hecha' %}Registrada en la bitácora de la finca.{% else %}Registrada en parte.{% endif %}</span>
+    <button class="button-link" data-confirmar="¿Quitar de la bitácora las aplicaciones registradas de esta fracción?">Deshacer registro</button>
+  </form>
+  {% endif %}
+</div>

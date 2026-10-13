@@ -1,0 +1,233 @@
+/* ============================================
+   LOTES: estados, plano dibujado y gestión
+   Estados = paleta de estado (verde/rojo) + morado
+   para "curado"; siempre acompañados de icono y texto.
+   ============================================ */
+:root{
+  --lote-sano:#24a148;--lote-sano-bg:#d9efdf;
+  --lote-enfermo:#da1e28;--lote-enfermo-bg:#fbd9db;
+  --lote-curado:#8a3ffc;--lote-curado-bg:#e8daff;
+  --plano-papel:#f7f3e8;--plano-curva:#e6dcc3;--plano-tinta:#3b3326;--plano-idle:#ece4cf;
+}
+[data-theme="carbon-gray-100"]{
+  --lote-sano:#42be65;--lote-sano-bg:#1c3a26;
+  --lote-enfermo:#fa4d56;--lote-enfermo-bg:#4a1d20;
+  --lote-curado:#a56eff;--lote-curado-bg:#34254f;
+  --plano-papel:#1f1f1f;--plano-curva:#333;--plano-tinta:#e0d7c3;--plano-idle:#2b2b2b;
+}
+.texto-enfermo{color:var(--lote-enfermo)}
+
+/* ---------- Plano SVG (tipo dibujo) ---------- */
+.plano{position:relative;width:100%;height:100%}
+.plano-svg{display:block;width:100%;height:100%}
+.plano-fondo{fill:var(--plano-papel)}
+.plano-curvas path{fill:none;stroke:var(--plano-curva);stroke-width:1}
+.plano-sombra{fill:rgba(0,0,0,.08)}
+.plano-contorno{fill:none;stroke:var(--plano-tinta);stroke-width:2;stroke-linejoin:round}
+.plano-lotes .lote{stroke:var(--plano-tinta);stroke-width:.8;stroke-opacity:.55;transition:fill .2s ease,stroke-width .15s ease}
+.plano-lotes .lote.estado-sano{fill:var(--lote-sano-bg)}
+.plano-lotes .lote.estado-enfermo{fill:var(--rayas)}
+.plano-lotes .lote.estado-curado{fill:var(--lote-curado-bg)}
+.plano-lotes .lote.is-idle{fill:var(--plano-idle);stroke-opacity:.2}
+.plano-lotes .lote.is-clickable{cursor:pointer}
+.plano-lotes .lote.is-clickable:hover{stroke-width:2;stroke-opacity:1}
+.plano-lotes .lote.is-selected{stroke:var(--blue);stroke-width:3;stroke-opacity:1}
+.plano-lotes .lote:focus{outline:none;stroke:var(--blue);stroke-width:2.5;stroke-opacity:1}
+.rayas-fondo{fill:var(--lote-enfermo-bg)}
+.rayas-linea{stroke:var(--lote-enfermo);stroke-width:1.4;stroke-opacity:.45}
+.plano-matas .mata{fill:var(--lote-sano);opacity:.55;pointer-events:none}
+.plano-matas .mata.estado-enfermo{fill:var(--lote-enfermo);opacity:.6}
+.plano-matas .mata.estado-curado{fill:var(--lote-curado)}
+.plano-etiquetas text{pointer-events:none;text-anchor:middle;font:600 10px var(--font-mono);fill:var(--plano-tinta);paint-order:stroke;stroke:var(--plano-papel);stroke-width:3px;stroke-linejoin:round}
+.plano-etiquetas .estado-enfermo{fill:var(--lote-enfermo)}
+.plano-etiquetas .estado-curado{fill:var(--lote-curado)}
+.plano-escala rect{fill:var(--plano-tinta)}
+.plano-escala rect.alt{fill:var(--plano-papel);stroke:var(--plano-tinta);stroke-width:.8}
+.plano-escala text,.plano-rot{font:9px var(--font-mono);fill:var(--plano-tinta)}
+.plano-norte circle{fill:var(--plano-papel);stroke:var(--plano-tinta);stroke-width:.8}
+.plano-norte path{fill:var(--plano-tinta)}
+.plano-norte text{text-anchor:middle;font:600 8px var(--font-mono);fill:var(--plano-tinta)}
+.finca-mini-plano{position:relative;height:210px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--plano-papel)}
+.diagnosis .finca-mini-plano{height:190px}
+.plano-frame{height:360px;background:var(--plano-papel)}
+.plano-leyenda{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;list-style:none;margin:0;padding:9px 14px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+.plano-leyenda li{display:flex;align-items:center;gap:6px}
+.plano-leyenda i{width:10px;height:10px;border:1.5px solid}
+.plano-leyenda b{font:600 11px var(--font-mono);color:var(--ink)}
+.plano-leyenda .plano-ayuda{margin-left:auto;font:10px var(--font-mono)}
+.map-card .plano-leyenda{border-top:1px solid var(--line);border-bottom:0}
+i.estado-sano{background:var(--lote-sano-bg);border-color:var(--lote-sano)}
+i.estado-enfermo{background:repeating-linear-gradient(45deg,var(--lote-enfermo-bg) 0 2px,var(--lote-enfermo) 2px 3px);border-color:var(--lote-enfermo)}
+i.estado-curado{background:var(--lote-curado-bg);border-color:var(--lote-curado)}
+
+/* ---------- Estados sobre el satélite ---------- */
+.terrain-cell.estado-sano{fill:#42be65;fill-opacity:.22}
+.terrain-cell.estado-enfermo{fill:#da1e28;fill-opacity:.45}
+.terrain-cell.estado-curado{fill:#8a3ffc;fill-opacity:.38}
+.terrain-cell.is-clickable{cursor:pointer}
+.terrain-cell.is-clickable:hover{fill-opacity:.55;stroke-width:2}
+.terrain-cell.is-selected{stroke:#fff;stroke-width:4;stroke-opacity:1;fill-opacity:.55}
+.terrain-label{background:none!important;border:0!important}
+.terrain-label span{display:inline-block;transform:translate(-50%,-50%);padding:1px 5px;background:rgba(22,22,22,.72);color:#fff;font:600 10px var(--font-mono);white-space:nowrap}
+.terrain-label.estado-enfermo span{background:#da1e28}
+.terrain-label.estado-curado span{background:#8a3ffc}
+.terrain-rotate span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#f1c21b;color:#161616;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5);font:700 14px var(--font-sans);cursor:grab}
+.terrain-tooltip{border-radius:0;font:11px var(--font-mono)}
+
+
+/* ---------- Controles del terreno (formulario) ---------- */
+.terreno-panel{margin:22px 0 4px;padding:16px 18px 6px;border:1px solid var(--line);background:var(--cream)}
+.terreno-panel legend{padding:0 6px;font-size:13px;font-weight:700}
+
+/* ---------- Ficha de finca: pestañas + panel de lote ---------- */
+.vista-tabs{display:flex}
+.vista-tabs button{padding:6px 12px;border:1px solid var(--line);background:transparent;color:var(--muted);font:500 11px var(--font-mono);cursor:pointer}
+.vista-tabs button+button{border-left:0}
+.vista-tabs button.is-active{background:var(--blue);border-color:var(--blue);color:#fff}
+.lote-panel{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line)}
+.lote-panel-empty{margin:auto;padding:30px 24px;text-align:center}
+.lote-panel-icon{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 12px;border:1px dashed var(--blue);color:var(--blue);font-size:22px}
+.lote-panel-empty strong{display:block;font-size:15px}
+.lote-panel-empty p{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.lote-panel-body{padding:18px}
+.lote-panel-head{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.lote-panel-head strong{display:block;font-size:18px;margin-top:3px}
+.lote-code{display:grid;place-items:center;flex:none;min-width:42px;height:42px;padding:0 6px;background:var(--lote-sano-bg);border:2px solid var(--lote-sano);color:var(--ink);font:700 14px var(--font-mono)}
+.lote-code.estado-enfermo{background:var(--lote-enfermo-bg);border-color:var(--lote-enfermo)}
+.lote-code.estado-curado{background:var(--lote-curado-bg);border-color:var(--lote-curado)}
+.lote-name-row{display:flex;gap:8px}
+.lote-name-row input{flex:1;min-width:0}
+.lote-label{display:block;margin:18px 0 8px;font-size:13px;font-weight:700}
+.estado-switch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.estado-opt{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 12px var(--font-sans);cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.estado-opt i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font:700 11px var(--font-mono);font-style:normal;color:#fff}
+.estado-opt.estado-sano i{background:var(--lote-sano)}
+.estado-opt.estado-enfermo i{background:var(--lote-enfermo)}
+.estado-opt.estado-curado i{background:var(--lote-curado)}
+.estado-opt:hover{background:var(--layer-02)}
+.estado-opt.estado-sano.is-active{background:var(--lote-sano-bg);border-color:var(--lote-sano);box-shadow:inset 0 -3px var(--lote-sano)}
+.estado-opt.estado-enfermo.is-active{background:var(--lote-enfermo-bg);border-color:var(--lote-enfermo);box-shadow:inset 0 -3px var(--lote-enfermo)}
+.estado-opt.estado-curado.is-active{background:var(--lote-curado-bg);border-color:var(--lote-curado);box-shadow:inset 0 -3px var(--lote-curado)}
+.lote-facts{display:grid;grid-template-columns:1fr 1fr;margin:16px 0;border:1px solid var(--line)}
+.lote-facts div{padding:10px 12px;min-width:0}
+.lote-facts div+div{border-left:1px solid var(--line)}
+.lote-facts dt{color:var(--muted);font:10px var(--font-mono)}
+.lote-facts dd{margin:4px 0 0;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.lote-facts a{color:var(--blue)}
+.lote-status{min-height:16px;margin:10px 0 0;color:var(--muted);font:11px var(--font-mono)}
+.lotes-grid-section{margin:24px 0;background:var(--paper);border:1px solid var(--line)}
+.lotes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin:0 -1px -1px 0}
+.lote-card{display:flex;align-items:center;gap:10px;padding:12px 14px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;font:inherit;transition:background .15s ease}
+.lote-card:hover{background:var(--layer-02)}
+.lote-card .lote-code{min-width:36px;height:36px;font-size:12px}
+.lote-card.estado-enfermo .lote-code{background:var(--lote-enfermo-bg);border-color:var(--lote-enfermo)}
+.lote-card.estado-curado .lote-code{background:var(--lote-curado-bg);border-color:var(--lote-curado)}
+.lote-card.estado-enfermo small{color:var(--lote-enfermo)}
+.lote-card.is-selected{box-shadow:inset 4px 0 var(--blue);background:var(--layer-02)}
+.lote-card-copy{display:flex;flex-direction:column;min-width:0}
+.lote-card-copy strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lote-card-copy small{color:var(--muted);font:10px var(--font-mono);margin-top:2px}
+.finca-sheet-row{display:grid;grid-template-columns:repeat(6,1fr);margin-bottom:24px}
+.finca-sheet-row div{border-bottom:0;border-right:1px solid var(--line)}
+.finca-sheet-row div:last-child{border-right:0}
+
+/* ---------- Tarjeta de lote en el detalle del diagnóstico ---------- */
+.lote-status-card{margin-top:12px;padding:14px;border:1px solid var(--line);border-left:4px solid var(--lote-sano);background:var(--paper)}
+.lote-status-card.estado-enfermo{border-left-color:var(--lote-enfermo)}
+.lote-status-card.estado-curado{border-left-color:var(--lote-curado)}
+.lote-status-head{display:flex;align-items:center;gap:10px}
+.lote-status-head>div{flex:1;min-width:0}
+.lote-status-head strong{display:block;font-size:14px;margin-top:2px}
+.lote-badge{padding:4px 8px;font:600 10px var(--font-mono);background:var(--lote-sano-bg);color:var(--ink)}
+.lote-badge.estado-enfermo{background:var(--lote-enfermo-bg)}
+.lote-badge.estado-curado{background:var(--lote-curado-bg)}
+.lote-sugerencia{margin:12px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
+.lote-sugerencia strong{color:var(--ink)}
+.lote-status-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.lote-status-actions .estado-opt{padding:7px 10px;font-size:11px}
+
+@media(max-width:1000px){
+  .finca-sheet-row{grid-template-columns:repeat(3,1fr)}
+  .finca-sheet-row div:nth-child(3){border-right:0}
+}
+@media(max-width:700px){
+  .finca-sheet-row{grid-template-columns:1fr 1fr}
+  .estado-switch{grid-template-columns:1fr}
+  .plano-leyenda .plano-ayuda{margin-left:0;width:100%}
+}
+.finca-mini-plano .map-chip{top:10px;bottom:auto;left:10px}
+
+/* ---------- Transformación estilo Word sobre el mapa ---------- */
+.terrain-handle span{display:block;width:14px;height:14px;background:#fff;border:2px solid #0f62fe;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.terrain-handle.is-edge span{width:12px;height:12px;margin:1px;border-radius:50%}
+.terrain-handle.cursor-nwse span{cursor:nwse-resize}
+.terrain-handle.cursor-nesw span{cursor:nesw-resize}
+.terrain-handle.cursor-ew span{cursor:ew-resize}
+.terrain-handle.cursor-ns span{cursor:ns-resize}
+.terrain-handle span:hover{background:#0f62fe}
+.terrain-dims{background:none!important;border:0!important}
+.terrain-dims span{display:inline-block;transform:translate(-50%,-50%);padding:3px 8px;background:#0f62fe;color:#fff;font:500 10px var(--font-mono);white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.map-canvas.is-transforming .terrain-outline{stroke:#fff;stroke-dasharray:6 4}
+.map-canvas.is-transforming .terrain-label{opacity:.4}
+.map-toolbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:800;display:flex;align-items:center;background:rgba(22,22,22,.86);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.map-toolbar button{width:34px;height:32px;border:0;background:transparent;color:#f4f4f4;font:600 15px var(--font-sans);cursor:pointer}
+.map-toolbar button:hover{background:#0f62fe}
+.map-toolbar-sep{width:1px;height:18px;background:rgba(255,255,255,.25)}
+.map-canvas.is-empty~.map-toolbar{display:none}
+.terreno-guia{margin:4px 0 12px;color:var(--muted);font-size:12px;line-height:1.55}
+.terreno-guia b{color:var(--ink);font-weight:600}
+.terreno-lectura{display:grid;grid-template-columns:1fr 1fr;margin-bottom:6px;border:1px solid var(--line);background:var(--paper)}
+.terreno-lectura div{padding:10px 12px}
+.terreno-lectura div+div{border-left:1px solid var(--line)}
+.terreno-lectura span{display:block;color:var(--muted);font:10px var(--font-mono)}
+.terreno-lectura strong{display:block;margin-top:3px;font:600 15px var(--font-mono);color:var(--blue)}
+.form-columns-3{grid-template-columns:repeat(3,1fr)!important}
+
+/* ---------- Lotes en el formulario de la finca ---------- */
+.lotes-editor{margin:18px 0 6px;padding:14px 18px 8px;border:1px solid var(--line);background:var(--cream)}
+.lotes-editor legend{padding:0 6px;font-size:13px;font-weight:700}
+.lote-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lote-row:last-of-type{border-bottom:0}
+.lote-row .lote-code{min-width:36px;height:36px;font-size:12px}
+.lote-row input[type=text]{flex:1;min-width:0;padding:9px 10px}
+.estado-mini{display:flex;flex:none}
+.estado-mini-opt{position:relative;display:flex;align-items:center;gap:5px;margin:0;padding:7px 9px;border:1px solid var(--line);background:var(--paper);font:600 11px var(--font-sans);cursor:pointer}
+.estado-mini-opt+.estado-mini-opt{border-left:0}
+.estado-mini-opt input{position:absolute;opacity:0;pointer-events:none}
+.estado-mini-opt i{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;font:700 10px var(--font-mono);font-style:normal;color:#fff}
+.estado-mini-opt.estado-sano i{background:var(--lote-sano)}
+.estado-mini-opt.estado-enfermo i{background:var(--lote-enfermo)}
+.estado-mini-opt.estado-curado i{background:var(--lote-curado)}
+.estado-mini-opt:hover{background:var(--layer-02)}
+.estado-mini-opt.estado-sano:has(input:checked){background:var(--lote-sano-bg);box-shadow:inset 0 -3px var(--lote-sano)}
+.estado-mini-opt.estado-enfermo:has(input:checked){background:var(--lote-enfermo-bg);box-shadow:inset 0 -3px var(--lote-enfermo)}
+.estado-mini-opt.estado-curado:has(input:checked){background:var(--lote-curado-bg);box-shadow:inset 0 -3px var(--lote-curado)}
+.estado-mini-opt:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:1px;z-index:1}
+
+/* ---------- Nueva hoja: lote opcional desde el plano ---------- */
+.lote-seleccion{display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px 14px;background:var(--paper);border:1px solid var(--line)}
+.lote-seleccion>div{flex:1;min-width:0}
+.lote-seleccion strong{display:block;margin-top:2px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lote-seleccion .lote-code{min-width:36px;height:36px;font-size:12px}
+.lote-code.is-empty{background:var(--layer-02);border:1px dashed var(--line);color:var(--muted)}
+.lote-quitar{flex:none;padding:5px 9px;border:1px solid var(--line);background:transparent;color:var(--danger);font:11px var(--font-mono);cursor:pointer}
+.lote-quitar:hover{border-color:var(--danger)}
+.lote-inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0;font-size:12px;color:var(--muted)}
+.lote-inline-tag{padding:2px 6px;border:1px solid var(--line);font:9px var(--font-mono);letter-spacing:.08em}
+@media(max-width:700px){
+  .lote-row{flex-wrap:wrap}
+  .estado-mini{width:100%}
+  .estado-mini-opt{flex:1;justify-content:center}
+  .form-columns-3{grid-template-columns:1fr!important}
+}
+
+/* ---------- Buscador de direcciones ---------- */
+.geo-gps{flex:none;width:44px;border:0;border-bottom:1px solid var(--line);background:var(--paper);color:var(--blue);font:600 18px var(--font-sans);cursor:pointer}
+.geo-gps:hover{background:var(--layer-02)}
+.geo-result{display:flex;align-items:center;gap:10px}
+.geo-result-copy{flex:1;min-width:0}
+.geo-result-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.geo-badge{flex:none;padding:3px 7px;border:1px solid var(--line);color:var(--muted);font:500 9px var(--font-mono);letter-spacing:.03em;white-space:nowrap}
+.geo-badge[data-precision=exacta],.geo-badge[data-precision=coordenadas]{border-color:var(--lote-sano);color:var(--lote-sano);background:var(--lote-sano-bg)}
+.geo-badge[data-precision=calle],.geo-badge[data-precision=lugar]{border-color:var(--blue);color:var(--blue)}
+.geo-status{line-height:1.5}

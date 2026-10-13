@@ -1,0 +1,27 @@
+{% load static %}
+<article class="finca-mini" data-finca-mini>
+  <header class="finca-mini-head">
+    <span class="finca-avatar">{% if finca.foto %}<img src="{{ finca.foto.url }}" alt="" data-mini-photo>{% else %}<img src="{% static 'img/finca-logo.svg' %}" alt="" data-mini-photo>{% endif %}</span>
+    <div>
+      <span class="eyebrow">{{ etiqueta|default:"FINCA ACTIVA" }}</span>
+      <strong data-mini-name>{{ finca.nombre }}</strong>
+      <small data-mini-address>{{ finca.ubicacion|default:"Sin dirección registrada" }}</small>
+    </div>
+  </header>
+  <div class="finca-mini-plano">
+    <div class="plano" data-finca-plano data-plano="{{ finca.plano_json }}" {% if lote %}data-selected="{{ lote.numero }}"{% endif %} {% if seleccionable %}data-selectable{% endif %}></div>
+    <span class="map-chip" data-mini-chip>{{ finca.area_ha|floatformat:1 }} ha · {{ finca.lotes }} lotes</span>
+  </div>
+  <ul class="plano-leyenda">
+    <li><i class="estado-sano"></i>Sano</li>
+    <li><i class="estado-enfermo"></i>Enfermo</li>
+    <li><i class="estado-curado"></i>Curado</li>
+    {% if seleccionable %}<li class="plano-ayuda">Toca un lote para elegirlo</li>{% endif %}
+  </ul>
+  <dl class="finca-mini-facts">
+    <div><dt>Altitud</dt><dd data-mini-alt>{% if finca.altitud %}{{ finca.altitud }} m{% else %}—{% endif %}</dd></div>
+    <div><dt>Variedad</dt><dd data-mini-var>{{ finca.variedad|default:"—" }}</dd></div>
+    <div><dt>Suelo</dt><dd data-mini-soil>{{ finca.tipo_suelo|default:"—" }}</dd></div>
+  </dl>
+  {% if con_enlace %}<a class="finca-mini-link" href="{% url 'finca_detalle' finca.pk %}{% if lote %}?lote={{ lote.numero }}{% endif %}" data-mini-link>Ver finca en el mapa →</a>{% endif %}
+</article>

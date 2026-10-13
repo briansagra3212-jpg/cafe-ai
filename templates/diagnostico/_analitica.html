@@ -1,0 +1,119 @@
+{% load static %}
+<section class="analytics" aria-labelledby="analytics-title">
+  <div class="analytics-head">
+    <div><span class="eyebrow">ANALÍTICA DE LA PREDICCIÓN</span><h2 id="analytics-title">Qué vio el modelo</h2></div>
+    <div class="analytics-meta">
+      <span class="system-badge"><i></i> {% if diagnostico.es_v4 %}IA V4 · YOLO11 · {% if diagnostico.detalle_ia.modo == 'planta' %}{{ diagnostico.detalle_ia.hojas|length }} HOJAS{% else %}HOJA SUELTA{% endif %} · {{ diagnostico.detalle_ia.dispositivo|default:"CPU" }}{% elif diagnostico.modelo == 'campo' %}EFFICIENTNET-B2 · CAMPO{% else %}EFFICIENTNET-B0 · HOJA AISLADA{% endif %}</span>
+      {% if diagnostico.tiempo_inferencia_ms %}<span class="mono-label">{{ diagnostico.tiempo_inferencia_ms }} ms de inferencia</span>{% endif %}
+    </div>
+  </div>
+
+  {% if graficas.clases %}
+  <div class="kpi-strip">
+    <div class="kpi"><span>Confianza</span><strong>{{ graficas.confianza|floatformat:1 }}<em>%</em></strong><i class="kpi-bar"><b style="width:{{ graficas.confianza|floatformat:0 }}%"></b></i><small>Probabilidad de la clase principal</small></div>
+    <div class="kpi"><span>Certeza del modelo</span><strong>{{ graficas.metricas.certeza|floatformat:1 }}<em>%</em></strong><i class="kpi-bar"><b style="width:{{ graficas.metricas.certeza|floatformat:0 }}%"></b></i><small>1 − entropía normalizada</small></div>
+    <div class="kpi"><span>Margen sobre la 2.ª</span><strong>{{ graficas.metricas.margen|floatformat:1 }}<em>pp</em></strong><i class="kpi-bar"><b style="width:{{ graficas.metricas.margen|floatformat:0 }}%"></b></i><small>Frente a {{ diagnostico.segunda_opcion|default:"—"|lower }}</small></div>
+    <div class="kpi"><span>Clases con señal</span><strong>{{ graficas.metricas.clases_relevantes }}<em>/ {{ graficas.clases|length }}</em></strong><small>Con probabilidad ≥ 5 %</small></div>
+    {% if graficas.imagen.composicion %}<div class="kpi"><span>Tejido sano</span><strong>{{ graficas.imagen.composicion.sano|floatformat:1 }}<em>%</em></strong><i class="kpi-bar kpi-bar-good"><b style="width:{{ graficas.imagen.composicion.sano|floatformat:0 }}%"></b></i><small>Píxeles verdes de la hoja</small></div>{% endif %}
+    {% if graficas.imagen.indice_verdor is not None %}<div class="kpi"><span>Índice de verdor</span><strong>{{ graficas.imagen.indice_verdor|floatformat:3 }}</strong><small>ExG = 2G − R − B (normalizado)</small></div>{% endif %}
+  </div>
+
+  <div class="analytics-grid">
+    <section class="viz-card viz-span-7">
+      <header class="viz-head"><div><span class="eyebrow">RADAR</span><h3>Probabilidad por enfermedad</h3></div><span class="viz-note">9 clases del modelo</span></header>
+      <div class="viz-body viz-radar"><canvas id="chart-radar" aria-label="Radar con la probabilidad de cada clase"></canvas></div>
+    </section>
+    <section class="viz-card viz-span-5">
+      <header class="viz-head"><div><span class="eyebrow">MEDIDOR</span><h3>Confianza del diagnóstico</h3></div></header>
+      <div class="viz-body gauge-wrap">
+        <canvas id="chart-gauge" aria-label="Medidor de confianza"></canvas>
+        <div class="gauge-readout"><strong>{{ graficas.confianza|floatformat:1 }}%</strong><span>{% if graficas.confianza >= 85 %}Alta{% elif graficas.confianza >= 65 %}Media{% else %}Baja{% endif %}</span></div>
+        <div class="gauge-scale"><span>0</span><span>65</span><span>85</span><span>100</span></div>
+      </div>
+      <ul class="gauge-legend">
+        <li><i class="dot dot-low"></i>Baja &lt; 65 % · confirmar con análisis</li>
+        <li><i class="dot dot-mid"></i>Media 65–85 % · revisar síntomas</li>
+        <li><i class="dot dot-high"></i>Alta ≥ 85 % · diagnóstico consistente</li>
+      </ul>
+    </section>
+
+    <section class="viz-card viz-span-7">
+      <header class="viz-head"><div><span class="eyebrow">RANKING</span><h3>Todas las clases ordenadas</h3></div><button class="viz-toggle" type="button" data-table-toggle="#tabla-probabilidades" aria-expanded="false">Ver tabla</button></header>
+      <div class="viz-body"><canvas id="chart-ranking" aria-label="Barras horizontales con la probabilidad de cada clase"></canvas></div>
+      <table class="viz-table" id="tabla-probabilidades" hidden>
+        <thead><tr><th>#</th><th>Clase</th><th>Símbolo</th><th class="num">Probabilidad</th></tr></thead>
+        <tbody>{% for c in graficas.clases %}<tr {% if forloop.first %}class="is-top"{% endif %}><td>{{ forloop.counter }}</td><td>{{ c.nombre }}</td><td class="mono">{{ c.simbolo }}</td><td class="num">{{ c.prob|floatformat:2 }} %</td></tr>{% endfor %}</tbody>
+      </table>
+    </section>
+    <section class="viz-card viz-span-5">
+      <header class="viz-head"><div><span class="eyebrow">VISIÓN DE COLOR</span><h3>Composición de la hoja</h3></div></header>
+      {% if graficas.imagen.composicion %}
+      <div class="viz-body donut-wrap">
+        <div class="donut-canvas"><canvas id="chart-composicion" aria-label="Composición de píxeles de la hoja"></canvas><div class="donut-center"><strong>{{ graficas.imagen.cobertura_hoja|floatformat:0 }}%</strong><span>de la foto es hoja</span></div></div>
+        <ul class="viz-legend">
+          <li><i style="--c:var(--viz-sano)"></i><span>Tejido sano</span><b>{{ graficas.imagen.composicion.sano|floatformat:1 }} %</b></li>
+          <li><i style="--c:var(--viz-clorosis)"></i><span>Clorosis (amarillo)</span><b>{{ graficas.imagen.composicion.clorosis|floatformat:1 }} %</b></li>
+          <li><i style="--c:var(--viz-necrosis)"></i><span>Necrosis (café/rojizo)</span><b>{{ graficas.imagen.composicion.necrosis|floatformat:1 }} %</b></li>
+          <li><i style="--c:var(--viz-otros)"></i><span>Otros tonos</span><b>{{ graficas.imagen.composicion.otros|floatformat:1 }} %</b></li>
+        </ul>
+      </div>
+      <div class="swatch-row"><span class="swatch" style="background:rgb({{ graficas.imagen.rgb_medio.0 }},{{ graficas.imagen.rgb_medio.1 }},{{ graficas.imagen.rgb_medio.2 }})"></span><div><span>Color medio de la hoja</span><strong class="mono">RGB {{ graficas.imagen.rgb_medio.0 }} · {{ graficas.imagen.rgb_medio.1 }} · {{ graficas.imagen.rgb_medio.2 }}</strong></div></div>
+      {% else %}<p class="viz-empty">Análisis de color no disponible.</p>{% endif %}
+    </section>
+
+    {% if graficas.imagen.histograma %}
+    <section class="viz-card viz-span-7">
+      <header class="viz-head"><div><span class="eyebrow">ESPECTRO</span><h3>Histograma de canales RGB</h3></div><ul class="viz-legend viz-legend-inline"><li><i style="--c:var(--viz-r)"></i><span>Rojo</span></li><li><i style="--c:var(--viz-g)"></i><span>Verde</span></li><li><i style="--c:var(--viz-b)"></i><span>Azul</span></li></ul></header>
+      <div class="viz-body"><canvas id="chart-histograma" aria-label="Histograma de los canales rojo, verde y azul"></canvas></div>
+      <p class="viz-foot">Porcentaje de píxeles de la hoja en cada intensidad (0–255). Picos verdes altos indican follaje sano; el rojo desplazado a la derecha sugiere amarillamiento.</p>
+    </section>
+    {% endif %}
+    <section class="viz-card viz-span-5 nutrient-card">
+      <header class="viz-head"><div><span class="eyebrow">PERFIL DEL NUTRIENTE</span><h3>{% if nutriente %}{{ nutriente.nombre }}{% else %}Sin deficiencia{% endif %}</h3></div></header>
+      <div class="nutrient-body">
+        {% if nutriente %}
+        <div class="element-tile"><small>{{ nutriente.numero }}</small><strong>{{ nutriente.simbolo }}</strong><span>{{ nutriente.nombre }}</span></div>
+        {% else %}
+        <div class="element-tile element-ok"><small>OK</small><strong>✓</strong><span>Saludable</span></div>
+        {% endif %}
+        <svg class="plant-map {% if nutriente.movilidad == 'Móvil' %}is-old{% elif nutriente %}is-new{% endif %}" viewBox="0 0 120 150" role="img" aria-label="Zona de la planta donde aparecen los síntomas">
+          <path d="M60 128 V 18" class="plant-stem"/>
+          <g class="leaf-new"><path d="M60 26 C 44 14, 34 22, 30 30 C 42 34, 52 32, 60 26 Z"/><path d="M60 26 C 76 14, 86 22, 90 30 C 78 34, 68 32, 60 26 Z"/><path d="M60 52 C 40 40, 28 48, 24 58 C 38 62, 50 60, 60 52 Z"/><path d="M60 52 C 80 40, 92 48, 96 58 C 82 62, 70 60, 60 52 Z"/></g>
+          <g class="leaf-mid"><path d="M60 80 C 36 68, 22 76, 16 88 C 34 92, 48 90, 60 80 Z"/><path d="M60 80 C 84 68, 98 76, 104 88 C 86 92, 72 90, 60 80 Z"/></g>
+          <g class="leaf-old"><path d="M60 108 C 32 96, 16 104, 8 118 C 30 122, 46 120, 60 108 Z"/><path d="M60 108 C 88 96, 104 104, 112 118 C 90 122, 74 120, 60 108 Z"/></g>
+          <text x="60" y="10" text-anchor="middle">Brotes nuevos</text>
+          <text x="60" y="144" text-anchor="middle">Hojas viejas</text>
+        </svg>
+      </div>
+      {% if nutriente %}
+      <dl class="nutrient-facts">
+        <div><dt>Tipo</dt><dd>{{ nutriente.tipo }}</dd></div>
+        <div><dt>Movilidad</dt><dd>{{ nutriente.movilidad }} en la planta</dd></div>
+        <div><dt>Dónde se ve</dt><dd>{{ nutriente.zona }}</dd></div>
+        <div><dt>Función</dt><dd>{{ nutriente.funcion }}</dd></div>
+      </dl>
+      {% else %}<p class="viz-empty">El modelo no identificó una carencia nutricional clara en esta hoja.</p>{% endif %}
+    </section>
+
+    <section class="viz-card {% if graficas.historial_finca|length > 1 %}viz-span-7{% else %}viz-span-12{% endif %}">
+      <header class="viz-head"><div><span class="eyebrow">PROYECCIÓN</span><h3>Recuperación estimada del follaje</h3></div><span class="viz-note">Índice de salud foliar · semanas</span></header>
+      <div class="viz-body"><canvas id="chart-proyeccion" aria-label="Proyección del índice de salud foliar por semana"></canvas></div>
+      <p class="viz-foot">Curva estimada a partir del tejido sano actual y del tiempo de recuperación típico ({{ diagnostico.tiempo_recuperacion }}). La banda muestra el rango entre respuesta rápida y lenta.</p>
+    </section>
+    {% if graficas.historial_finca|length > 1 %}
+    <section class="viz-card viz-span-5">
+      <header class="viz-head"><div><span class="eyebrow">FINCA · {{ diagnostico.finca.nombre|upper }}</span><h3>Historial de la finca</h3></div></header>
+      <div class="viz-body"><canvas id="chart-finca" aria-label="Confianza de los diagnósticos de la finca"></canvas></div>
+      <div class="finca-summary">
+        <div><strong>{{ graficas.resumen_finca.total }}</strong><span>diagnósticos</span></div>
+        <div><strong>{{ graficas.resumen_finca.misma }}</strong><span>con este resultado</span></div>
+        <div><strong>{{ graficas.resumen_finca.confianza_media }}%</strong><span>confianza media</span></div>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+  {{ graficas|json_script:"diagnostico-graficas" }}
+  {% else %}
+  <div class="empty-inline analytics-empty"><span>i</span><p>Este diagnóstico no tiene datos de probabilidad disponibles. Vuelve a analizar la hoja para ver la analítica completa.</p></div>
+  {% endif %}
+</section>

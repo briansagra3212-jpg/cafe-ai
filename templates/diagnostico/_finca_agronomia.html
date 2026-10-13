@@ -1,0 +1,41 @@
+{% load agro %}
+<section class="plan-section" id="compras">
+  <div class="section-heading"><div><span class="eyebrow">PLAN DE INSUMOS</span><h2>Lista de compras</h2></div>
+    <span class="timeline-note">{{ compras.casos|length }} tratamiento{{ compras.casos|length|pluralize }} activo{{ compras.casos|length|pluralize }} · {{ compras.total|pesos }}</span></div>
+  {% if compras.items %}
+  <div class="tabla-scroll"><table class="viz-table compras-table">
+    <thead><tr><th>Producto</th><th>Grado</th><th class="num">Cantidad</th><th class="num">Presentación</th><th>Para</th><th class="num">Costo estimado</th></tr></thead>
+    <tbody>{% for i in compras.items %}<tr><td>{{ i.nombre }}</td><td class="mono">{{ i.grado }}</td><td class="num"><b>{{ i.kg }} kg</b></td><td class="num">{{ i.bultos }} × {{ i.bulto_kg }} kg</td><td class="mono">{{ i.usos }}</td><td class="num">{{ i.costo|pesos }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="5">Total estimado (precios de referencia, sin flete)</td><td class="num"><b>{{ compras.total|pesos }}</b></td></tr></tfoot>
+  </table></div>
+  <div class="casos-activos">{% for c in compras.casos %}<a href="{% url 'detalle' c.diagnostico.pk %}#plan" class="caso-chip"><span class="prioridad-badge prioridad-{{ c.prioridad|lower }}">{{ c.prioridad }}</span>{% if c.diagnostico.lote %}L{{ c.diagnostico.lote.numero }} · {% endif %}{{ c.diagnostico.deficiencia }}</a>{% endfor %}</div>
+  {% else %}
+  <div class="plan-alerta plan-alerta-ok"><b>✓</b><p>No hay tratamientos activos que requieran insumos. La lista se arma sola con la opción recomendada de cada diagnóstico en proceso (uno por lote y deficiencia).</p></div>
+  {% endif %}
+</section>
+
+<section class="plan-section" id="suelo">
+  <div class="section-heading"><div><span class="eyebrow">SUELO</span><h2>Análisis de suelo</h2></div>
+    <a class="button button-outline button-small" href="{% url 'suelo_nuevo' finca.pk %}">+ Registrar análisis</a></div>
+  {% if suelo %}
+    {% include 'diagnostico/_suelo_interpretacion.html' %}
+    {% if analisis_suelo|length > 1 %}
+    <div class="suelo-historial">{% for a in analisis_suelo %}<a href="{% url 'suelo_editar' finca.pk a.pk %}" class="caso-chip"><span class="mono">{{ a.fecha|date:'d/m/Y' }}</span>{% if a.lote %}L{{ a.lote.numero }}{% else %}General{% endif %}{% if a.ph %} · pH {{ a.ph|floatformat:"-2" }}{% endif %}</a>{% endfor %}</div>
+    {% endif %}
+  {% else %}
+  <div class="plan-alerta"><b>i</b><p>Registra el análisis de suelo de la finca: el sistema interpreta cada parámetro, revisa el equilibrio Ca/Mg/K, calcula el encalado y ajusta las dosis de cada diagnóstico.</p></div>
+  {% endif %}
+</section>
+
+<section class="plan-section" id="bitacora">
+  <div class="section-heading"><div><span class="eyebrow">TRAZABILIDAD</span><h2>Bitácora de la finca</h2></div>
+    <span class="timeline-note">{{ costo_aplicaciones|pesos }} invertidos en aplicaciones</span></div>
+  {% if aplicaciones_finca %}
+  <div class="tabla-scroll"><table class="viz-table bitacora-table">
+    <thead><tr><th>Fecha</th><th>Lote</th><th>Tipo</th><th>Producto</th><th class="num">Cantidad</th><th class="num">Costo</th><th>Diagnóstico</th></tr></thead>
+    <tbody>{% for a in aplicaciones_finca %}<tr><td class="mono">{{ a.fecha|date:'d/m/Y' }}</td><td class="mono">{% if a.lote %}L{{ a.lote.numero }}{% else %}—{% endif %}</td><td>{{ a.get_tipo_display }}</td><td>{{ a.producto }}</td><td class="num">{{ a.cantidad|floatformat:"-2" }} {{ a.unidad }}</td><td class="num">{% if a.costo %}{{ a.costo|pesos }}{% else %}—{% endif %}</td><td>{% if a.diagnostico %}<a class="texto-link" href="{% url 'detalle' a.diagnostico.pk %}#bitacora">{{ a.diagnostico.deficiencia }}</a>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="plan-vacio">Aún no hay aplicaciones registradas. Regístralas desde cada diagnóstico (sección «Bitácora de aplicaciones»).</p>
+  {% endif %}
+</section>

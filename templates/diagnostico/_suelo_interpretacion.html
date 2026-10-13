@@ -1,0 +1,36 @@
+{% load agro %}
+<div class="suelo-grid">
+  <div class="viz-card">
+    <header class="viz-head"><div><span class="eyebrow">{{ suelo.analisis.fecha|date:'d/m/Y' }}{% if suelo.analisis.lote %} · L{{ suelo.analisis.lote.numero }}{% else %} · MUESTRA GENERAL{% endif %}</span><h3>Interpretación{% if suelo.analisis.laboratorio %} · {{ suelo.analisis.laboratorio }}{% endif %}</h3></div>
+      <a class="viz-toggle" href="{% url 'suelo_editar' suelo.analisis.finca_id suelo.analisis.pk %}">Editar</a></header>
+    <table class="viz-table suelo-table">
+      <thead><tr><th>Parámetro</th><th class="num">Valor</th><th class="num">Rango medio</th><th>Nivel</th></tr></thead>
+      <tbody>{% for f in suelo.filas %}<tr><td>{{ f.nombre }}{% if f.informativo %} <small class="suelo-ref" title="Cenicafé presenta estos rangos como informativos: no están calibrados para café en Colombia">ref.</small>{% endif %}</td><td class="num">{{ f.valor|floatformat:"-2" }} <small>{{ f.unidad }}</small></td><td class="num mono">{{ f.rango }}</td><td><span class="nivel nivel-{{ f.nivel }}">{% if f.nivel == 'bajo' %}↓{% elif f.nivel == 'alto' %}↑{% else %}✓{% endif %} {{ f.nivel|capfirst }}</span></td></tr>
+      {% empty %}<tr><td colspan="4">Sin valores registrados.</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="suelo-leyenda"><b>Cómo leer los niveles (Cenicafé):</b> <em>bajo</em> → dosis altas para elevar la fertilidad; <em>medio</em> → la cantidad que cubre las necesidades del cultivo; <em>alto</em> → sólo reponer lo que sale con la cosecha, o nada.
+      Rangos de Cenicafé para café (Nutrición del café 2022, Tabla 54).</p>
+  </div>
+  <div class="suelo-side">
+    {% if suelo.encalado %}
+    <div class="viz-card encalado-card">
+      <header class="viz-head"><div><span class="eyebrow">ENCALADO · {{ suelo.encalado.frecuencia|upper }}</span>
+        <h3>{% if suelo.etapa == 'produccion' %}{{ suelo.encalado.kg_ha|floatformat:0|miles }} kg/ha de {% if suelo.encalado.producto == 'dolomita' %}cal dolomita{% else %}cal agrícola{% endif %}{% else %}{{ suelo.encalado.g_planta }} g de {% if suelo.encalado.producto == 'dolomita' %}cal dolomita{% else %}cal agrícola{% endif %} por planta{% endif %}</h3></div></header>
+      <p>{{ suelo.encalado.motivo }}</p>
+      <p class="dosis-nota"><b>Cuándo:</b> {{ suelo.encalado.momento }}</p>
+      <p class="dosis-nota">{{ suelo.encalado.fuente }}</p>
+      <p class="dosis-nota">{{ suelo.encalado.calculo }} Compra cal con poder relativo de neutralización total (PRNT) de 75 % o más y aplícala completa, sin fraccionarla.</p>
+    </div>
+    {% endif %}
+    {% if suelo.relaciones %}
+    <div class="viz-card">
+      <header class="viz-head"><div><span class="eyebrow">EQUILIBRIO DE BASES</span><h3>Relaciones entre bases</h3></div></header>
+      <table class="viz-table"><thead><tr><th>Relación</th><th class="num">Valor</th><th class="num">Referencia</th><th>Estado</th></tr></thead>
+        <tbody>{% for r in suelo.relaciones %}<tr><td class="mono">{{ r.nombre }}</td><td class="num">{{ r.valor }}</td><td class="num mono">{{ r.ideal }}</td><td><span class="nivel {% if r.estado == 'adecuado' %}nivel-adecuado{% elif r.estado == 'desbalance' %}nivel-alto{% else %}nivel-medio{% endif %}">{% if r.estado == 'referencia' %}Guía{% else %}{{ r.estado|capfirst }}{% endif %}</span></td></tr>{% endfor %}</tbody>
+      </table>
+      <p class="suelo-leyenda">Cenicafé no ha fijado niveles críticos para estas relaciones: la ideal Ca:Mg:K es 6:2:1 (2,4 : 0,8 : 0,4 cmol/kg). Sólo advierte que Ca/Mg &gt; 6 afecta al magnesio y &lt; 1,5 al calcio.</p>
+    </div>
+    {% endif %}
+    {% for a in suelo.alertas %}<div class="plan-alerta plan-alerta-warn"><b>!</b><p>{{ a }}</p></div>{% endfor %}
+  </div>
+</div>

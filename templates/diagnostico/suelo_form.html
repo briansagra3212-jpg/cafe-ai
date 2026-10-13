@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Análisis de suelo · {{ finca.nombre }} | Diagnóstico Nutricional del Café{% endblock %}
+{% block content %}
+<section class="narrow">
+  <a class="back-link" href="{% url 'finca_detalle' finca.pk %}#suelo">← Volver a {{ finca.nombre }}</a>
+  <div class="page-heading"><span class="eyebrow">{% if analisis %}EDITAR ANÁLISIS DE SUELO{% else %}NUEVO ANÁLISIS DE SUELO{% endif %}</span><h1>Análisis de suelo</h1>
+    <p>Copia los valores del reporte de laboratorio (muestra de 0–20 cm). Todos son opcionales: con los que tengas, el plan toma de las tablas de Cenicafé la dosis de cada nutriente y calcula el encalado. Cenicafé recomienda el análisis de «fertilidad» (pH, materia orgánica, P, K, Ca, Mg, Al) más el azufre.</p></div>
+  <form class="upload-panel suelo-form" method="post">{% csrf_token %}{{ form.non_field_errors }}
+    <div class="form-columns form-columns-3">
+      <div><label for="id_fecha">Fecha del muestreo</label>{{ form.fecha }}{{ form.fecha.errors }}</div>
+      <div><label for="id_lote">Lote</label>{{ form.lote }}</div>
+      <div><label for="id_laboratorio">Laboratorio</label>{{ form.laboratorio }}</div>
+    </div>
+    <div class="suelo-campos">
+      {% for campo, nombre, unidad, bajo, alto, clave in rangos %}
+      {% for f in form %}{% if f.name == campo %}
+      <div class="suelo-campo"><label for="{{ f.id_for_label }}">{{ nombre }}{% if unidad %} <small>({{ unidad }})</small>{% endif %}</label>{{ f }}
+        <small class="field-hint">{% if campo == 'aluminio' %}Sin riesgo hasta {{ alto|floatformat:"-1" }}{% elif campo == 'ph' %}Adecuado para café: {{ bajo|floatformat:"-1" }} – {{ alto|floatformat:"-1" }}{% else %}Medio: {{ bajo|floatformat:"-2" }} – {{ alto|floatformat:"-2" }}{% endif %}</small>{{ f.errors }}</div>
+      {% endif %}{% endfor %}
+      {% endfor %}
+    </div>
+    <label for="id_notas">Notas</label>{{ form.notas }}
+    <div class="finca-editor-actions">
+      <button class="button" type="submit">Guardar análisis</button>
+      {% if analisis %}<button class="button button-danger" type="submit" name="accion" value="eliminar" formnovalidate>Eliminar análisis</button>{% endif %}
+    </div>
+  </form>
+  {% if vista_previa %}<div class="plan-section">{% include 'diagnostico/_suelo_interpretacion.html' with suelo=vista_previa %}</div>{% endif %}
+</section>
+{% endblock %}

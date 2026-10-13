@@ -1,0 +1,141 @@
+{% load agro %}
+<section class="plan-section" id="plan">
+  <div class="section-heading">
+    <div><span class="eyebrow">PLAN DE MANEJO NUTRICIONAL</span><h2>Cómo corregir {% if plan.nutriente %}la deficiencia de {{ plan.nutriente.nombre|lower }}{% else %}y mantener el cultivo{% endif %}</h2></div>
+    <span class="prioridad-badge prioridad-{{ plan.prioridad.nivel|lower }}">Prioridad {{ plan.prioridad.nivel }}</span>
+  </div>
+
+  <div class="kpi-strip plan-kpis">
+    <div class="kpi"><span>Prioridad</span><strong>{{ plan.prioridad.puntaje }}<em>/100</em></strong><i class="kpi-bar"><b style="width:{{ plan.prioridad.puntaje }}%"></b></i><small>{{ plan.prioridad.razones|join:" · " }}</small></div>
+    <div class="kpi"><span>Área a tratar</span><strong>{{ plan.contexto.area_ha|floatformat:2 }}<em>ha</em></strong><small>{{ plan.contexto.alcance }}</small></div>
+    <div class="kpi"><span>Plantas</span><strong>{{ plan.contexto.plantas|miles }}</strong><small>{{ plan.contexto.densidad|miles }} plantas/ha · {{ plan.contexto.etapa_nombre }}</small></div>
+    <div class="kpi"><span>Costo estimado</span><strong>{{ plan.costo_estimado|pesos }}</strong><small>Opción más económica · precios de referencia</small></div>
+  </div>
+
+  {% if plan.confirmar_primero %}
+  <div class="plan-alerta plan-alerta-warn"><b>!</b><p><strong>Confianza baja ({{ diagnostico.confianza }} %).</strong> Antes de aplicar al suelo, responde la verificación de campo y toma una muestra de tejido foliar. El calendario ya retrasa la fertilización edáfica dos semanas.</p></div>
+  {% endif %}
+  {% if plan.nota_suelo %}<div class="plan-alerta"><b>i</b><p>{{ plan.nota_suelo }}</p></div>{% endif %}
+  {% if not plan.contexto.tiene_finca %}<div class="plan-alerta"><b>i</b><p>Las cantidades están calculadas para <strong>1 hectárea de referencia</strong>. Asocia el diagnóstico a una finca y lote para obtener cantidades exactas.</p></div>{% endif %}
+
+  <p class="plan-intro">{{ diagnostico.plan_accion }}</p>
+
+  {% for op in plan.opciones %}
+  <article class="viz-card opcion-card opcion-{{ op.tipo }}">
+    <header class="viz-head">
+      <div><span class="eyebrow">OPCIÓN {{ forloop.counter }} · {{ op.tipo|upper }}</span><h3>{{ op.titulo }}</h3></div>
+      <div class="opcion-meta">
+        {% if op.opcional %}<span class="opcion-tag">Opcional</span>{% else %}<span class="opcion-tag opcion-tag-rec">Recomendada</span>{% endif %}
+        <span class="viz-note">{{ op.base }}{% if op.fracciones > 1 and op.tipo != 'foliar' %} · {{ op.fracciones }} fracciones cada {{ op.intervalo }} días{% endif %}</span>
+        {% if op.hechas %}<span class="opcion-progreso">{{ op.hechas }} registrada{{ op.hechas|pluralize }} en bitácora</span>{% endif %}
+      </div>
+    </header>
+    <p class="opcion-como">{{ op.como }}</p>
+    <div class="tabla-scroll">
+    {% if op.tipo == 'foliar' %}
+    <table class="viz-table dosis-table">
+      <thead><tr><th>Producto</th><th>Grado</th><th class="num">Concentración</th><th class="num">g por bomba 20 L</th><th class="num">Bombas / aplicación</th><th class="num">kg / aplicación</th><th class="num">Total ({{ op.fracciones }})</th><th class="num">Costo</th></tr></thead>
+      <tbody>{% for p in op.productos %}<tr {% if forloop.first %}class="is-top"{% endif %}><td>{{ p.nombre }}{% if forloop.first %} <span class="rec">★</span>{% endif %}</td><td class="mono">{{ p.grado }}</td><td class="num">{{ p.concentracion }} % · {{ p.g_litro }} g/L</td><td class="num"><b>{{ p.g_bomba }} g</b></td><td class="num">{{ p.bombas }}</td><td class="num">{{ p.kg_aplicacion }} kg</td><td class="num">{{ p.total_kg }} kg</td><td class="num">{{ p.costo|pesos }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="dosis-nota">Volumen de mezcla: {{ op.productos.0.volumen_ha }} L/ha ({{ op.productos.0.litros_area|miles }} L para el área).</p>
+    {% else %}
+    <table class="viz-table dosis-table">
+      <thead><tr><th>Producto</th><th>Grado</th><th class="num">kg / ha</th><th class="num">kg en el área{% if op.fracciones > 1 %} (por fracción){% endif %}</th><th class="num">g por planta</th><th class="num">Total</th><th class="num">Bultos</th><th class="num">Costo</th></tr></thead>
+      <tbody>{% for p in op.productos %}<tr {% if forloop.first %}class="is-top"{% endif %}><td>{{ p.nombre }}{% if forloop.first %} <span class="rec">★</span>{% endif %}</td><td class="mono">{{ p.grado }}</td><td class="num">{{ p.kg_ha }}</td><td class="num"><b>{{ p.kg_area }} kg</b></td><td class="num">{{ p.g_planta }} g</td><td class="num">{{ p.total_kg }} kg</td><td class="num">{{ p.bultos }} × {{ p.bulto_kg }} kg</td><td class="num">{{ p.costo|pesos }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+  {% if plan.manejo %}
+  <article class="viz-card opcion-card">
+    <header class="viz-head"><div><span class="eyebrow">MANEJO</span><h3>Qué hacer según Cenicafé</h3></div></header>
+    <ul class="plan-lista">{% for m in plan.manejo %}<li>{{ m }}</li>{% endfor %}</ul>
+  </article>
+  {% elif not plan.opciones %}
+  <div class="plan-alerta plan-alerta-ok"><b>✓</b><p>No se requiere corrección. Mantén el plan de fertilización de mantenimiento basado en el análisis de suelo (cada 2 años).</p></div>
+  {% endif %}
+  {% if plan.fuentes %}<p class="plan-fuentes">Fuentes oficiales: {% for f in plan.fuentes %}<b>{{ f.corto }}</b> ({{ f.autor }}{% if f.anio %}, {{ f.anio }}{% endif %}){% if not forloop.last %} · {% endif %}{% endfor %}. <a class="texto-link" href="{% url 'guia_ciclo' %}#fuentes">Ver la guía</a></p>{% endif %}
+
+  <div class="plan-grid">
+    <div class="viz-card">
+      <header class="viz-head"><div><span class="eyebrow">SEGURIDAD</span><h3>Precauciones</h3></div></header>
+      <ul class="plan-lista">{% for p in plan.precauciones %}<li>{{ p }}</li>{% endfor %}</ul>
+    </div>
+    <div class="viz-card">
+      <header class="viz-head"><div><span class="eyebrow">MEZCLAS</span><h3>Compatibilidad</h3></div></header>
+      {% if plan.incompatibilidades %}<ul class="plan-lista plan-lista-warn">{% for i in plan.incompatibilidades %}<li>{{ i }}</li>{% endfor %}</ul>
+      {% else %}<p class="plan-vacio">Los productos recomendados no tienen incompatibilidades conocidas entre sí. Haz siempre una prueba de mezcla en un balde antes de llenar el tanque.</p>{% endif %}
+    </div>
+  </div>
+  <p class="plan-aviso">{{ plan.aviso }}</p>
+</section>
+
+<section class="plan-section" id="diferencial">
+  <div class="section-heading"><div><span class="eyebrow">DIAGNÓSTICO DIFERENCIAL</span><h2>Verificación en campo</h2></div></div>
+  <div class="plan-grid plan-grid-dif">
+    <div class="viz-card">
+      <header class="viz-head"><div><span class="eyebrow">CANDIDATOS DEL MODELO</span><h3>¿Qué más podría ser?</h3></div></header>
+      <table class="viz-table">
+        <thead><tr><th>Diagnóstico</th><th>Dónde se ve</th><th class="num">IA</th><th class="num">Campo</th></tr></thead>
+        <tbody>{% for c in plan.diferencial.candidatos %}<tr {% if forloop.first %}class="is-top"{% endif %}><td><span class="mono">{{ c.simbolo }}</span> {{ c.nombre }}</td><td>{{ c.zona }}</td><td class="num">{{ c.probabilidad }} %</td><td class="num">{% if c.concordancia is not None %}{{ c.concordancia }} %{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% if plan.diferencial.veredicto %}<div class="plan-alerta veredicto-{{ plan.diferencial.veredicto.tipo }}"><b>{% if plan.diferencial.veredicto.tipo == 'confirmado' %}✓{% else %}!{% endif %}</b><p>{{ plan.diferencial.veredicto.texto }}</p></div>
+      {% else %}<p class="plan-vacio">Responde las preguntas para contrastar la predicción con lo que ves en la planta.</p>{% endif %}
+    </div>
+    <form class="viz-card verificacion-form" method="post">{% csrf_token %}<input type="hidden" name="accion" value="verificacion">
+      <header class="viz-head"><div><span class="eyebrow">OBSERVA LA PLANTA</span><h3>Síntomas en campo</h3></div></header>
+      {% for q in plan.diferencial.preguntas %}
+      <fieldset class="pregunta">
+        <legend>{{ q.texto }}</legend>
+        <div class="pregunta-opts">
+          <label><input type="radio" name="q_{{ q.id }}" value="si" {% if q.respuesta == 'si' %}checked{% endif %}> Sí</label>
+          <label><input type="radio" name="q_{{ q.id }}" value="no" {% if q.respuesta == 'no' %}checked{% endif %}> No</label>
+          <label><input type="radio" name="q_{{ q.id }}" value="" {% if not q.respuesta %}checked{% endif %}> No sé</label>
+        </div>
+      </fieldset>
+      {% empty %}<p class="plan-vacio">No hay preguntas para este diagnóstico.</p>{% endfor %}
+      {% if plan.diferencial.preguntas %}<button class="button button-small" type="submit">Guardar verificación</button>{% endif %}
+    </form>
+  </div>
+</section>
+
+<section class="plan-section" id="suelo-plan">
+  <div class="section-heading"><div><span class="eyebrow">SUELO</span><h2>Análisis de suelo</h2></div>
+    {% if diagnostico.finca %}<a class="button button-outline button-small" href="{% url 'suelo_nuevo' diagnostico.finca.pk %}">+ Registrar análisis</a>{% endif %}
+  </div>
+  {% if plan.suelo %}
+    {% include 'diagnostico/_suelo_interpretacion.html' with suelo=plan.suelo %}
+  {% else %}
+  <div class="plan-alerta"><b>i</b><p>{% if diagnostico.finca %}Sin análisis de suelo registrado para {{ diagnostico.finca.nombre }}. Al registrarlo, el plan confirma la deficiencia, ajusta las dosis y calcula el encalado automáticamente.{% else %}Asocia el diagnóstico a una finca para usar su análisis de suelo en el plan.{% endif %}</p></div>
+  {% endif %}
+</section>
+
+<section class="plan-section" id="bitacora">
+  <div class="section-heading"><div><span class="eyebrow">TRAZABILIDAD</span><h2>Bitácora de aplicaciones</h2></div>
+    <span class="timeline-note">{{ aplicaciones|length }} registro{{ aplicaciones|length|pluralize }} · {{ costo_aplicado|pesos }} invertidos</span>
+  </div>
+  {% if aplicaciones %}
+  <div class="tabla-scroll"><table class="viz-table bitacora-table">
+    <thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th class="num">Cantidad</th><th class="num">Área</th><th class="num">Costo</th><th>Responsable</th><th></th></tr></thead>
+    <tbody>{% for a in aplicaciones %}<tr><td class="mono">{{ a.fecha|date:'d/m/Y' }}</td><td>{{ a.get_tipo_display }}</td><td>{{ a.producto }}{% if a.notas %}<small class="bitacora-nota">{{ a.notas }}</small>{% endif %}</td><td class="num">{{ a.cantidad|floatformat:"-2" }} {{ a.unidad }}</td><td class="num">{% if a.area_ha %}{{ a.area_ha|floatformat:"-2" }} ha{% else %}—{% endif %}</td><td class="num">{% if a.costo %}{{ a.costo|pesos }}{% else %}—{% endif %}</td><td>{{ a.responsable|default:"—" }}</td>
+      <td><form method="post">{% csrf_token %}<input type="hidden" name="accion" value="eliminar_aplicacion"><input type="hidden" name="aplicacion" value="{{ a.pk }}"><button class="delete-icon" type="submit" aria-label="Eliminar registro">×</button></form></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  <form class="viz-card aplicacion-form" method="post">{% csrf_token %}<input type="hidden" name="accion" value="registrar_aplicacion">
+    <header class="viz-head"><div><span class="eyebrow">NUEVO REGISTRO</span><h3>Registrar una aplicación</h3></div><span class="viz-note">Prellenado con la opción recomendada</span></header>
+    <div class="aplicacion-grid">
+      <div><label for="ap_fecha">Fecha</label>{{ aplicacion_form.fecha }}</div>
+      <div><label for="ap_tipo">Tipo</label>{{ aplicacion_form.tipo }}</div>
+      <div class="span-2"><label for="ap_producto">Producto</label>{{ aplicacion_form.producto }}</div>
+      <div><label for="ap_cantidad">Cantidad</label>{{ aplicacion_form.cantidad }}</div>
+      <div><label for="ap_unidad">Unidad</label>{{ aplicacion_form.unidad }}</div>
+      <div><label for="ap_area_ha">Área (ha)</label>{{ aplicacion_form.area_ha }}</div>
+      <div><label for="ap_costo">Costo (COP)</label>{{ aplicacion_form.costo }}</div>
+      <div class="span-2"><label for="ap_responsable">Responsable</label>{{ aplicacion_form.responsable }}</div>
+      <div class="span-2"><label for="ap_notas">Notas</label>{{ aplicacion_form.notas }}</div>
+    </div>
+    <datalist id="productos-catalogo">{% for p in catalogo %}<option value="{{ p.nombre }}">{{ p.grado }}</option>{% endfor %}</datalist>
+    <button class="button button-small" type="submit">Guardar en bitácora</button>
+  </form>
+</section>

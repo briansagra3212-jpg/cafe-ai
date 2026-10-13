@@ -1,0 +1,165 @@
+/* ==========================================================================
+   NEURO · selector de red neuronal, pantalla de análisis y logotipo vivo
+   Las escenas neuronales viven siempre sobre un "vacío" oscuro, en ambos temas.
+   ========================================================================== */
+/* ---------- Selector de modelo (tile de Carbon, lenguaje sencillo) ---------- */
+.modelo-picker{border:0;padding:0;margin:28px 0 12px}
+.modelo-picker legend{font:600 13px var(--font-sans);color:var(--ink);padding:0;margin-bottom:6px}
+.modelo-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.modelo-card{position:relative;display:grid;grid-template-columns:1fr;gap:12px;align-content:start;margin:0;padding:0 0 16px;
+  border:1px solid var(--line);background:var(--paper);cursor:pointer;
+  transition:border-color var(--dur-fast) var(--ease-standard),background var(--dur-fast) var(--ease-standard),box-shadow var(--dur-moderate) var(--ease-standard),transform var(--dur-moderate) var(--ease-standard)}
+.modelo-card:hover{background:var(--layer-02);transform:translateY(-2px);box-shadow:var(--shadow-raise)}
+.modelo-card input{position:absolute;opacity:0;pointer-events:none}
+.modelo-card:has(input:checked){border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.modelo-card:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+/* Escenas isométricas: parecen 3D (caras sombreadas, capas con paralaje e inclinación con el puntero) */
+.modelo-escena{--rx:0deg;--ry:0deg;--mx:0;--my:0;position:relative;display:block;width:100%;height:136px;overflow:hidden;perspective:420px;
+  transition:filter var(--dur-slow) var(--ease-standard)}
+.modelo-escena::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120px 60px at calc(30% + var(--mx)*30%) 0%,rgba(255,255,255,.55),transparent 70%);mix-blend-mode:soft-light}
+.modelo-escena svg{position:relative;display:block;width:auto;height:100%;margin:0 auto;overflow:visible;transform:rotateX(var(--rx)) rotateY(var(--ry));
+  transition:transform 500ms var(--ease-expressive)}
+.modelo-card.is-tilting .modelo-escena svg{transition:transform 90ms linear}
+.modelo-escena-lab{background:radial-gradient(90px 70px at 50% 70%,#ffffff 0%,transparent 70%),linear-gradient(160deg,#eef3fb,#d3ddee)}
+.modelo-escena-campo{background:radial-gradient(60px 50px at 16% 18%,rgba(241,194,27,.35),transparent 70%),linear-gradient(180deg,#cfe6ff 0%,#e8f5ea 68%,#d6ecd9 100%)}
+[data-theme="carbon-gray-100"] .modelo-escena-lab{background:radial-gradient(90px 70px at 50% 70%,rgba(69,137,255,.25) 0%,transparent 70%),linear-gradient(160deg,#1b2436,#0d121c)}
+[data-theme="carbon-gray-100"] .modelo-escena-campo{background:radial-gradient(60px 50px at 16% 18%,rgba(241,194,27,.25),transparent 70%),linear-gradient(180deg,#10223b 0%,#12261b 70%,#0d1c13 100%)}
+
+/* Sin elegir: la escena queda quieta y algo apagada */
+.modelo-card:not(:has(input:checked)) .modelo-escena{filter:saturate(.45) brightness(.97)}
+.modelo-card:not(:has(input:checked)):hover .modelo-escena{filter:saturate(.8)}
+
+/* Capas con profundidad distinta (paralaje) */
+.me-capa{transition:transform 500ms var(--ease-expressive)}
+.modelo-card.is-tilting .me-capa{transition:transform 90ms linear}
+.me-capa-fondo{transform:translate(calc(var(--mx)*-3px),calc(var(--my)*-2px))}
+.me-capa-base{transform:translate(calc(var(--mx)*1px),calc(var(--my)*1px))}
+.me-capa-planta{transform:translate(calc(var(--mx)*2.5px),calc(var(--my)*1.5px))}
+.me-capa-alta{transform:translate(calc(var(--mx)*5px),calc(var(--my)*3px))}
+
+.me-suelo{fill:#0b1f4a;opacity:.22}
+[data-theme="carbon-gray-100"] .me-suelo{fill:#000;opacity:.6}
+.me-brillo{fill:none;stroke:#fff;stroke-opacity:.75;stroke-width:.7}
+.me-vena{fill:none;stroke:rgba(255,255,255,.7);stroke-width:.7;stroke-linecap:round}
+
+/* --- Escena de laboratorio (hoja suelta) --- */
+.me-rejilla{fill:none;stroke:#a6c8ff;stroke-width:.35}
+.me-esquinas{fill:none;stroke:#0f62fe;stroke-width:1;stroke-linecap:square}
+.me-sombra-hoja{fill:#0b1f4a;opacity:.3}
+.me-scan{opacity:0}
+.me-scan rect{fill:#4589ff}
+.me-scan .me-scan-estela{fill:#78a9ff;opacity:.35}
+.me-pin{opacity:0;transform:translateY(6px);transition:opacity var(--dur-moderate) var(--ease-standard),transform var(--dur-slow) var(--ease-spring)}
+.me-pin path{stroke:#0f62fe;stroke-width:.8}
+.me-pin circle{fill:#fff;stroke:#0f62fe;stroke-width:1}
+.me-pin .me-pin-onda{fill:none;stroke:#f1c21b;transform-box:fill-box;transform-origin:center}
+.me-cono{opacity:0;transition:opacity var(--dur-slow) var(--ease-standard)}
+.me-lente{fill:#0f62fe;stroke:#161616;stroke-width:.8}
+.me-led{fill:#6f6f6f}
+
+.modelo-card:has(input:checked) .me-flota{animation:me-flotar 3.2s var(--ease-standard) infinite}
+.modelo-card:has(input:checked) .me-cono{opacity:1;animation:me-cono 2.4s var(--ease-standard) infinite}
+.modelo-card:has(input:checked) .me-led{fill:#42be65;animation:me-parpadeo 1.2s steps(2) infinite}
+.modelo-card:has(input:checked) .me-lente{fill:#4589ff}
+.modelo-card:has(input:checked) .me-scan{opacity:1;animation:me-barrido 2.4s var(--ease-standard) infinite alternate}
+.modelo-card:has(input:checked) .me-pin{opacity:1;transform:none;transition-delay:.25s}
+.modelo-card:has(input:checked) .me-pin-2{transition-delay:.45s}
+.modelo-card:has(input:checked) .me-pin-onda{animation:me-onda 1.8s var(--ease-standard) infinite}
+.modelo-card:has(input:checked) .me-pin-2 .me-pin-onda{animation-delay:.6s}
+
+/* --- Escena de campo (hoja en la planta) --- */
+.me-estrato{fill:none;stroke:#2d1b0e;stroke-opacity:.35;stroke-width:.6;stroke-dasharray:2 2}
+.me-pasto{fill:none;stroke:#0e6027;stroke-width:.6;stroke-linecap:round;stroke-linejoin:round}
+.me-sombra-planta{fill:#0b3a17;opacity:.45}
+.me-tronco{fill:#6b4226}
+.me-rama-b{fill:none;stroke:#7a5234;stroke-width:1.3;stroke-linecap:round}
+.me-cerezas{fill:#da1e28}
+.me-cerezas-luz{fill:#fff;opacity:.8}
+.me-nube{fill:#fff;opacity:.85}
+[data-theme="carbon-gray-100"] .me-nube{opacity:.25}
+.me-planta{transform-box:fill-box;transform-origin:50% 100%}
+.me-meta{transform-box:fill-box;transform-origin:center}
+.me-mira{opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(1.35);
+  transition:opacity var(--dur-moderate) var(--ease-standard),transform var(--dur-slow) var(--ease-spring)}
+.me-mira path{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:square}
+.me-mira .me-mira-linea{stroke:#42be65;stroke-width:.7;stroke-dasharray:2 1.5}
+.me-sol{transform-box:fill-box;transform-origin:center}
+
+.modelo-card:has(input:checked) .me-planta{animation:me-brisa 4s var(--ease-standard) infinite}
+.modelo-card:has(input:checked) .me-meta{animation:me-flotar 3.2s var(--ease-standard) infinite}
+.modelo-card:has(input:checked) .me-mira{opacity:1;transform:none;transition-delay:.2s}
+.modelo-card:has(input:checked) .me-mira-linea{animation:me-mira-scan 1.8s var(--ease-standard) infinite alternate}
+.modelo-card:has(input:checked) .me-sol{animation:me-sol 3s var(--ease-standard) infinite}
+.modelo-card:has(input:checked) .me-nube{animation:me-nube 6s var(--ease-standard) infinite alternate}
+
+@keyframes me-flotar{50%{transform:translateY(-2.5px)}}
+@keyframes me-cono{50%{opacity:.55}}
+@keyframes me-parpadeo{50%{fill:#0e6027}}
+@keyframes me-barrido{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+@keyframes me-onda{from{transform:scale(.6);opacity:1}to{transform:scale(2.6);opacity:0}}
+@keyframes me-brisa{50%{transform:rotate(1.4deg)}}
+@keyframes me-mira-scan{from{transform:translateY(-8px)}to{transform:translateY(8px)}}
+@keyframes me-sol{50%{transform:scale(1.12)}}
+@keyframes me-nube{to{transform:translateX(-6px)}}
+@media (prefers-reduced-motion:reduce){.modelo-escena *{animation:none!important}}
+.modelo-copy{display:flex;flex-direction:column;gap:4px;min-width:0;padding:0 16px}
+.modelo-copy strong{font:600 16px var(--font-sans);color:var(--ink)}
+.modelo-copy span{color:var(--muted);font-size:13px;line-height:1.45}
+.modelo-copy small{margin-top:2px;color:var(--muted);font:10px var(--font-mono);opacity:.8}
+.modelo-copy .modelo-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.modelo-tags em{font:500 11px var(--font-sans);font-style:normal;padding:2px 8px;border-radius:999px;background:#d0e2ff;color:#0043ce}
+.modelo-tags-campo em{background:#defbe6;color:#0e6027}
+[data-theme="carbon-gray-100"] .modelo-tags em{background:rgba(69,137,255,.18);color:#a6c8ff}
+[data-theme="carbon-gray-100"] .modelo-tags-campo em{background:rgba(66,190,101,.18);color:#6fdc8c}
+.modelo-radio{position:absolute;top:12px;right:12px;z-index:1;width:20px;height:20px;border:1px solid var(--line-strong);border-radius:50%;background:var(--paper);box-shadow:0 1px 4px rgba(0,0,0,.18);
+  transition:border-color var(--dur-fast) var(--ease-standard)}
+.modelo-radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--blue);transform:scale(0);
+  transition:transform var(--dur-moderate) var(--ease-spring)}
+.modelo-card:has(input:checked) .modelo-radio{border-color:var(--blue)}
+.modelo-card:has(input:checked) .modelo-radio::after{transform:scale(1)}
+.modelo-picker .field-hint{margin:10px 0 0}
+
+/* ---------- Pantalla de análisis ---------- */
+.neuro-overlay{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(1100px 700px at 50% 45%,#0e2150 0%,#070b16 55%,#030408 100%);opacity:0;
+  transition:opacity var(--dur-slow) var(--ease-entrance)}
+.neuro-overlay.is-open{opacity:1}
+.neuro-overlay canvas{position:absolute;inset:0;width:100%;height:100%}
+.neuro-overlay-panel{position:relative;width:min(440px,100%);padding:24px;background:rgba(10,14,24,.78);border:1px solid rgba(120,169,255,.25);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#c6c6c6;transform:translateY(16px);opacity:0;
+  transition:transform var(--dur-slower) var(--ease-expressive) .1s,opacity var(--dur-slower) var(--ease-expressive) .1s;box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
+.neuro-overlay.is-open .neuro-overlay-panel{transform:none;opacity:1}
+.neuro-overlay-head{display:flex;align-items:center;gap:14px;margin:14px 0 18px}
+.neuro-overlay-head img{width:56px;height:56px;object-fit:cover;border:1px solid rgba(120,169,255,.35)}
+.neuro-overlay-head img:not([src]){display:none}
+.neuro-overlay-head strong{display:block;color:#f4f4f4;font:300 22px var(--font-sans)}
+.neuro-overlay-head small{color:#78a9ff;font:11px var(--font-mono)}
+.neuro-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:paso}
+.neuro-steps li{position:relative;display:flex;align-items:center;gap:12px;color:#6f6f6f;font-size:13px;transition:color var(--dur-moderate) var(--ease-standard)}
+.neuro-steps li::before{counter-increment:paso;content:counter(paso);display:grid;place-items:center;flex:none;width:22px;height:22px;
+  border:1px solid #393939;font:500 10px var(--font-mono);transition:all var(--dur-moderate) var(--ease-standard)}
+.neuro-steps li.is-current{color:#f4f4f4}
+.neuro-steps li.is-current::before{border-color:#4589ff;color:#78a9ff;animation:step-pulse 1s var(--ease-standard) infinite}
+.neuro-steps li.is-done{color:#a8a8a8}
+.neuro-steps li.is-done::before{content:"✓";background:#198038;border-color:#198038;color:#fff}
+@keyframes step-pulse{50%{box-shadow:0 0 0 5px rgba(69,137,255,.2)}}
+.neuro-steps li{transition:color var(--dur-moderate) var(--ease-standard)}
+.neuro-resultados{display:grid;gap:8px;margin-top:16px;padding:12px;border:1px solid rgba(120,169,255,.2);background:rgba(15,98,254,.06);
+  animation:reveal-up var(--dur-slow) var(--ease-entrance)}
+.neuro-resultado{display:grid;grid-template-columns:92px 1fr 58px;gap:10px;align-items:center;font-size:12px;color:#c6c6c6}
+.neuro-resultado:first-child{color:#f4f4f4;font-weight:600}
+.neuro-resultado i{height:6px;background:#262626;overflow:hidden}
+.neuro-resultado b{display:block;width:0;height:100%;background:linear-gradient(90deg,#0f62fe,#08bdba);transition:width 900ms var(--ease-expressive)}
+.neuro-resultado:first-child b{background:linear-gradient(90deg,#08bdba,#42be65)}
+.neuro-resultado em{font:500 11px var(--font-mono);font-style:normal;text-align:right}
+.neuro-error{margin:14px 0 0;color:#ff8389;font-size:12px}
+.neuro-progress{height:3px;margin-top:20px;background:#262626;overflow:hidden}
+.neuro-progress i{display:block;width:4%;height:100%;background:linear-gradient(90deg,#0f62fe,#08bdba,#42be65);background-size:200% 100%;
+  transition:width 600ms var(--ease-expressive);animation:progress-flow 1.4s linear infinite}
+@keyframes progress-flow{to{background-position:-200% 0}}
+
+/* Escena de la pantalla de acceso */
+.auth-intro canvas[data-neuro]{opacity:.95}
+
+@media (max-width:760px){.modelo-options{grid-template-columns:1fr}}

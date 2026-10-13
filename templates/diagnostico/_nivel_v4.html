@@ -1,0 +1,8 @@
+<div class="v4-nivel v4-nivel-{{ diagnostico.nivel_confianza }}">
+  <span class="v4-nivel-tag">Confianza {{ diagnostico.get_nivel_confianza_display|lower }}</span>
+  <p>{% if diagnostico.nivel_confianza == 'alta' %}En la evaluación con hojas nunca vistas, 157 de 158 afirmaciones con este nivel fueron correctas.{% elif diagnostico.nivel_confianza == 'media' %}Diagnóstico plausible (86 a 92 % de aciertos en la evaluación). Confírmalo con otra foto o con análisis de suelo.{% else %}Diagnóstico incierto (cerca del 60 % de aciertos). Toma otra foto o fotografía varias hojas de la misma mata, y confirma con un análisis antes de fertilizar.{% endif %}</p>
+  {% if diagnostico.detalle_ia.modo == 'planta' and diagnostico.detalle_ia.hojas %}
+  <ol class="v4-hojas">{% for h in diagnostico.detalle_ia.hojas %}<li><strong>Hoja {{ forloop.counter }}:</strong> {{ h.clase }} · {{ h.prob }} % · <em>{{ h.nivel }}</em></li>{% endfor %}</ol>
+  <small>El diagnóstico de la planta combina las {{ diagnostico.detalle_ia.hojas|length }} hojas detectadas (media geométrica de sus probabilidades).</small>
+  {% endif %}
+</div>

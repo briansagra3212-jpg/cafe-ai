@@ -1,0 +1,21 @@
+{% if diagnostico.lote %}{% with lote=diagnostico.lote %}
+<section class="lote-status-card estado-{{ lote.estado }}">
+  <div class="lote-status-head">
+    <span class="lote-code estado-{{ lote.estado }}">L{{ lote.numero }}</span>
+    <div><span class="eyebrow">LOTE DEL DIAGNÓSTICO</span><strong>{{ lote.etiqueta }}</strong></div>
+    <span class="lote-badge estado-{{ lote.estado }}">{% if lote.estado == 'enfermo' %}!{% elif lote.estado == 'curado' %}↺{% else %}✓{% endif %} {{ lote.get_estado_display }}</span>
+  </div>
+  {% if lote.estado == 'sano' and 'saludable' not in diagnostico.deficiencia|lower %}
+  <p class="lote-sugerencia">El modelo detectó <strong>{{ diagnostico.deficiencia|lower }}</strong> en este lote. ¿Quieres marcarlo como enfermo?</p>
+  {% elif lote.estado == 'enfermo' and diagnostico.estado_efectivo == 'resuelto' %}
+  <p class="lote-sugerencia">Marcaste el problema como resuelto. ¿Quieres marcar el lote como curado?</p>
+  {% endif %}
+  <form method="post" class="lote-status-actions">{% csrf_token %}<input type="hidden" name="accion" value="lote_estado">
+    {% if lote.estado != 'enfermo' %}<button class="estado-opt estado-enfermo" name="estado" value="enfermo" type="submit"><i>!</i>Marcar enfermo</button>{% endif %}
+    {% if lote.estado != 'curado' %}<button class="estado-opt estado-curado" name="estado" value="curado" type="submit"><i>↺</i>Marcar curado</button>{% endif %}
+    {% if lote.estado != 'sano' %}<button class="estado-opt estado-sano" name="estado" value="sano" type="submit"><i>✓</i>Marcar sano</button>{% endif %}
+  </form>
+</section>
+{% endwith %}{% elif diagnostico.finca %}
+<p class="context-line">Sin lote asignado en {{ diagnostico.finca.nombre }}.</p>
+{% endif %}

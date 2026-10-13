@@ -1,0 +1,271 @@
+import colorsys
+import importlib.util
+import math
+import os
+import time
+from functools import lru_cache
+
+import torch
+from PIL import Image
+from torchvision import models, transforms
+from django.conf import settings
+
+MODEL_SPECS = {
+    "aislada": {"path": settings.MODEL_PATH, "backbone": "b0", "size": 224},
+    "campo": {"path": settings.MODEL_CAMPO_PATH, "backbone": "b2", "size": 260},
+}
+
+# Modelo v4 (detector YOLO11m + ensamble de 5 YOLO11m-cls). Clave del formulario -> modo de análisis.
+V4_MODOS = {"v4_hoja": "hoja", "v4_planta": "planta"}
+V4_RESPALDO = {"v4_hoja": "aislada", "v4_planta": "campo"}  # si v4 no está disponible
+
+LABELS = ["boron-B", "calcium-Ca", "healthy", "iron-Fe", "magnesium-Mg", "manganese-Mn", "nitrogen-N", "phosphorus-P", "potassium-K"]
+DISPLAY_LABELS = {
+    "boron-B": "Deficiencia de boro",
+    "calcium-Ca": "Deficiencia de calcio",
+    "healthy": "Planta saludable",
+    "iron-Fe": "Deficiencia de hierro",
+    "magnesium-Mg": "Deficiencia de magnesio",
+    "manganese-Mn": "Deficiencia de manganeso",
+    "nitrogen-N": "Deficiencia de nitrógeno",
+    "phosphorus-P": "Deficiencia de fósforo",
+    "potassium-K": "Deficiencia de potasio",
+}
+PLANS = {
+    "boron-B": "Confirma con un análisis de suelo: Cenicafé corrige el boro sólo si el suelo es bajo (menos de 0,2 mg/kg) o los síntomas se repiten, con 2 a 3 kg de B por hectárea al año en dos aplicaciones (en levante, 0,2 a 0,4 g por planta). El margen entre deficiencia y toxicidad es estrecho: no repitas sin análisis. Mantén materia orgánica y humedad en el suelo.",
+    "calcium-Ca": "Verifica pH y calcio intercambiable con un análisis de suelo. Cenicafé corrige el calcio con cal según el pH y el calcio (nunca sin análisis); si el pH ya es adecuado, con dosis bajas de cal o yeso agrícola. Evita desbalances por exceso de potasio o magnesio.",
+    "healthy": "No se observa una deficiencia nutricional clara. Continúa con monitoreo y repite el análisis de suelo cada 2 años; no fertilices sin confirmar una carencia ni te saltes el plan de mantenimiento.",
+    "iron-Fe": "Revisa primero el pH (la deficiencia aparece con pH cercano a 7,0 o por exceso de cal), el drenaje y el uso de glifosato. Cenicafé no recomienda aplicar hierro foliar por su baja eficiencia; si el pH es alto, los fertilizantes acidificantes como el sulfato de amonio ayudan.",
+    "magnesium-Mg": "Confirma con un análisis de suelo. Si el suelo es ácido, corrige con caliza dolomítica; si no, aplica kieserita u óxido de magnesio según la tabla de Cenicafé (hasta 60 kg de MgO por hectárea al año). Reduce el potasio, que compite con el magnesio.",
+    "manganese-Mn": "Es una deficiencia poco frecuente: comprueba el pH. Evita que supere 5,5 (no encales sin análisis ni sobre-encales) y, si el área afectada es grande, bájalo con sulfato de amonio o flor de azufre.",
+    "nitrogen-N": "El nitrógeno nunca se excluye del plan. Aplica la dosis que corresponde a la materia orgánica del suelo, fraccionada en 2 o 3 aplicaciones al año (en levante, hasta 30 g de N por planta al año en 3 o 4 aplicaciones). Corrige la acidez y mantén materia orgánica.",
+    "phosphorus-P": "Confirma fósforo y pH con un análisis de suelo. Aplica una fuente fosfatada localizada, como DAP, según la tabla de Cenicafé: en levante hasta 10 g de P₂O₅ por planta al año; en producción, hasta 60 kg por hectárea en una sola aplicación si el suelo es bajo.",
+    "potassium-K": "Analiza el potasio intercambiable. Aplica potasio fraccionado según la tabla de Cenicafé (en producción hasta 300 kg de K₂O por hectárea al año en 2 o 3 aplicaciones) y vigila el equilibrio con el magnesio.",
+}
+CAUSES = {
+    "boron-B": "Suelos con boro muy bajo, pobres en materia orgánica o muy arenosos, déficit hídrico prolongado y planes de fertilización sin boro. Se ve en brotes y hojas nuevas.",
+    "calcium-Ca": "Acidez fuerte, calcio muy bajo en el suelo, baja capacidad de intercambio, déficit hídrico prolongado o desbalance con magnesio y potasio. Se ve en los bordes de las hojas nuevas.",
+    "healthy": "No se observa una deficiencia clara. Si la planta presenta síntomas, podrían deberse a riego, raíces, plagas o una causa que la imagen no permite confirmar.",
+    "iron-Fe": "Suelos con pH cercano a 7,0, exceso de agua y mala aireación, dosis altas de cal o aplicación de glifosato. Aparece en las hojas nuevas.",
+    "magnesium-Mg": "Poco magnesio en el suelo, dosis altas de potasio, acidez o corrección de la acidez con cal que no contiene magnesio. Suele verse primero en las hojas más viejas.",
+    "manganese-Mn": "pH cercano a la neutralidad o alcalino (a veces por cenizas arrojadas al suelo), niveles muy bajos de manganeso o desbalance con el hierro. Es poco frecuente.",
+    "nitrogen-N": "Poca materia orgánica, baja mineralización por acidez o frío, dosis insuficientes o aplicadas en época seca y lavado en suelos arenosos o con lluvias muy fuertes.",
+    "phosphorus-P": "Poco fósforo disponible, suelos ácidos con mucho hierro y aluminio, planes de fertilización sin fósforo, o raíces dañadas por plagas y enfermedades.",
+    "potassium-K": "Poco potasio en el suelo, desbalance con calcio y magnesio, lavado en suelos arenosos, acidez o dosis altas de nitrógeno.",
+}
+RECOVERY = {"healthy": "No aplica", "boron-B": "4 a 8 semanas", "calcium-Ca": "4 a 8 semanas", "iron-Fe": "3 a 6 semanas", "magnesium-Mg": "3 a 6 semanas", "manganese-Mn": "4 a 8 semanas", "nitrogen-N": "2 a 5 semanas", "phosphorus-P": "4 a 8 semanas", "potassium-K": "3 a 6 semanas"}
+NUTRIENT_INFO = {
+    "boron-B": {"simbolo": "B", "nombre": "Boro", "numero": 5, "tipo": "Micronutriente", "movilidad": "Inmóvil", "zona": "Brotes y hojas nuevas", "funcion": "Formación de pared celular, floración y cuajado del fruto."},
+    "calcium-Ca": {"simbolo": "Ca", "nombre": "Calcio", "numero": 20, "tipo": "Macronutriente secundario", "movilidad": "Inmóvil", "zona": "Hojas nuevas y ápices", "funcion": "Estructura de la pared celular y desarrollo de raíces."},
+    "iron-Fe": {"simbolo": "Fe", "nombre": "Hierro", "numero": 26, "tipo": "Micronutriente", "movilidad": "Inmóvil", "zona": "Hojas jóvenes, clorosis entre nervaduras", "funcion": "Síntesis de clorofila y transporte de electrones."},
+    "magnesium-Mg": {"simbolo": "Mg", "nombre": "Magnesio", "numero": 12, "tipo": "Macronutriente secundario", "movilidad": "Móvil", "zona": "Hojas viejas, clorosis internerval", "funcion": "Átomo central de la clorofila; activa enzimas de la fotosíntesis."},
+    "manganese-Mn": {"simbolo": "Mn", "nombre": "Manganeso", "numero": 25, "tipo": "Micronutriente", "movilidad": "Inmóvil", "zona": "Hojas jóvenes, moteado", "funcion": "Fotólisis del agua y activación enzimática."},
+    "nitrogen-N": {"simbolo": "N", "nombre": "Nitrógeno", "numero": 7, "tipo": "Macronutriente primario", "movilidad": "Móvil", "zona": "Hojas viejas, amarillamiento general", "funcion": "Proteínas, clorofila y crecimiento vegetativo."},
+    "phosphorus-P": {"simbolo": "P", "nombre": "Fósforo", "numero": 15, "tipo": "Macronutriente primario", "movilidad": "Móvil", "zona": "Hojas viejas, tonos bronceados", "funcion": "Energía celular (ATP), raíces y floración."},
+    "potassium-K": {"simbolo": "K", "nombre": "Potasio", "numero": 19, "tipo": "Macronutriente primario", "movilidad": "Móvil", "zona": "Bordes de hojas viejas, necrosis marginal", "funcion": "Regulación hídrica, llenado y calidad del grano."},
+}
+
+
+def build_timeline(label):
+    nutrient = DISPLAY_LABELS.get(label, label).replace("Deficiencia de ", "")
+    if label == "healthy":
+        return [{"periodo": "Hoy", "accion": "Continúa el monitoreo y no apliques fertilizante sin confirmar una carencia.", "completado": False}, {"periodo": "En 2 semanas", "accion": "Revisa hojas nuevas, riego, plagas y el estado general de la planta.", "completado": False}]
+    return [{"periodo": "Hoy", "accion": "Aísla la hoja de referencia, revisa el drenaje y toma una foto de seguimiento con la misma luz.", "completado": False}, {"periodo": "Esta semana", "accion": f"Confirma con análisis de suelo y tejido; prepara un abono rico en {nutrient} según la recomendación de un agrónomo.", "completado": False}, {"periodo": "Semanas 2 a 3", "accion": "Aplica el tratamiento indicado, mantén riego uniforme y marca este paso cuando esté realizado.", "completado": False}, {"periodo": "Semanas 4 a 8", "accion": "Compara las hojas nuevas. Si no hay recuperación dentro del tiempo estimado, marca que el tratamiento no fue suficiente.", "completado": False}]
+
+
+@lru_cache(maxsize=2)
+def get_model(model_key="aislada"):
+    spec = MODEL_SPECS.get(model_key, MODEL_SPECS["aislada"])
+    from .seguridad import verificar_modelo
+    verificar_modelo(spec["path"])
+    # weights_only=True: sólo tensores; un archivo .pth manipulado no puede ejecutar código al cargarse
+    checkpoint = torch.load(spec["path"], map_location="cpu", weights_only=True)
+    if isinstance(checkpoint, torch.nn.Module):
+        model = checkpoint
+        model._cafe_labels = LABELS
+    else:
+        constructor = models.efficientnet_b2 if spec["backbone"] == "b2" else models.efficientnet_b0
+        model = constructor(weights=None)
+        state_dict = checkpoint.get("state_dict", checkpoint.get("model_state_dict", checkpoint)) if isinstance(checkpoint, dict) else checkpoint
+        state_dict = {key.replace("module.", "", 1): value for key, value in state_dict.items()}
+        if "classifier.4.weight" in state_dict:
+            hidden_features = state_dict["classifier.1.weight"].shape[0]
+            output_features = state_dict["classifier.4.weight"].shape[0]
+            model.classifier = torch.nn.Sequential(
+                torch.nn.Dropout(p=0.3),
+                torch.nn.Linear(model.classifier[1].in_features, hidden_features),
+                torch.nn.ReLU(),
+                torch.nn.Dropout(p=0.3),
+                torch.nn.Linear(hidden_features, output_features),
+            )
+        else:
+            model.classifier[1] = torch.nn.Linear(model.classifier[1].in_features, len(LABELS))
+        model.load_state_dict(state_dict, strict=False)
+        model._cafe_labels = checkpoint.get("class_names", LABELS)
+    model.eval()
+    return model
+
+
+def analyze_image(image):
+    """Composición de color de la hoja: tejido sano, clorosis, necrosis y fondo."""
+    small = image.convert("RGB").resize((128, 128))
+    counts = {"sano": 0, "clorosis": 0, "necrosis": 0, "otros": 0, "fondo": 0}
+    bins = 32
+    hist = {"r": [0] * bins, "g": [0] * bins, "b": [0] * bins}
+    sum_r = sum_g = sum_b = sum_exg = 0.0
+    for r, g, b in small.getdata():
+        h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        if s < 0.12 or v < 0.1:
+            counts["fondo"] += 1
+            continue
+        degrees = h * 360
+        if 70 <= degrees < 170 and s > 0.18:
+            counts["sano"] += 1
+        elif 40 <= degrees < 70 and s > 0.22:
+            counts["clorosis"] += 1
+        elif (degrees < 40 or degrees >= 330) and s > 0.18 and v < 0.8:
+            counts["necrosis"] += 1
+        else:
+            counts["otros"] += 1
+        hist["r"][r * bins // 256] += 1
+        hist["g"][g * bins // 256] += 1
+        hist["b"][b * bins // 256] += 1
+        sum_r += r
+        sum_g += g
+        sum_b += b
+        sum_exg += (2 * g - r - b) / 255
+    total = 128 * 128
+    leaf = max(total - counts["fondo"], 1)
+    return {
+        "composicion": {key: round(counts[key] * 100 / leaf, 1) for key in ("sano", "clorosis", "necrosis", "otros")},
+        "cobertura_hoja": round(leaf * 100 / total, 1),
+        "rgb_medio": [round(sum_r / leaf), round(sum_g / leaf), round(sum_b / leaf)],
+        "indice_verdor": round(sum_exg / leaf, 3),
+        "histograma": {key: [round(value * 100 / leaf, 2) for value in values] for key, values in hist.items()},
+    }
+
+
+def v4_disponible():
+    """True si están los pesos de v4 y las librerías ultralytics y opencv."""
+    carpeta = settings.MODEL_V4_DIR
+    if not (carpeta / "final_config.json").exists() or not (carpeta / "leaf_detector.pt").exists():
+        return False
+    return all(importlib.util.find_spec(m) is not None for m in ("ultralytics", "cv2"))
+
+
+def resolver_modelo(model_key):
+    """Clave efectiva: si se pidió v4 y no está disponible, se usa el modelo EfficientNet equivalente."""
+    if model_key in V4_MODOS and not v4_disponible():
+        return V4_RESPALDO[model_key]
+    return model_key if model_key in MODEL_SPECS or model_key in V4_MODOS else "aislada"
+
+
+@lru_cache(maxsize=1)
+def motor_v4():
+    from .ia_v4 import MotorV4
+    from .seguridad import verificar_modelo
+    tta = os.environ.get("CAFE_V4_TTA", "1").strip().lower() not in ("0", "false", "no")
+    return MotorV4(settings.MODEL_V4_DIR, tta=tta, verificar=verificar_modelo)
+
+
+def _severidad_y_riesgo(label, confidence):
+    severity = "Inicial" if confidence >= 85 else "Moderada" if confidence >= 65 else "Avanzada"
+    risk = "Bajo" if label == "healthy" else "Medio" if confidence >= 70 else "Alto"
+    return severity, risk
+
+
+def _classify_v4(image_file, model_key):
+    import numpy as np
+    from PIL import ImageOps
+    image = ImageOps.exif_transpose(Image.open(image_file)).convert("RGB")
+    resultado = motor_v4().analizar(np.asarray(image), V4_MODOS[model_key])
+    probs = resultado["probs"]
+    orden = sorted(probs, key=probs.get, reverse=True)
+    label, second_label = orden[0], orden[1]
+    confidence = round(probs[label] * 100, 2)
+    severity, risk = _severidad_y_riesgo(label, confidence)
+    motor = motor_v4()
+    nivel = "alta" if probs[label] >= motor.t_alta else "media" if probs[label] >= motor.t_media else "baja"
+    return {
+        "deficiencia": DISPLAY_LABELS.get(label, label),
+        "plan_accion": PLANS[label],
+        "causa_probable": CAUSES[label],
+        "tiempo_recuperacion": RECOVERY[label],
+        "cronograma": build_timeline(label),
+        "confianza": confidence,
+        "segunda_opcion": DISPLAY_LABELS.get(second_label, second_label),
+        "severidad": severity,
+        "nivel_riesgo": risk,
+        "probabilidades": {k: round(v * 100, 3) for k, v in probs.items()},
+        "analisis_imagen": analyze_image(image),
+        "tiempo_inferencia_ms": resultado["tiempo_ms"],
+        "nivel_confianza": nivel,
+        "detalle_ia": {
+            "version": "v4", "modo": resultado["modo"], "ancho": resultado["ancho"], "alto": resultado["alto"],
+            "dispositivo": resultado["dispositivo"], "tta": resultado["tta"],
+            "hojas": [{
+                "caja": h["caja"], "clase": DISPLAY_LABELS.get(h["clase"], h["clase"]), "prob": round(h["prob"] * 100, 1),
+                "nivel": h["nivel"],
+                # posición en % para dibujar la caja sobre la foto
+                "x": round(h["caja"][0] * 100 / resultado["ancho"], 2), "y": round(h["caja"][1] * 100 / resultado["alto"], 2),
+                "w": round((h["caja"][2] - h["caja"][0]) * 100 / resultado["ancho"], 2),
+                "h": round((h["caja"][3] - h["caja"][1]) * 100 / resultado["alto"], 2),
+            } for h in resultado["hojas"]],
+        },
+    }
+
+
+def classify_leaf(image_file, model_key="aislada"):
+    model_key = resolver_modelo(model_key)
+    if model_key in V4_MODOS:
+        return _classify_v4(image_file, model_key)
+    spec = MODEL_SPECS.get(model_key, MODEL_SPECS["aislada"])
+    image = Image.open(image_file).convert("RGB")
+    preprocess = transforms.Compose([
+        transforms.Resize((spec["size"], spec["size"])),
+        transforms.ToTensor(),
+        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+    ])
+    started = time.perf_counter()
+    with torch.inference_mode():
+        model = get_model(model_key)
+        labels = getattr(model, "_cafe_labels", LABELS)
+        prediction = model(preprocess(image).unsqueeze(0))
+        probabilities = torch.softmax(prediction, dim=1)[0]
+        values, indices = torch.topk(probabilities, 2)
+        index = int(indices[0].item())
+    elapsed_ms = round((time.perf_counter() - started) * 1000)
+    label = labels[index]
+    second_label = labels[int(indices[1].item())]
+    confidence = round(float(values[0].item()) * 100, 2)
+    severity, risk = _severidad_y_riesgo(label, confidence)
+    return {
+        "deficiencia": DISPLAY_LABELS.get(label, label),
+        "plan_accion": PLANS[label],
+        "causa_probable": CAUSES[label],
+        "tiempo_recuperacion": RECOVERY[label],
+        "cronograma": build_timeline(label),
+        "confianza": confidence,
+        "segunda_opcion": DISPLAY_LABELS.get(second_label, second_label),
+        "severidad": severity,
+        "nivel_riesgo": risk,
+        "probabilidades": {labels[i]: round(float(p) * 100, 3) for i, p in enumerate(probabilities.tolist())},
+        "analisis_imagen": analyze_image(image),
+        "tiempo_inferencia_ms": elapsed_ms,
+    }
+
+
+def prediction_metrics(probabilities):
+    """Métricas de certeza derivadas del vector completo de probabilidades."""
+    values = sorted((p / 100 for p in probabilities.values()), reverse=True)
+    if not values:
+        return {}
+    entropy = -sum(p * math.log(p) for p in values if p > 0)
+    certainty = 1 - entropy / math.log(len(values)) if len(values) > 1 else 1
+    margin = values[0] - (values[1] if len(values) > 1 else 0)
+    return {
+        "certeza": round(certainty * 100, 1),
+        "margen": round(margin * 100, 1),
+        "entropia": round(entropy, 3),
+        "clases_relevantes": sum(1 for p in values if p >= 0.05),
+    }

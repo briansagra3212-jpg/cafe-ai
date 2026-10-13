@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ finca.nombre }} | Diagnóstico Nutricional del Café{% endblock %}
+{% block head_extra %}{% include 'diagnostico/_leaflet.html' %}{% endblock %}
+{% block content %}
+<section class="narrow finca-detail">
+  <a class="back-link" href="{% url 'fincas' %}">← Volver a mis fincas</a>
+  <header class="finca-hero">
+    <span class="finca-avatar finca-avatar-xl">{% if finca.foto %}<img src="{{ finca.foto.url }}" alt="Foto de {{ finca.nombre }}">{% else %}<img src="{% static 'img/finca-logo.svg' %}" alt="">{% endif %}</span>
+    <div class="finca-hero-copy">
+      <span class="eyebrow">FINCA · {{ finca.area_ha|floatformat:1 }} HA · {{ finca.lotes }} LOTES</span>
+      <h1>{{ finca.nombre }}</h1>
+      <p>{{ finca.ubicacion|default:"Sin dirección registrada" }}</p>
+    </div>
+    <div class="finca-hero-actions">
+      <a class="button" href="{% url 'subir' %}?finca={{ finca.pk }}">+ Analizar hoja</a>
+      <a class="button button-outline" href="{% url 'plan_nutricional' finca.pk %}">Plan nutricional</a>
+      <a class="button button-outline" href="{% url 'guia_ciclo' %}?finca={{ finca.pk }}">Guía desde el inicio</a>
+      <a class="button button-outline" href="{% url 'finca_editar' finca.pk %}">Editar finca</a>
+    </div>
+  </header>
+
+  <div class="finca-detail-grid" data-lotes-app data-lote-url="{% url 'lote_actualizar' finca.pk 0 %}" data-subir-url="{% url 'subir' %}?finca={{ finca.pk }}" data-elegido="{{ lote_elegido }}">
+    {% csrf_token %}
+    <div class="map-card map-card-large">
+      <div class="map-card-head">
+        <div class="vista-tabs" role="tablist" aria-label="Vista del terreno">
+          <button type="button" role="tab" class="is-active" aria-selected="true" data-vista="satelite">Satélite</button>
+          <button type="button" role="tab" aria-selected="false" data-vista="plano">Plano</button>
+        </div>
+        <span class="mono-label" data-terrain-summary>—</span>
+      </div>
+      <div class="map-frame" data-vista-panel="satelite">
+        <div class="map-canvas" data-finca-map data-mode="full" data-plano="{{ finca.plano_json }}"></div>
+        <span class="map-empty-note">Añade una dirección para ver el satélite · usa la vista Plano o <a href="{% url 'finca_editar' finca.pk %}">edita la finca</a></span>
+      </div>
+      <div class="plano-frame" data-vista-panel="plano" hidden>
+        <div class="plano" data-finca-plano data-plano="{{ finca.plano_json }}" data-selectable></div>
+      </div>
+      <ul class="plano-leyenda">
+        <li><i class="estado-sano"></i>Sano <b data-cuenta="sano">{{ resumen_lotes.sano }}</b></li>
+        <li><i class="estado-enfermo"></i>Enfermo <b data-cuenta="enfermo">{{ resumen_lotes.enfermo }}</b></li>
+        <li><i class="estado-curado"></i>Curado <b data-cuenta="curado">{{ resumen_lotes.curado }}</b></li>
+        <li class="plano-ayuda">Haz clic en un lote para gestionarlo</li>
+      </ul>
+    </div>
+
+    <aside class="lote-panel" data-lote-panel>
+      <div class="lote-panel-empty" data-lote-vacio>
+        <span class="lote-panel-icon">▦</span>
+        <strong>Selecciona un lote</strong>
+        <p>Haz clic en un lote del mapa o de la lista para ver su estado, cambiarlo o analizar una hoja de ese lote.</p>
+      </div>
+      <div class="lote-panel-body" data-lote-detalle hidden>
+        <div class="lote-panel-head">
+          <span class="lote-code" data-lote-code>L1</span>
+          <div><span class="eyebrow">LOTE SELECCIONADO</span><strong data-lote-nombre>Lote 1</strong></div>
+        </div>
+        <label for="lote-nombre-input">Nombre del lote</label>
+        <div class="lote-name-row"><input type="text" id="lote-nombre-input" maxlength="60" placeholder="Ej. Lote de la quebrada" data-lote-input><button type="button" class="button button-outline button-small" data-lote-guardar>Guardar</button></div>
+        <span class="lote-label">Estado del lote</span>
+        <div class="estado-switch" role="radiogroup" aria-label="Estado del lote">
+          <button type="button" role="radio" class="estado-opt estado-sano" data-estado="sano"><i>✓</i>Sano</button>
+          <button type="button" role="radio" class="estado-opt estado-enfermo" data-estado="enfermo"><i>!</i>Enfermo</button>
+          <button type="button" role="radio" class="estado-opt estado-curado" data-estado="curado"><i>↺</i>Curado</button>
+        </div>
+        <dl class="lote-facts">
+          <div><dt>Diagnósticos</dt><dd data-lote-total>0</dd></div>
+          <div><dt>Último</dt><dd data-lote-ultimo>—</dd></div>
+        </dl>
+        <a class="button button-wide" href="#" data-lote-analizar>+ Analizar hoja en este lote</a>
+        <p class="lote-status" data-lote-status aria-live="polite"></p>
+      </div>
+    </aside>
+  </div>
+
+  <section class="lotes-grid-section">
+    <div class="viz-head"><div><span class="eyebrow">LOTES</span><h3>Estado de los lotes</h3></div><span class="viz-note">≈ {{ finca.area_por_lote_ha|floatformat:2 }} ha por lote</span></div>
+    <div class="lotes-grid">
+      {% for lote in lotes %}
+      <button type="button" class="lote-card estado-{{ lote.estado }}" data-lote-card="{{ lote.numero }}">
+        <span class="lote-code">L{{ lote.numero }}</span>
+        <span class="lote-card-copy"><strong data-card-nombre>{{ lote.etiqueta }}</strong><small><span data-card-estado>{{ lote.get_estado_display }}</span> · {{ lote.total }} diag.</small></span>
+      </button>
+      {% endfor %}
+    </div>
+  </section>
+
+  <dl class="finca-sheet finca-sheet-row">
+    <div><dt>Altitud</dt><dd>{% if finca.altitud %}{{ finca.altitud }} m s. n. m.{% else %}—{% endif %}</dd></div>
+    <div><dt>Variedad</dt><dd>{{ finca.variedad|default:"—" }}</dd></div>
+    <div><dt>Tipo de suelo</dt><dd>{{ finca.tipo_suelo|default:"—" }}</dd></div>
+    <div><dt>Riego</dt><dd>{{ finca.riego|default:"—" }}</dd></div>
+    <div><dt>Coordenadas</dt><dd class="mono">{% if finca.tiene_mapa %}{{ finca.latitud|floatformat:4 }}, {{ finca.longitud|floatformat:4 }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Etapa · densidad</dt><dd>{{ finca.get_etapa_display }} · {{ finca.densidad }} pl/ha</dd></div>
+  </dl>
+
+  <div class="metric-grid finca-metrics">
+    <div class="metric-card metric-card-primary"><span>Diagnósticos</span><strong>{{ total }}</strong><small>Hojas analizadas</small></div>
+    <div class="metric-card metric-green"><span>Saludables</span><strong>{{ saludables }}</strong><small>Sin deficiencia</small></div>
+    <div class="metric-card"><span>Tratamientos activos</span><strong>{{ activos }}</strong><small>En proceso</small></div>
+    <div class="metric-card"><span>Confianza media</span><strong>{{ confianza_media }}%</strong><small>Del modelo de IA</small></div>
+  </div>
+
+  <a class="pn-promo" href="{% url 'plan_nutricional' finca.pk %}">
+    <span class="pn-promo-icono" aria-hidden="true"><svg class="icon"><use href="#i-nutri"/></svg></span>
+    <span class="pn-promo-copy"><span class="eyebrow">NUTRICIÓN PREVENTIVA</span><strong>Plan nutricional anual</strong>
+      <small>Dosis por lote con tu suelo y los diagnósticos de la IA, mezcla al menor costo y calendario según la lluvia de la finca.</small></span>
+    <span class="pn-promo-cta">Abrir plan →</span>
+  </a>
+
+  {% include 'diagnostico/_finca_agronomia.html' %}
+
+  {% if total %}
+  <div class="analytics-grid-2">
+    <section class="viz-card">
+      <header class="viz-head"><div><span class="eyebrow">HALLAZGOS</span><h3>Distribución de diagnósticos</h3></div></header>
+      <div class="viz-body"><canvas id="chart-finca-distribucion" height="240" aria-label="Número de diagnósticos por resultado"></canvas></div>
+    </section>
+    <section class="viz-card">
+      <header class="viz-head"><div><span class="eyebrow">EVOLUCIÓN</span><h3>Tejido sano por diagnóstico</h3></div></header>
+      <div class="viz-body"><canvas id="chart-finca-evolucion" height="240" aria-label="Porcentaje de tejido sano en cada diagnóstico"></canvas></div>
+    </section>
+  </div>
+  <section class="dashboard-panel finca-recent">
+    <div class="section-heading"><div><span class="eyebrow">ÚLTIMAS HOJAS</span><h2>Diagnósticos de la finca</h2></div></div>
+    {% for item in diagnosticos %}
+    <a class="review-row finca-row" href="{% url 'detalle' item.pk %}">
+      {% if item.foto %}<img src="{{ item.foto.url }}" alt="">{% endif %}
+      <span><b>{{ item.titulo }}</b><small>{% if item.lote %}L{{ item.lote.numero }} · {% endif %}{{ item.deficiencia }} · {{ item.confianza }}%</small></span>
+      <span class="status-pill status-{{ item.estado_efectivo }}">{{ item.estado_nombre }}</span>
+      <strong>{{ item.creado_en|date:'d M' }}</strong>
+    </a>
+    {% endfor %}
+  </section>
+  {% else %}
+  <div class="empty-state"><span class="empty-icon">＋</span><h2>Sin diagnósticos todavía</h2><p>Analiza la primera hoja de esta finca para ver sus gráficas.</p><a class="button" href="{% url 'subir' %}?finca={{ finca.pk }}">Analizar hoja</a></div>
+  {% endif %}
+</section>
+{{ graficas|json_script:"finca-graficas" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+<script src="{% static 'js/terreno.js' %}" defer></script>
+<script src="{% static 'js/finca-map.js' %}" defer></script>
+<script src="{% static 'js/finca-plano.js' %}" defer></script>
+<script src="{% static 'js/finca-lotes.js' %}" defer></script>
+<script src="{% static 'js/charts-theme.js' %}" defer></script>
+<script src="{% static 'js/finca-charts.js' %}" defer></script>
+{% endblock %}

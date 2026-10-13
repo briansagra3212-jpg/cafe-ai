@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+db.sqlite3
+media/
+.venv/
+venv/
+.env
+.secret_key
+logs/
+staticfiles/
+
+# Copias de seguridad locales
+db_respaldo*.sqlite3
+_respaldo_antes_de_v4/
+
+# Salidas de pruebas locales
+prueba_tests.txt
+prueba_v4.txt
+prueba_v4_*.json

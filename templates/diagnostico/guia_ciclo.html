@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+{% load static agro %}
+{% block title %}Guía de nutrición desde el inicio | Diagnóstico Nutricional del Café{% endblock %}
+{% block content %}
+<section class="narrow gc">
+
+  <header class="gc-hero">
+    <div class="gc-hero-copy">
+      <span class="eyebrow">NUTRICIÓN DESDE EL INICIO</span>
+      <h1>De la semilla a la cosecha: cómo alimentar el suelo y la planta</h1>
+      <p>Una guía por etapas con las cifras oficiales de Cenicafé (Federación Nacional de Cafeteros): qué hacer, cuánto y cuándo, desde el análisis de suelo y el germinador hasta la renovación por zoca.
+        {% if finca %}Está personalizada con el suelo, la densidad y la edad de <b>{{ finca.nombre }}</b>.{% else %}Registra una finca para personalizarla con tu suelo.{% endif %}</p>
+      <form class="gc-selector" method="get">
+        <label for="gc-finca">Finca</label>
+        <select id="gc-finca" name="finca" data-autosubmit>
+          {% for f in fincas %}<option value="{{ f.pk }}" {% if finca and finca.pk == f.pk %}selected{% endif %}>{{ f.nombre }}</option>{% endfor %}
+          <option value="" {% if not finca %}selected{% endif %}>Sin finca · valores de referencia</option>
+        </select>
+        <noscript><button class="button button-small">Ver</button></noscript>
+      </form>
+    </div>
+    <aside class="gc-hoy" aria-label="Estado de tu cultivo">
+      {% if finca %}
+      <span class="eyebrow">TU CULTIVO HOY</span>
+      <h2>{{ finca.nombre }}</h2>
+      <ul class="gc-chips">
+        <li><b>Etapa</b>{{ finca.get_etapa_display }}</li>
+        <li><b>Edad</b>{% if edad is not None %}{{ edad }} meses{% else %}<a href="{% url 'finca_editar' finca.pk %}">Registra la fecha de siembra</a>{% endif %}</li>
+        <li><b>Densidad</b>{{ densidad|miles }} pl/ha</li>
+        <li><b>Sombra</b>{{ finca.get_sombra_display|truncatechars:20 }}</li>
+        <li class="{% if con_analisis %}ok{% else %}falta{% endif %}"><b>Suelo</b>{% if con_analisis %}Con análisis{% else %}<a href="{% url 'suelo_nuevo' finca.pk %}">Sin análisis · registrarlo</a>{% endif %}</li>
+      </ul>
+      {% if siguiente %}
+      <a class="gc-siguiente" href="{{ siguiente.url }}"><span>SIGUIENTE PASO</span><strong>{{ siguiente.titulo }}</strong><small>{{ siguiente.detalle }}</small></a>
+      {% endif %}
+      {% else %}
+      <span class="eyebrow">SIN FINCA</span>
+      <h2>Valores de referencia</h2>
+      <p>Las cantidades usan {{ densidad|miles }} plantas/ha y las dosis más altas de Cenicafé (sin análisis de suelo). <a href="{% url 'finca_nueva' %}">Agrega tu finca</a> para ajustarlas.</p>
+      {% endif %}
+    </aside>
+  </header>
+
+  <div class="gc-layout">
+    <nav class="gc-rail" aria-label="Etapas del cultivo">
+      <ol>
+        {% for m in mapa %}
+        <li><a href="#{{ m.id }}" data-rail="{{ m.id }}" class="{% if actual == m.id %}es-actual{% endif %}"><i aria-hidden="true">{{ forloop.counter0 }}</i><span><b>{{ m.que }}</b><small>{{ m.cuando }}</small></span></a></li>
+        {% endfor %}
+        <li class="gc-rail-extra"><a href="#mitos" data-rail="mitos"><i aria-hidden="true">✕</i><span><b>Lo que no funciona</b><small>Ahorra plata</small></span></a></li>
+        <li class="gc-rail-extra"><a href="#fuentes" data-rail="fuentes"><i aria-hidden="true">§</i><span><b>Fuentes oficiales</b><small>Documentos de Cenicafé</small></span></a></li>
+      </ol>
+    </nav>
+
+    <div class="gc-cuerpo">
+      {% for e in etapas %}
+      <article class="gc-etapa {% if actual == e.id %}es-actual{% endif %}" id="{{ e.id }}">
+        <header class="gc-etapa-head">
+          <span class="gc-num" aria-hidden="true">{{ e.num }}</span>
+          <div>
+            <span class="gc-cuando">{{ e.cuando }} · {{ e.duracion }}{% if actual == e.id %} <em class="gc-aqui">Estás aquí</em>{% endif %}</span>
+            <h2>{{ e.titulo }}</h2>
+          </div>
+        </header>
+        <p class="gc-resumen">{{ e.resumen }}</p>
+
+        {% if e.cifras %}
+        <ul class="gc-cifras">{% for valor, etiqueta in e.cifras %}<li><b>{{ valor }}</b><span>{{ etiqueta }}</span></li>{% endfor %}</ul>
+        {% endif %}
+
+        {# ---------- Tu análisis (etapa 0) ---------- #}
+        {% if e.personal and e.id == 'analisis' %}
+        <div class="gc-bloque gc-personal">
+          <header><span class="eyebrow">TU ANÁLISIS · {{ e.personal.fecha|date:"d/m/Y" }}</span>
+            {% if e.personal.vencido %}<span class="gc-aviso">Tiene más de 2 años: repítelo</span>{% endif %}</header>
+          <ul class="gc-niveles">{% for f in e.personal.filas %}<li><span>{{ f.nombre }}</span><b>{{ f.valor|floatformat:"-2" }} <small>{{ f.unidad }}</small></b><span class="nivel nivel-{{ f.nivel }}">{{ f.nivel|capfirst }}</span></li>{% endfor %}</ul>
+          {% for a in e.personal.alertas %}<div class="plan-alerta plan-alerta-warn"><b>!</b><p>{{ a }}</p></div>{% endfor %}
+        </div>
+        {% elif e.id == 'analisis' and finca %}
+        <div class="plan-alerta"><b>i</b><p>Aún no registras el análisis de suelo de {{ finca.nombre }}. <a class="texto-link" href="{% url 'suelo_nuevo' finca.pk %}">Regístralo</a> y toda esta guía se ajusta a tus valores.</p></div>
+        {% endif %}
+
+        {# ---------- Pasos ---------- #}
+        {% if e.pasos %}
+        <ol class="gc-pasos">{% for titulo, texto in e.pasos %}<li><h3>{{ titulo }}</h3><p>{{ texto }}</p></li>{% endfor %}</ol>
+        {% endif %}
+
+        {# ---------- Calculadora de almácigo ---------- #}
+        {% if e.calculadora %}{% with c=e.calculadora %}
+        <div class="gc-bloque gc-calc">
+          <header><span class="eyebrow">CALCULADORA · ALMÁCIGO</span><h3>¿Cuánto sustrato y fósforo necesitas?</h3></header>
+          <form method="get" action="#almacigo" class="gc-form">
+            {% if finca %}<input type="hidden" name="finca" value="{{ finca.pk }}">{% else %}<input type="hidden" name="finca" value="">{% endif %}
+            {% for k, v in conservar_almacigo %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+            <label>Plantas a producir<input type="number" name="plantas" min="1" max="1000000" value="{{ c.plantas }}"></label>
+            <label>Abono orgánico<select name="mezcla"><option value="pulpa" {% if c.mezcla == 'pulpa' %}selected{% endif %}>Pulpa descompuesta · 1 suelo : 1 pulpa</option><option value="otro" {% if c.mezcla == 'otro' %}selected{% endif %}>Lombrinaza, gallinaza, pollinaza, estiércol o cenichaza · 3 : 1</option></select></label>
+            <button class="button button-small" type="submit">Calcular</button>
+          </form>
+          <ul class="gc-resultados">
+            <li><b>{{ c.plantas|miles }}</b><span>bolsas de 17 × 23 cm</span></li>
+            <li><b>{{ c.total_m3 }} m³</b><span>de sustrato (≈ 2 L por bolsa)</span></li>
+            <li><b>{{ c.suelo_m3 }} m³</b><span>de suelo</span></li>
+            <li><b>{{ c.abono_m3 }} m³</b><span>de {% if c.mezcla == 'pulpa' %}pulpa descompuesta{% else %}abono orgánico{% endif %}</span></li>
+            <li><b>{{ c.dap_kg }} kg</b><span>de DAP ({{ c.dap_g }} g por bolsa) · o {{ c.map_kg }} kg de MAP</span></li>
+          </ul>
+          <p class="gc-nota">El DAP de la dosis de fósforo aporta ≈ {{ c.n_dap_g }} g de N por planta, dentro del rango seguro (menos de 1 g). {% if c.dolomita_kg_m3 and c.dolomita_kg_m3 != '0' %}Con el pH de tu suelo ({{ c.ph }}), Cenicafé sugiere mezclar <b>{{ c.dolomita_kg_m3 }} kg de caliza dolomítica por m³ de suelo</b> (≈ {{ c.dolomita_total_kg }} kg en total) y no pasarte.{% elif c.ph %}Con pH {{ c.ph }} no necesitas cal en el sustrato.{% else %}Si tu suelo es ácido, añade 1 kg de caliza dolomítica por m³ de suelo por cada 0,2 de pH que quieras subir; regístralo para calcularlo.{% endif %}</p>
+        </div>
+        {% endwith %}{% endif %}
+
+        {# ---------- Calculadora del hoyo ---------- #}
+        {% if e.calculadora_hoyo %}{% with c=e.calculadora_hoyo %}
+        <div class="gc-bloque gc-calc">
+          <header><span class="eyebrow">CALCULADORA · HOYO DE SIEMBRA</span><h3>Cal y materia orgánica por hoyo</h3></header>
+          <form method="get" action="#hoyo" class="gc-form">
+            {% if finca %}<input type="hidden" name="finca" value="{{ finca.pk }}">{% else %}<input type="hidden" name="finca" value="">{% endif %}
+            {% for k, v in conservar_hoyo %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+            <label>Largo (cm)<input type="number" name="hoyo_largo" min="15" max="80" step="1" value="{{ c.largo }}"></label>
+            <label>Ancho (cm)<input type="number" name="hoyo_ancho" min="15" max="80" step="1" value="{{ c.ancho }}"></label>
+            <label>Profundo (cm)<input type="number" name="hoyo_hondo" min="15" max="80" step="1" value="{{ c.hondo }}"></label>
+            <button class="button button-small" type="submit">Calcular</button>
+          </form>
+          {% if c.cal %}
+          {% if c.cal.base_g %}
+          <ul class="gc-resultados">
+            <li class="destacado"><b>{{ c.cal.g }} g</b><span>de {{ c.cal.producto|lower }} por hoyo de {{ c.largo }}×{{ c.ancho }}×{{ c.hondo }} cm ({{ c.volumen }} cc)</span></li>
+            <li><b>{{ c.cal.kg_ha }} kg/ha</b><span>con {{ c.densidad }} plantas/ha</span></li>
+            <li><b>{{ c.cal.kg_finca }} kg</b><span>para las {{ c.plantas }} plantas de la finca</span></li>
+          </ul>
+          <p class="gc-nota">Dosis base: {{ c.cal.base_g }} g para un hoyo de 30×30×30 cm (pH {{ c.cal.ph }}{% if c.cal.ca %}, calcio {{ c.cal.ca }} cmol/kg{% endif %}). {{ c.cal.fuente }}</p>
+          {% if c.cal.t_ha_alta %}<div class="plan-alerta plan-alerta-warn"><b>!</b><p>Esta dosis supera las 2 t/ha de cal: Cenicafé advierte que más de 2 t/ha afecta el crecimiento del cafetal joven.</p></div>{% endif %}
+          {% else %}
+          <div class="plan-alerta plan-alerta-ok"><b>✓</b><p>Con pH {{ c.cal.ph }}{% if c.cal.ca %} y calcio {{ c.cal.ca }} cmol/kg{% endif %}, Cenicafé no recomienda cal en el hoyo. Evita encalar: un pH por encima de 5,5 baja la disponibilidad de hierro, manganeso y boro.</p></div>
+          {% endif %}
+          {% else %}
+          <div class="plan-alerta"><b>i</b><p>Para calcular la cal necesitamos el pH (y el calcio) de tu suelo. {% if finca %}<a class="texto-link" href="{% url 'suelo_nuevo' finca.pk %}">Registra el análisis</a>.{% else %}Registra una finca y su análisis de suelo.{% endif %} Sin análisis, Cenicafé recomienda no encalar.</p></div>
+          {% endif %}
+          {% if e.pulpa %}
+          <p class="gc-nota"><b>Materia orgánica baja en tu suelo:</b> {{ e.pulpa.kg.0 }} a {{ e.pulpa.kg.1 }} kg de pulpa descompuesta por hoyo = {{ e.pulpa.t_ha.0|floatformat:0 }} a {{ e.pulpa.t_ha.1|floatformat:0 }} t/ha. Si no la tienes en la finca, concéntrala en los sitios más erosionados.</p>
+          {% endif %}
+        </div>
+        {% endwith %}{% endif %}
+
+        {# ---------- Levante: plan por edad ---------- #}
+        {% if e.levante %}{% with L=e.levante %}
+        <div class="gc-bloque gc-calendario">
+          <header><span class="eyebrow">PLAN POR EDAD</span><h3>Fertilización de levante · gramos por planta</h3>
+            <small>Calculado {{ L.origen }}.{% if L.con_fecha %} Fechas desde la siembra del {{ base|date:"d/m/Y" }}.{% else %} <a class="texto-link" href="{% if finca %}{% url 'finca_editar' finca.pk %}{% else %}{% url 'finca_nueva' %}{% endif %}">Registra la fecha de siembra</a> para ver fechas.{% endif %}</small></header>
+          <div class="tabla-scroll"><table class="viz-table gc-tabla-levante">
+            <thead>
+              <tr class="gc-grupo"><th rowspan="2">Mes</th>{% if L.con_fecha %}<th rowspan="2">Fecha</th>{% endif %}<th colspan="4">Nutriente (g/planta)</th><th colspan="4">Fertilizante (g/planta)</th><th rowspan="2" class="num">Mezcla</th></tr>
+              <tr><th class="num">N</th><th class="num">P₂O₅</th><th class="num">K₂O</th><th class="num">MgO</th><th class="num">Urea</th><th class="num">DAP</th><th class="num">KCl</th><th class="num">Kieserita</th></tr>
+            </thead>
+            <tbody>{% for f in L.filas %}
+              <tr class="{% if f.estado %}es-{{ f.estado }}{% endif %}"><td><b>{{ f.mes }}</b></td>{% if L.con_fecha %}<td class="mono">{{ f.fecha|date:"d M Y" }}{% if f.estado == 'proxima' %} <em class="gc-tag">próxima</em>{% elif f.estado == 'pasada' %} <em class="gc-tag gc-tag-pasada">pasada</em>{% endif %}</td>{% endif %}
+                <td class="num">{{ f.N|default:"—" }}</td><td class="num">{{ f.P2O5|default:"—" }}</td><td class="num">{{ f.K2O|default:"—" }}</td><td class="num">{{ f.MgO|default:"—" }}</td>
+                <td class="num"><b>{{ f.urea|default:"—" }}</b></td><td class="num"><b>{{ f.dap|default:"—" }}</b></td><td class="num"><b>{{ f.kcl|default:"—" }}</b></td><td class="num"><b>{{ f.kieserita|default:"—" }}</b></td>
+                <td class="num"><b>{{ f.mezcla }} g</b></td></tr>
+            {% endfor %}</tbody>
+            <tfoot><tr><td{% if L.con_fecha %} colspan="2"{% endif %}>En 18 meses</td><td class="num">{{ L.total.nutrientes.N }}</td><td class="num">{{ L.total.nutrientes.P2O5 }}</td><td class="num">{{ L.total.nutrientes.K2O }}</td><td class="num">{{ L.total.nutrientes.MgO }}</td>
+              <td class="num">{{ L.total.gramos.urea }}</td><td class="num">{{ L.total.gramos.dap }}</td><td class="num">{{ L.total.gramos.kcl }}</td><td class="num">{{ L.total.gramos.kieserita }}</td><td></td></tr></tfoot>
+          </table></div>
+          <ul class="gc-resultados">
+            <li><b>{{ L.total.kg_ha.urea }} · {{ L.total.kg_ha.dap }} · {{ L.total.kg_ha.kcl }} · {{ L.total.kg_ha.kieserita }} kg</b><span>de urea · DAP · KCl · kieserita por hectárea en los 18 meses</span></li>
+            <li><b>≈ {{ L.total.costo_ha|pesos }}</b><span>por hectárea a precios de referencia, sin flete</span></li>
+          </ul>
+          {% if L.cal12 %}<div class="plan-alerta"><b>i</b><p><b>Mes 12 · encalado:</b> repite la dosis de cal de la siembra ({{ L.cal12 }} g por planta para pH y calcio de tu suelo), ahora en superficie sobre el plato limpio{% if L.fecha_cal12 %} — alrededor del {{ L.fecha_cal12|date:"d/m/Y" }}{% endif %}. Sepárala del nitrógeno por lo menos 4 semanas.</p></div>{% endif %}
+          <p class="gc-nota">Las mezclas son aproximadas: descuenta el nitrógeno que ya trae el DAP de la urea (así está calculado). La kieserita se mezcla con los demás; el óxido de magnesio (88 % MgO) va aparte porque segrega. {% if L.oxido_texto %}Con óxido de magnesio (88 % MgO) en lugar de kieserita: {{ L.oxido_texto }}, aplicado por aparte. {% endif %}A los 18 meses sigue la etapa de producción: <a class="texto-link" href="#produccion">ver dosis en kg/ha</a>.</p>
+        </div>
+        {% endwith %}{% endif %}
+
+        {# ---------- Zoca ---------- #}
+        {% if e.zoca %}{% with Z=e.zoca %}
+        <div class="gc-bloque gc-calendario">
+          <header><span class="eyebrow">PRIMER AÑO TRAS EL CORTE</span><h3>Gramos por planta {% if Z.propio %}con tu análisis de suelo{% else %}(plan general: dosis más altas){% endif %}</h3></header>
+          <div class="tabla-scroll"><table class="viz-table">
+            <thead><tr><th>Mes</th><th class="num">N</th><th class="num">P₂O₅</th><th class="num">K₂O</th><th class="num">Urea</th><th class="num">DAP</th><th class="num">KCl</th><th class="num">Mezcla</th></tr></thead>
+            <tbody>{% for f in Z.filas %}<tr><td><b>{{ f.mes }}</b>{% if f.fecha %} <small class="mono">{{ f.fecha|date:"d M Y" }}</small>{% endif %}</td><td class="num">{{ f.N|default:"—" }}</td><td class="num">{{ f.P2O5|default:"—" }}</td><td class="num">{{ f.K2O|default:"—" }}</td><td class="num"><b>{{ f.urea|default:"—" }}</b></td><td class="num"><b>{{ f.dap|default:"—" }}</b></td><td class="num"><b>{{ f.kcl|default:"—" }}</b></td><td class="num"><b>{{ f.mezcla }} g</b></td></tr>{% endfor %}</tbody>
+          </table></div>
+          {% if Z.cal8 %}<p class="gc-nota"><b>Mes 8 · encalado:</b> {{ Z.cal8 }} g de cal por planta para el pH y el calcio de tu suelo, en superficie, sin fraccionar.</p>{% endif %}
+        </div>
+        {% endwith %}{% endif %}
+
+        {# ---------- Producción: dosis personal ---------- #}
+        {% if e.personal and e.id == 'produccion' %}{% with P=e.personal %}
+        <div class="gc-bloque gc-personal">
+          <header><span class="eyebrow">TU DOSIS ANUAL · {{ P.densidad }} PL/HA · {{ P.sombra|truncatechars:24 }}</span>
+            <a class="button button-outline button-small" href="{% url 'plan_nutricional' finca.pk %}">Abrir el plan completo →</a></header>
+          <ul class="gc-resultados">
+            <li><b>{{ P.dosis.N }}</b><span>kg N/ha/año</span></li><li><b>{{ P.dosis.P2O5 }}</b><span>kg P₂O₅/ha/año</span></li><li><b>{{ P.dosis.K2O }}</b><span>kg K₂O/ha/año</span></li><li><b>{{ P.dosis.MgO }}</b><span>kg MgO/ha/año</span></li><li><b>{{ P.dosis.S }}</b><span>kg S/ha/año</span></li>
+          </ul>
+          {% if not P.con_suelo %}<p class="gc-nota">Sin análisis de suelo se usan las dosis altas del criterio base. Con análisis se ajustan —y casi siempre se ahorra—.</p>{% endif %}
+        </div>
+        {% endwith %}{% endif %}
+
+        {# ---------- Tablas ---------- #}
+        {% if e.tabla %}
+        <div class="gc-bloque">
+          <div class="tabla-scroll"><table class="viz-table gc-tabla">
+            <thead><tr>{% for h in e.tabla.cab %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+            <tbody>{% for fila in e.tabla.filas %}<tr>{% for c in fila %}<td{% if forloop.first %} class="gc-celda-nombre"{% endif %}>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+          </table></div>
+          {% if e.tabla.nota %}<p class="gc-nota">{{ e.tabla.nota }}</p>{% endif %}
+        </div>
+        {% endif %}
+        {% if e.tabla2 %}
+        <div class="gc-bloque">
+          <div class="tabla-scroll"><table class="viz-table gc-tabla">
+            <thead><tr>{% for h in e.tabla2.cab %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+            <tbody>{% for fila in e.tabla2.filas %}<tr>{% for c in fila %}<td{% if forloop.first %} class="gc-celda-nombre"{% endif %}>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+          </table></div>
+          {% if e.tabla2.nota %}<p class="gc-nota">{{ e.tabla2.nota }}</p>{% endif %}
+        </div>
+        {% endif %}
+
+        {# ---------- Síntomas y análisis foliar ---------- #}
+        {% if e.sintomas %}
+        <div class="gc-bloque">
+          <div class="tabla-scroll"><table class="viz-table gc-tabla">
+            <thead><tr><th>Nutriente</th><th>Movilidad</th><th>Dónde aparece</th><th>Cómo se ve</th></tr></thead>
+            <tbody>{% for nombre, mov, donde, desc in e.sintomas %}<tr><td class="gc-celda-nombre">{{ nombre }}</td><td><span class="gc-mov gc-mov-{{ mov }}">{{ mov|capfirst }}</span></td><td>{{ donde }}</td><td>{{ desc }}</td></tr>{% endfor %}</tbody>
+          </table></div>
+          <p class="gc-nota">Cenicafé, Avance Técnico 478 y Manual del cafetero 2013 (Tabla 23). ¿Dudas? <a class="texto-link" href="{% url 'subir' %}">Sube una foto de la hoja</a> y el sistema la compara.</p>
+        </div>
+        <div class="gc-bloque">
+          <header><span class="eyebrow">ANÁLISIS FOLIAR</span><h3>Valores normales en la hoja del café</h3></header>
+          <ul class="gc-foliar">{% for nombre, rango in e.foliar %}<li><span>{{ nombre }}</span><b>{{ rango }}</b></li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+
+        {% if e.notas %}<ul class="gc-notas">{% for n in e.notas %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+        {% if e.errores %}<div class="gc-errores"><b>Evita</b><ul>{% for x in e.errores %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+
+        {% if e.id == 'levante' %}<p class="gc-enlace">¿Quieres el programa con fechas, lluvia y costos de toda la finca? <a class="button button-outline button-small" href="{% if finca %}{% url 'plan_nutricional' finca.pk %}{% else %}{% url 'nutricion' %}{% endif %}">Abrir el plan nutricional</a></p>{% endif %}
+        <footer class="gc-fuentes">Fuentes: {% for f in e.fuentes %}<a href="#fuentes" title="{{ f.titulo }}">{{ f.corto }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</footer>
+      </article>
+      {% endfor %}
+
+      <section class="gc-etapa gc-mitos" id="mitos">
+        <header class="gc-etapa-head"><span class="gc-num" aria-hidden="true">✕</span><div><span class="gc-cuando">Para no gastar de más</span><h2>Lo que Cenicafé no ha podido demostrar</h2></div></header>
+        <div class="gc-mitos-grid">{% for t, d in mitos %}<article><h3>{{ t }}</h3><p>{{ d }}</p></article>{% endfor %}</div>
+      </section>
+
+      <section class="gc-etapa" id="fuentes">
+        <header class="gc-etapa-head"><span class="gc-num" aria-hidden="true">§</span><div><span class="gc-cuando">Base técnica</span><h2>Fuentes oficiales</h2></div></header>
+        <p class="gc-resumen">En Colombia no existe una norma legal que fije dosis de fertilizante para café: la referencia técnica oficial la publica Cenicafé, el Centro Nacional de Investigaciones de Café de la Federación Nacional de Cafeteros. Todas las cifras de esta guía salen de estos documentos.</p>
+        <ul class="gc-lista-fuentes">{% for f in fuentes %}<li><b>{{ f.corto }}</b><span>{{ f.titulo }}</span><small>{{ f.autor }}{% if f.anio %} · {{ f.anio }}{% endif %}</small></li>{% endfor %}</ul>
+        <p class="gc-nota">Cenicafé ofrece además el programa SIASCAFÉ para interpretar análisis de suelo (cenicafe.org → Servicios). Las recomendaciones son orientativas: confírmalas con un ingeniero agrónomo del Servicio de Extensión.</p>
+      </section>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/ciclo.js' %}" defer></script>
+{% endblock %}

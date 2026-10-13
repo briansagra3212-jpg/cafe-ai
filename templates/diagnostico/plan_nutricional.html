@@ -1,0 +1,298 @@
+{% extends 'base.html' %}
+{% load static agro %}
+{% block title %}Plan nutricional · {{ finca.nombre }} | Diagnóstico Nutricional del Café{% endblock %}
+{% block content %}
+<section class="narrow pn" id="resumen">
+  <a class="back-link" href="{% url 'finca_detalle' finca.pk %}">← Volver a {{ finca.nombre }}</a>
+
+  <header class="pn-hero">
+    <div class="pn-hero-copy">
+      <span class="eyebrow">PLAN NUTRICIONAL · CICLO {{ d.inicio|date:"d M Y" }} – {{ d.fin|date:"d M Y" }}</span>
+      <h1>Nutrición de {{ finca.nombre }}</h1>
+      <p>Programa calculado con las tablas oficiales de Cenicafé: el análisis de suelo de cada lote, la densidad y la sombra de la finca, lo que la IA encontró en las hojas y la lluvia real. Prevenir cuesta menos que corregir.</p>
+      <ul class="pn-fuentes">
+        <li class="{% if d.sin_suelo == d.lotes|length %}is-off{% endif %}"><i aria-hidden="true">▤</i><span><b>Suelo</b>{% if d.sin_suelo == d.lotes|length %}Sin análisis: dosis de referencia{% elif d.sin_suelo %}{{ d.con_suelo }} de {{ d.lotes|length }} lotes con análisis{% else %}Análisis en todos los lotes{% endif %}</span></li>
+        <li class="{% if not plan.incluir_diagnosticos %}is-off{% endif %}"><i aria-hidden="true">◎</i><span><b>Diagnósticos IA</b>{% if not plan.incluir_diagnosticos %}Desactivados{% elif d.con_diagnostico %}{{ d.con_diagnostico }} lote{{ d.con_diagnostico|pluralize }} con ajuste{% else %}Sin deficiencias activas{% endif %}</span></li>
+        <li class="{% if d.clima.fuente != 'open-meteo' %}is-off{% endif %}"><i aria-hidden="true">☂</i><span><b>Clima</b>{% if d.clima.fuente == 'open-meteo' %}Lluvia real {{ d.clima.periodo }}{% else %}Patrón de referencia{% endif %}</span></li>
+        <li><i aria-hidden="true">◈</i><span><b>Etapa</b>{% if d.juvenil %}{{ finca.get_etapa_display }}{% if d.base %} · {{ d.edad_meses }} meses{% endif %}{% else %}Producción · {{ plan.cargas_ha|floatformat:"-1" }} cargas/ha{% endif %}</span></li>
+        <li><i aria-hidden="true">☼</i><span><b>Sombra · densidad</b>{{ finca.get_sombra_display|truncatechars:22 }} · {{ finca.densidad|miles }} pl/ha</span></li>
+      </ul>
+    </div>
+    <div class="pn-hero-actions">
+      <a class="button" href="{% url 'plan_pdf' finca.pk %}">Orden de trabajo PDF</a>
+      <a class="button button-outline" href="#configurar">Ajustar plan</a>
+      <a class="button button-outline" href="{% url 'guia_ciclo' %}?finca={{ finca.pk }}">Guía desde el inicio</a>
+    </div>
+  </header>
+
+  <div class="pn-kpis">
+    <div class="pn-kpi pn-kpi-main"><span>Inversión del año</span><strong data-count="{{ d.economia.costo_total|floatformat:0 }}" data-prefix="$">{{ d.economia.costo_total|pesos }}</strong><small>{{ d.economia.costo_ha|pesos }} por hectárea · {{ d.economia.costo_arbol|pesos }} por árbol</small></div>
+    <div class="pn-kpi"><span>Peso sobre el ingreso</span>{% if d.economia.pct_ingreso is not None %}<strong>{{ d.economia.pct_ingreso|floatformat:1 }} %</strong><small>Equivale a {{ d.economia.cargas_equivalentes|floatformat:"-2" }} cargas de café</small>{% else %}<strong>—</strong><small>Lote en levante, sin cosecha</small>{% endif %}</div>
+    <div class="pn-kpi {% if d.tradicional.ahorro_total > 0 %}pn-kpi-ok{% endif %}"><span>Ahorro vs. fórmula comercial</span><strong>{% if d.tradicional.ahorro_total > 0 %}{{ d.tradicional.ahorro_total|pesos }}{% else %}—{% endif %}</strong><small>{% if d.tradicional.faltantes %}Y la fórmula dejaba corto: {{ d.tradicional.faltantes|join:", " }}{% else %}Mezcla balanceada al menor costo{% endif %}</small></div>
+    <div class="pn-kpi"><span>Avance del ciclo</span><strong>{{ d.avance }} %</strong><i class="pn-avance" style="--avance:{{ d.avance }}%"></i><small>{{ d.fracciones|length }} fracciones{% if d.encalado %} + encalado{% endif %}</small></div>
+  </div>
+
+  {% for a in d.alertas %}<div class="plan-alerta plan-alerta-warn"><b>!</b><p>{{ a }}</p></div>{% endfor %}
+
+  <div class="pn-ahora">
+    {% with fr=d.proxima %}
+    <article class="pn-proxima {% if fr %}estado-{{ fr.estado }}{% endif %}">
+      {% if fr %}
+      <span class="eyebrow">PRÓXIMA APLICACIÓN</span>
+      <div class="pn-proxima-fecha"><strong>{{ fr.fecha|date:"j" }}</strong><span>{{ fr.fecha|date:"F"|lower }}<small>{{ fr.fecha|date:"l"|lower }} · {{ fr.cuando }}</small></span></div>
+      <h2>Fracción {{ fr.n }} de {{ d.fracciones|length }}</h2>
+      <p>{{ fr.motivo }}.</p>
+      <ul class="pn-proxima-datos">
+        {% with g=fr.grupos.0 %}<li><b>{{ g.g_arbol }} g</b><span>de mezcla por árbol{% if fr.grupos|length > 1 %} (receta {{ g.letra }}){% endif %}</span></li>{% endwith %}
+        <li><b>{{ fr.costo|pesos }}</b><span>costo de la fracción</span></li>
+      </ul>
+      <a class="button button-small" href="#fraccion-{{ fr.n }}">Ver orden de trabajo →</a>
+      {% else %}
+      <span class="eyebrow">CICLO COMPLETO</span>
+      <h2>Todas las fracciones están registradas</h2>
+      <p>Toma un nuevo análisis de suelo y abre el siguiente ciclo.</p>
+      <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="nuevo_ciclo"><button class="button button-small">Iniciar nuevo ciclo</button></form>
+      {% endif %}
+    </article>
+    {% endwith %}
+    <article class="pn-ventana" data-pronostico="{% if finca.tiene_mapa %}{% url 'plan_pronostico' finca.pk %}{% endif %}">
+      <div class="pn-ventana-head"><div><span class="eyebrow">VENTANA DE APLICACIÓN · 7 DÍAS</span><h3>¿Abono esta semana?</h3></div><span class="pn-ventana-mejor" data-mejor></span></div>
+      <div class="pn-dias" data-dias>
+        {% if finca.tiene_mapa %}{% for i in "1234567" %}<span class="pn-dia is-cargando"></span>{% endfor %}{% else %}
+        <p class="pn-vacio">Agrega la ubicación de la finca para usar el pronóstico de lluvia. <a href="{% url 'finca_editar' finca.pk %}">Editar finca</a></p>{% endif %}
+      </div>
+      <ul class="pn-leyenda-dias"><li><i class="e-ideal"></i>Ideal</li><li><i class="e-aceptable"></i>Aceptable</li><li><i class="e-espera"></i>Suelo seco</li><li><i class="e-no"></i>No aplicar</li></ul>
+    </article>
+  </div>
+
+  <!-- 1. Requerimiento y balance -->
+  <section class="plan-section" id="balance">
+    <div class="section-heading"><div><span class="eyebrow">1 · REQUERIMIENTO</span><h2>Lo que el cafetal necesita {% if d.juvenil %}en este ciclo{% else %}este año{% endif %}</h2></div>
+      <span class="timeline-note">kg por hectárea · promedio de la finca</span></div>
+    <div class="pn-balance-grid">
+      <div class="viz-card pn-balance">
+        <header class="viz-head"><div><span class="eyebrow">COBERTURA</span><h3>Mezcla optimizada vs. fórmula comercial</h3></div>
+          <ul class="pn-leyenda"><li><i class="s-opt"></i>Mezcla optimizada</li><li><i class="s-trad"></i>{{ d.tradicional.nombre }}</li></ul></header>
+        <div class="pn-barras">
+          {% for b in d.balance %}
+          <div class="pn-barra">
+            <span class="pn-barra-nut"><b>{{ b.etiqueta }}</b><small>{{ b.nombre }}</small></span>
+            <span class="pn-barra-dosis mono">{{ b.dosis|floatformat:"-1" }} kg</span>
+            <span class="pn-barra-pistas">
+              <span class="pn-pista"><i class="s-opt" style="--w:{% if b.pct_optimo is None %}0{% elif b.pct_optimo > 150 %}150{% else %}{{ b.pct_optimo }}{% endif %}"></i><em>{% if b.pct_optimo is None %}—{% else %}{{ b.pct_optimo }} %{% endif %}</em></span>
+              <span class="pn-pista"><i class="s-trad" style="--w:{% if b.pct_tradicional is None %}0{% elif b.pct_tradicional > 150 %}150{% else %}{{ b.pct_tradicional }}{% endif %}"></i><em class="{% if b.pct_tradicional is not None and b.pct_tradicional < 85 %}is-corto{% endif %}">{% if b.pct_tradicional is None %}—{% else %}{{ b.pct_tradicional }} %{% endif %}</em></span>
+            </span>
+          </div>
+          {% endfor %}
+          <span class="pn-meta-linea" aria-hidden="true"><em>100 % de la dosis</em></span>
+        </div>
+      </div>
+      <div class="pn-como">
+        <span class="eyebrow">CÓMO SE CALCULA</span>
+        {% if d.juvenil %}
+        <h3>Gramos por planta según la edad y el análisis de suelo</h3>
+        <p>En {{ finca.get_etapa_display|lower }} Cenicafé recomienda gramos de nutriente por <em>planta</em> (no kg/ha) en cada fertilización, que crecen con la edad. La materia orgánica define el nitrógeno; el fósforo, el potasio y el magnesio del suelo definen si esos nutrientes se aplican. Aquí se convierten a kg/ha con tu densidad de {{ finca.densidad|miles }} plantas/ha.</p>
+        {% else %}
+        <h3>Tabla de Cenicafé según tu análisis de suelo, ajustada por densidad y sombra</h3>
+        <p>Cada nutriente tiene una dosis anual que depende de su nivel en el suelo: a menos materia orgánica, fósforo, potasio, magnesio o azufre, más abono. Esa dosis se multiplica por un factor de densidad y sombra (1,00 para más de 7.500 plantas/ha con menos de 35 % de sombra). Sin análisis se usan las dosis altas del «criterio base». El boro sólo entra si el suelo es bajo o hay deficiencia.</p>
+        {% endif %}
+        {% with r=d.lotes.0 %}
+        <div class="pn-desglose">
+          {% for n, pasos in r.desglose.items %}
+          <details {% if forloop.first %}open{% endif %}><summary><b>{{ n|nutriente }}</b><span class="mono">{{ r.dosis|clave:n|floatformat:"-1" }} kg/ha</span></summary>
+            <ol>{% for p in pasos %}<li>{{ p }}</li>{% endfor %}</ol></details>
+          {% endfor %}
+        </div>
+        <small class="pn-nota">Ejemplo: {{ r.lote.etiqueta }} ({{ r.lote.codigo }}).</small>
+        {% endwith %}
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Formulador -->
+  <section class="plan-section" id="mezcla">
+    <div class="section-heading"><div><span class="eyebrow">2 · FORMULADOR</span><h2>La mezcla más barata que cubre todo</h2></div>
+      <span class="timeline-note">Optimización lineal sobre {{ d.productos|length }} productos</span></div>
+    <div class="pn-comparar">
+      <div class="pn-opcion pn-opcion-trad">
+        <span class="eyebrow">LO HABITUAL</span>
+        <strong>{{ d.tradicional.nombre }}</strong>
+        <p>{{ d.tradicional.kg_ha|miles }} kg/ha para cubrir el nitrógeno{% if d.encalado %} (ambos sin contar la cal){% endif %}</p>
+        <b class="pn-precio">{{ d.tradicional.costo_ha|pesos }}<small>/ha</small></b>
+        {% if d.tradicional.faltantes %}<span class="pn-falta">Deja corto: {{ d.tradicional.faltantes|join:", " }}</span>{% endif %}
+      </div>
+      <span class="pn-vs" aria-hidden="true">vs</span>
+      <div class="pn-opcion pn-opcion-opt">
+        <span class="eyebrow">MEZCLA OPTIMIZADA</span>
+        <strong>{{ d.recetas|length }} receta{{ d.recetas|length|pluralize }} a la medida</strong>
+        <p>Fertilizantes simples mezclados en la finca</p>
+        <b class="pn-precio">{{ d.tradicional.costo_mezcla_ha|pesos }}<small>/ha</small></b>
+        <span class="pn-ok">Cubre el 100 % de cada nutriente{% if d.tradicional.ahorro_ha > 0 %} · ahorras {{ d.tradicional.ahorro_ha|pesos }}/ha{% endif %}</span>
+      </div>
+    </div>
+    <div class="pn-recetas">
+      {% for rec in d.recetas %}
+      <article class="pn-receta">
+        <header><span class="pn-letra">{{ rec.letra }}</span><div><strong>Receta {{ rec.letra }}</strong><small>{{ rec.lotes_texto }} · {{ rec.area|floatformat:2 }} ha · {{ rec.plantas|miles }} árboles</small></div><b>{{ rec.costo_ha|pesos }}<small>/ha</small></b></header>
+        <table class="viz-table">
+          <thead><tr><th>Producto</th><th>Grado</th><th class="num">kg/ha año</th><th class="num">Total</th></tr></thead>
+          <tbody>{% for p in rec.productos %}<tr><td>{{ p.nombre }}</td><td class="mono">{{ p.grado }}</td><td class="num"><b>{{ p.kg_ha|floatformat:"-1" }}</b></td><td class="num">{{ p.kg_total|floatformat:"-1" }} kg</td></tr>{% endfor %}
+          {% if rec.encalado %}<tr class="pn-fila-cal"><td>{{ rec.encalado.nombre }}</td><td class="mono">enmienda</td><td class="num"><b>{{ rec.encalado.kg_ha|floatformat:0|miles }}</b></td><td class="num">1 vez</td></tr>{% endif %}</tbody>
+        </table>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- 3. Calendario -->
+  <section class="plan-section" id="calendario">
+    <div class="section-heading"><div><span class="eyebrow">3 · CALENDARIO CLIMÁTICO</span><h2>Cuándo aplicar, según la lluvia de tu finca</h2></div>
+      <span class="timeline-note">{% if d.clima.fuente == 'open-meteo' %}Lluvia media {{ d.clima.periodo }} · Open-Meteo{% else %}Patrón típico de la zona cafetera{% if finca.tiene_mapa %} (sin conexión){% endif %}{% endif %}</span></div>
+    <div class="viz-card pn-clima">
+      <div class="pn-clima-chart" data-clima-chart role="img" aria-label="Lluvia media mensual de los próximos 12 meses con las aplicaciones programadas"></div>
+      <ul class="pn-leyenda pn-leyenda-clima"><li><i class="c-humedo"></i>Mes húmedo (≥ {{ d.umbral }} mm)</li><li><i class="c-normal"></i>Transición</li><li><i class="c-seco"></i>Seco (&lt; 60 mm): no fertilizar</li><li><i class="c-marca"></i>Aplicación</li></ul>
+    </div>
+
+    <ol class="pn-timeline">
+      {% if d.encalado %}
+      <li class="pn-paso pn-paso-cal {% if d.encalado.hecha %}estado-hecha{% endif %}" id="encalado">
+        <div class="pn-paso-fecha"><strong>{{ d.encalado.fecha|date:"j M" }}</strong><small>{{ d.encalado.cuando }}</small></div>
+        <div class="pn-paso-body">
+          <header><span class="pn-chip">Encalado</span><h3>Corregir la acidez del suelo</h3>{% if d.encalado.hecha %}<span class="pn-estado estado-hecha">✓ Registrado</span>{% endif %}</header>
+          <p>{{ d.encalado.grupos.0.motivo }} {{ d.encalado.momento }}{% if d.encalado.nota %} {{ d.encalado.nota }}.{% endif %} Frecuencia: {{ d.encalado.frecuencia }}.{% if d.encalado.separacion is not None %} Queda a {{ d.encalado.separacion }} días del abono más cercano (Cenicafé: separar la cal del nitrógeno al menos 4 semanas).{% endif %}</p>
+          <table class="viz-table"><thead><tr><th>Lotes</th><th>Producto</th><th class="num">kg/ha</th><th class="num">g/planta</th><th class="num">Total</th><th class="num">Bultos</th></tr></thead>
+            <tbody>{% for g in d.encalado.grupos %}<tr><td class="mono">{{ g.lotes_texto }}</td><td>{{ g.nombre }}</td><td class="num">{{ g.kg_ha|floatformat:0|miles }}</td><td class="num">{{ g.g_planta }}</td><td class="num"><b>{{ g.kg_total|floatformat:0|miles }} kg</b></td><td class="num">{{ g.bultos }} × 50 kg</td></tr>{% endfor %}</tbody></table>
+          <p class="pn-nota">{{ d.encalado.grupos.0.fuente }}</p>
+          {% include 'diagnostico/_plan_registrar.html' with n=0 estado=d.encalado.estado hechos=d.encalado.hecha %}
+        </div>
+      </li>
+      {% endif %}
+      {% for fr in d.fracciones %}
+      <li class="pn-paso estado-{{ fr.estado }}" id="fraccion-{{ fr.n }}">
+        <div class="pn-paso-fecha"><strong>{{ fr.fecha|date:"j M" }}</strong><small>{{ fr.cuando }}</small></div>
+        <div class="pn-paso-body">
+          <header><span class="pn-chip">Fracción {{ fr.n }}/{{ d.fracciones|length }}</span><h3>{{ fr.motivo }}</h3>
+            <span class="pn-estado estado-{{ fr.estado }}">{% if fr.estado == 'hecha' %}✓ Aplicada{% elif fr.estado == 'parcial' %}{{ fr.hechos }}/{{ fr.total_lotes }} lotes{% elif fr.estado == 'proxima' %}Próxima{% elif fr.estado == 'vencida' %}Atrasada{% else %}Programada{% endif %}</span></header>
+          <ul class="pn-nutrientes">{% for n in fr.nutrientes %}<li><b>{{ n.etiqueta }}</b>{{ n.kg_ha|floatformat:"-1" }}</li>{% endfor %}<li class="pn-nutrientes-nota">kg/ha en esta fracción</li></ul>
+          <details class="pn-orden-detalle" {% if fr.estado == 'proxima' or fr.estado == 'vencida' or fr.estado == 'parcial' %}open{% endif %}>
+          <summary><b>Orden de trabajo</b><span>{% for g in fr.grupos %}{% if forloop.counter0 %} · {% endif %}{% if fr.grupos|length > 1 %}{{ g.letra }}: {% endif %}{{ g.g_arbol }} g/árbol{% endfor %} · {{ fr.costo|pesos }}</span></summary>
+          {% for g in fr.grupos %}
+          <div class="pn-orden">
+            <div class="pn-orden-head">{% if fr.grupos|length > 1 %}<span class="pn-letra">{{ g.letra }}</span>{% endif %}<span class="mono">{{ g.lotes_texto }} · {{ g.area|floatformat:2 }} ha</span>
+              <span class="pn-gramos"><b>{{ g.g_arbol }} g</b> de mezcla por árbol</span></div>
+            <table class="viz-table"><thead><tr><th>Producto</th><th class="num">kg/ha</th><th class="num">Para el área</th><th class="num">Bultos</th><th class="num">g/árbol</th></tr></thead>
+              <tbody>{% for p in g.productos %}<tr><td>{{ p.nombre }}</td><td class="num">{{ p.kg_ha|floatformat:"-1" }}</td><td class="num"><b>{{ p.kg_total|floatformat:"-1" }} kg</b></td><td class="num">{{ p.bultos|floatformat:"-1" }}</td><td class="num">{{ p.g_arbol }}</td></tr>{% endfor %}</tbody>
+              <tfoot><tr><td>Mezcla total</td><td></td><td class="num"><b>{{ g.mezcla_kg|floatformat:"-1" }} kg</b></td><td></td><td class="num"><b>{{ g.g_arbol }}</b></td></tr></tfoot></table>
+          </div>
+          {% endfor %}
+          <p class="pn-como-aplicar">Mezcla los productos el mismo día, sobre una lona limpia. {% if d.juvenil %}En plantas jóvenes ponlo en el plato cerca del tallo, sin que lo toque; desde el segundo año, al voleo en el plato.{% else %}Esparce al voleo en el plato del árbol, sin quitar la hojarasca (Cenicafé no encontró ventaja en corona, media luna o banda).{% endif %} Hazlo con el suelo húmedo en los primeros 5–10 cm. Costo de la fracción: <b>{{ fr.costo|pesos }}</b>.</p>
+          </details>
+          {% include 'diagnostico/_plan_registrar.html' with n=fr.n estado=fr.estado hechos=fr.hechos %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <!-- 4. Lotes -->
+  <section class="plan-section" id="lotes">
+    <div class="section-heading"><div><span class="eyebrow">4 · POR LOTE</span><h2>Cada lote con su propia dosis</h2></div>
+      <span class="timeline-note">{{ d.lotes|length }} lotes · ≈ {{ finca.area_por_lote_ha|floatformat:2 }} ha c/u</span></div>
+    <div class="tabla-scroll pn-lotes-scroll"><table class="viz-table pn-lotes">
+      <thead><tr><th>Lote</th><th>Suelo</th><th>Ajustes</th><th>Receta</th><th class="num">N</th><th class="num">P₂O₅</th><th class="num">K₂O</th><th class="num">MgO</th><th class="num">S</th><th class="num">B</th><th class="num">Costo del año</th></tr></thead>
+      <tbody>{% for r in d.lotes %}<tr>
+        <td><span class="lote-code lote-code-sm estado-{{ r.lote.estado }}">{{ r.lote.codigo }}</span> {{ r.lote.etiqueta }}</td>
+        <td>{% if r.suelo.origen == 'propio' %}<span class="pn-tag pn-tag-ok">Propio{% if r.suelo.vencido %} · vencido{% endif %}</span>{% elif r.suelo.origen == 'general' %}<span class="pn-tag">General</span>{% else %}<a class="pn-tag pn-tag-off" href="{% url 'suelo_nuevo' finca.pk %}">Sin análisis</a>{% endif %}</td>
+        <td class="pn-ajustes">{% for a in r.ajustes %}<span class="pn-tag pn-tag-{{ a.tipo }}" title="{{ a.texto }}">{{ a.texto|truncatechars:34 }}</span>{% empty %}<span class="pn-muted">—</span>{% endfor %}{% for c in r.complementos %}<a class="pn-tag pn-tag-foliar" href="{% url 'detalle' c.pk %}#plan" title="{{ c.texto }}">+ manejo</a>{% endfor %}</td>
+        <td class="mono">{{ r.receta_letra }}</td>
+        <td class="num">{{ r.dosis.N|floatformat:0 }}</td><td class="num">{{ r.dosis.P2O5|floatformat:0 }}</td><td class="num">{{ r.dosis.K2O|floatformat:0 }}</td><td class="num">{{ r.dosis.MgO|floatformat:0 }}</td><td class="num">{{ r.dosis.S|floatformat:0 }}</td><td class="num">{{ r.dosis.B|floatformat:1 }}</td>
+        <td class="num"><b>{{ r.costo_lote|pesos }}</b></td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <!-- 5. Compras -->
+  <section class="plan-section" id="compras-plan">
+    <div class="section-heading"><div><span class="eyebrow">5 · INSUMOS</span><h2>Lista de compras del año</h2></div>
+      <span class="timeline-note">{{ d.economia.costo_total|pesos }} · precios {% if plan.precios %}propios{% else %}{% if d.precios_info.oficial %}oficiales del DANE{% else %}estimados{% endif %}{% endif %}, sin flete</span></div>
+    <div class="viz-card">
+      <div class="pn-costos" data-costos></div>
+      <div class="tabla-scroll"><table class="viz-table compras-table">
+        <thead><tr><th>Producto</th><th>Grado</th><th class="num">Cantidad</th><th class="num">Presentación</th><th class="num">Precio/kg</th><th class="num">Costo</th></tr></thead>
+        <tbody>{% for i in d.compras %}<tr><td>{{ i.nombre }}</td><td class="mono">{{ i.grado }}</td><td class="num"><b>{{ i.kg|floatformat:"-1" }} kg</b></td><td class="num">{{ i.bultos }} × {{ i.bulto }} kg</td><td class="num">{{ i.precio_kg|pesos }}</td><td class="num">{{ i.costo|pesos }}</td></tr>{% endfor %}</tbody>
+        <tfoot><tr><td colspan="5">Total del ciclo</td><td class="num"><b>{{ d.economia.costo_total|pesos }}</b></td></tr></tfoot>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- 5b. Mis precios -->
+  <section class="plan-section" id="precios">
+    <div class="section-heading"><div><span class="eyebrow">5 · MIS PRECIOS</span><h2>Los precios los controlas tú</h2></div>
+      <span class="timeline-note">por kg, sin flete{% if plan.precios_editados %} · editados el {{ plan.precios_editados|date:"d/m/Y" }}{% endif %}</span></div>
+    {% if precios_mensaje %}<div class="plan-alerta {% if precios_mensaje.ok %}plan-alerta-ok{% else %}plan-alerta-warn{% endif %}"><b>{% if precios_mensaje.ok %}✓{% else %}!{% endif %}</b><p>{{ precios_mensaje.texto }}</p></div>{% endif %}
+    {% with pi=d.precios_info %}
+    <div class="pn-precios {% if pi.oficial %}es-oficial{% else %}es-estimado{% endif %}">
+      <p>{% if pi.oficial %}<b>Precios oficiales</b> · {{ pi.fuente }} · periodo {{ pi.periodo }} · descargados el {{ pi.actualizado|date:"d/m/Y" }}. Productos que el DANE no reporta (kieserita, sulfato de potasio, bórax…) usan un estimado.
+        {% else %}<b>Precios estimados</b> · referencia {{ pi.periodo }} (mediana nacional del DANE). No hay precios descargados todavía: cuando haya conexión a internet se actualizarán solos o con el botón.{% endif %}
+        Son precios por kg sin flete y varían por municipio; cámbialos en la tabla de abajo.</p>
+      <form method="post" action="{% url 'precios_actualizar' finca.pk %}">{% csrf_token %}<button class="button button-outline button-small">Actualizar precios ahora</button></form>
+    </div>
+    {% endwith %}
+    <form method="post" action="{% url 'plan_precios' finca.pk %}" class="viz-card pn-mis-precios">{% csrf_token %}
+      <div class="tabla-scroll"><table class="viz-table">
+        <thead><tr><th>Insumo</th><th class="num">Referencia</th><th>Fuente</th><th class="num">Mi precio ($/kg)</th><th class="num">Equivale a</th><th></th></tr></thead>
+        <tbody>{% for f in filas_precios %}<tr class="{% if f.propio %}es-propio{% endif %}{% if not f.habilitado %} es-apagado{% endif %}">
+          <td><b>{{ f.nombre }}</b><small class="pn-sub">{{ f.grado }}{% if not f.habilitado %} · desactivado en Ajustes{% endif %}</small></td>
+          <td class="num mono">{{ f.referencia|pesos }}</td>
+          <td><span class="pn-tag {% if f.origen == 'dane' %}pn-tag-ok{% else %}pn-tag-off{% endif %}">{% if f.origen == 'dane' %}DANE{% else %}Estimado{% endif %}</span></td>
+          <td class="num"><span class="pn-input-unidad pn-input-precio"><em>$</em><input type="number" name="precio_{{ f.codigo }}" min="50" max="500000" step="10" value="{{ f.propio|default_if_none:'' }}" placeholder="{{ f.referencia }}" aria-label="Mi precio por kg de {{ f.nombre }}"></span></td>
+          <td class="num mono">{{ f.efectivo|pesos }}/kg · {{ f.efectivo|bulto }} por 50 kg</td>
+          <td>{% if f.propio %}<button class="button-link" name="accion" value="restablecer:{{ f.codigo }}" formnovalidate>Usar referencia</button>{% endif %}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <div class="pn-config-acciones"><button class="button" name="accion" value="guardar">Guardar mis precios</button>
+        {% if plan.precios %}<button class="button button-ghost" name="accion" value="restablecer_todo" formnovalidate data-confirmar="¿Volver a los precios de referencia en todos los insumos?">Restablecer todos</button>{% endif %}</div>
+      <small class="pn-nota">Deja vacío un campo para usar la referencia. Los precios que escribas no se tocan al actualizar los del DANE y se aplican al plan, a la lista de compras y a la orden de trabajo.</small>
+    </form>
+  </section>
+
+  <!-- 6. Configuración -->
+  <section class="plan-section" id="configurar">
+    <div class="section-heading"><div><span class="eyebrow">6 · AJUSTES</span><h2>Configura el plan</h2></div>
+      <form method="post" class="pn-inline">{% csrf_token %}<input type="hidden" name="accion" value="nuevo_ciclo"><input type="hidden" name="volver" value="resumen"><button class="button button-outline button-small" data-confirmar="¿Iniciar un nuevo ciclo desde hoy? Las aplicaciones ya registradas quedan en la bitácora.">Nuevo ciclo desde hoy</button></form></div>
+    <form method="post" class="pn-config">
+      {% csrf_token %}<input type="hidden" name="accion" value="configurar"><input type="hidden" name="volver" value="resumen">
+      <div class="pn-config-grid">
+        <label class="pn-campo"><span>Producción esperada</span><span class="pn-input-unidad"><input type="number" name="cargas_ha" min="0" max="60" step="0.5" value="{{ plan.cargas_ha|stringformat:'s' }}" {% if finca.etapa == 'levante' %}disabled{% endif %}><em>cargas/ha</em></span>
+          <small>{% if finca.etapa == 'levante' %}La finca está en levante: no se calcula cosecha.{% else %}Sólo sirve para calcular el ingreso y el peso del plan; la dosis la define el análisis de suelo. Carga = 125 kg de café pergamino seco.{% endif %}</small></label>
+        <label class="pn-campo"><span>Precio de la carga</span><span class="pn-input-unidad"><em>$</em><input type="number" name="precio_carga" min="100000" step="10000" value="{{ plan.precio_carga }}"></span><small>Para calcular el peso del plan sobre el ingreso.</small></label>
+        <fieldset class="pn-campo"><legend>Fracciones al año</legend>
+          <div class="pn-segmentado"><label><input type="radio" name="fracciones" value="2" {% if plan.fracciones == 2 %}checked{% endif %}><span>2</span></label><label><input type="radio" name="fracciones" value="3" {% if plan.fracciones == 3 %}checked{% endif %}><span>3</span></label></div>
+          <small>{% if d.juvenil %}En {{ finca.get_etapa_display|lower }} las fracciones las define la edad del cultivo.{% else %}Cenicafé: 2 en zonas secas o años «El Niño»; 3 en zonas lluviosas. Con ≈ {{ d.lluvia_anual|miles }} mm/año sugiere <b>{{ d.fracciones_recomendadas }}</b>.{% endif %}</small></fieldset>
+        <label class="pn-campo pn-switch"><input type="checkbox" name="incluir_diagnosticos" {% if plan.incluir_diagnosticos %}checked{% endif %}><span class="pn-switch-ui" aria-hidden="true"></span><span>Ajustar con los diagnósticos de la IA<small>Sin análisis de suelo, lleva el nutriente de cada deficiencia activa a la dosis de corrección de Cenicafé; el boro sólo entra con deficiencia.</small></span></label>
+      </div>
+      <details class="pn-productos">
+        <summary><b>Productos disponibles</b><span>{{ d.productos|length }} de {{ d.catalogo|length }} habilitados</span></summary>
+        <p class="pn-nota">Desmarca lo que no consigas en tu zona: la mezcla se recalcula. Los precios se editan en <a class="texto-link" href="#precios">Mis precios</a>.</p>
+        <div class="pn-productos-grid">
+          {% for codigo, p in d.catalogo.items %}
+          <div class="pn-producto">
+            <label><input type="checkbox" name="productos" value="{{ codigo }}" {% if codigo in productos_elegidos %}checked{% endif %}><span><b>{{ p.nombre }}</b><small>{{ p.grado }}</small></span></label>
+          </div>
+          {% endfor %}
+          {% for codigo, v in d.precio_cal.items %}
+          <div class="pn-producto pn-producto-cal">
+            <label><span><b>{% if codigo == 'dolomita' %}Cal dolomita{% else %}Cal agrícola{% endif %}</b><small>Solo si el suelo necesita encalado</small></span></label>
+          </div>
+          {% endfor %}
+        </div>
+      </details>
+      <div class="pn-config-acciones"><button class="button">Recalcular plan</button>{% if plan.precios %}{% endif %}</div>
+    </form>
+  </section>
+
+  <p class="pn-aviso">Plan orientativo calculado con los criterios técnicos publicados por Cenicafé / FNC: Boletín Técnico 32 (Sadeghian, 2008), Manual del cafetero (2013), Nutrición del café (2022) y Avances Técnicos 423, 424, 466 y 478. En Colombia no hay una norma legal de dosis de fertilizante para café: esta es la referencia técnica oficial del gremio. Confírmalo con un ingeniero agrónomo y repite el análisis de suelo cada 2 años o cuando cambie el manejo.</p>
+</section>
+{{ graficas|json_script:"plan-graficas" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/nutricion.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,115 @@
+/* ============================================
+   PLAN DE MANEJO, SUELO, BITÁCORA Y SEGUIMIENTO
+   Reutiliza viz-card / viz-table / kpi del sistema.
+   ============================================ */
+.plan-section{margin-top:52px;scroll-margin-top:20px}
+.plan-section .section-heading{margin-bottom:16px}
+.plan-kpis{margin-bottom:14px}
+.plan-kpis .kpi small{line-height:1.45}
+.plan-intro{margin:0 0 18px;padding:14px 18px;border-left:3px solid var(--blue);background:var(--paper);font-size:14px;line-height:1.65}
+
+.prioridad-badge{display:inline-block;padding:5px 9px;font:600 10px var(--font-mono);letter-spacing:.04em;white-space:nowrap;background:var(--layer-02);color:var(--ink)}
+.prioridad-critica{background:var(--lote-enfermo);color:#fff}
+.prioridad-alta{background:var(--lote-enfermo-bg);color:var(--lote-enfermo)}
+.prioridad-media{background:rgba(241,194,27,.25);color:var(--ink)}
+.prioridad-baja{background:var(--lote-sano-bg);color:var(--ink)}
+
+.plan-alerta{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;padding:12px 16px;border:1px solid var(--line);border-left:4px solid var(--blue);background:var(--paper)}
+.plan-alerta>b{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font:700 12px var(--font-mono)}
+.plan-alerta p{margin:0;font-size:13px;line-height:1.55}
+.plan-alerta-warn,.veredicto-dudoso,.veredicto-revisar{border-left-color:#f1c21b}
+.plan-alerta-warn>b,.veredicto-dudoso>b,.veredicto-revisar>b{background:#f1c21b;color:#161616}
+.plan-alerta-ok,.veredicto-confirmado{border-left-color:var(--lote-sano)}
+.plan-alerta-ok>b,.veredicto-confirmado>b{background:var(--lote-sano)}
+.viz-card .plan-alerta{margin:12px 16px 16px}
+
+.opcion-card{margin-bottom:16px}
+.opcion-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+.opcion-tag{padding:3px 7px;border:1px solid var(--line);font:500 9px var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.opcion-tag-rec{border-color:var(--blue);color:var(--blue)}
+.opcion-progreso{padding:3px 7px;background:var(--lote-sano-bg);font:500 10px var(--font-mono)}
+.opcion-como{margin:0;padding:12px 18px;color:var(--muted);font-size:12px;line-height:1.55;border-bottom:1px solid var(--line)}
+.opcion-card .viz-table{width:100%;margin:0}
+.tabla-scroll{overflow-x:auto}
+.dosis-table td,.dosis-table th{white-space:nowrap}
+.dosis-table td:first-child{white-space:normal;min-width:150px}
+.dosis-table .rec{color:var(--blue)}
+.dosis-nota{margin:0;padding:8px 18px 12px;color:var(--muted);font:10px var(--font-mono)}
+
+.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.plan-grid-dif{margin-top:0;align-items:start}
+.plan-lista{margin:0;padding:12px 18px 14px 34px;font-size:12px;line-height:1.6}
+.plan-lista li+li{margin-top:4px}
+.plan-lista-warn li::marker{color:var(--lote-enfermo)}
+.plan-vacio{margin:0;padding:14px 18px;color:var(--muted);font-size:12px;line-height:1.55}
+.plan-aviso{margin:14px 0 0;color:var(--muted);font:10px var(--font-mono);line-height:1.5}
+
+.verificacion-form{padding-bottom:16px}
+.verificacion-form .button{margin:12px 18px 0}
+.pregunta{margin:0;padding:10px 18px;border:0;border-bottom:1px solid var(--line)}
+.pregunta legend{float:left;width:100%;padding:0;margin-bottom:6px;font-size:13px;font-weight:600}
+.pregunta-opts{clear:both;display:flex;gap:6px}
+.pregunta-opts label{position:relative;margin:0;padding:5px 12px;border:1px solid var(--line);background:var(--paper);font:500 12px var(--font-sans);cursor:pointer}
+.pregunta-opts input{position:absolute;opacity:0;pointer-events:none}
+.pregunta-opts label:has(input:checked){border-color:var(--blue);background:var(--blue);color:#fff}
+.pregunta-opts label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+
+.suelo-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+.suelo-side{display:flex;flex-direction:column;gap:12px}
+.suelo-side .plan-alerta{margin:0}
+.suelo-table,.suelo-side .viz-table{width:100%;margin:0}
+.suelo-table small{color:var(--muted)}
+.nivel{display:inline-block;padding:2px 7px;font:500 10px var(--font-mono);background:var(--lote-sano-bg);color:var(--ink)}
+.nivel-bajo{background:var(--lote-enfermo-bg);color:var(--lote-enfermo)}
+.nivel-alto,.nivel-medio{background:rgba(241,194,27,.25)}
+.encalado-card{border-left:4px solid #f1c21b}
+.encalado-card p{margin:0;padding:10px 18px 0;font-size:13px}
+.encalado-card .dosis-nota{padding-top:6px}
+.suelo-historial,.casos-activos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.caso-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);background:var(--paper);font-size:12px}
+.caso-chip:hover{border-color:var(--blue)}
+.texto-link{color:var(--blue)}
+
+.bitacora-table,.compras-table{width:100%;margin:0 0 14px;background:var(--paper);border:1px solid var(--line)}
+.bitacora-nota{display:block;color:var(--muted);font-size:11px}
+.bitacora-table form{margin:0}
+.compras-table tfoot td{padding:10px 8px;border-top:2px solid var(--ink);font-weight:600}
+.aplicacion-form{padding-bottom:16px}
+.aplicacion-form>.button{margin:4px 18px 0}
+.aplicacion-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 14px;padding:4px 18px 10px}
+.aplicacion-grid .span-2{grid-column:span 2}
+.aplicacion-grid label{margin:12px 0 6px}
+.aplicacion-grid input,.aplicacion-grid select,.suelo-form input[type=date],.suelo-form input[type=number],.suelo-form select,.suelo-form textarea,.finca-editor select,.finca-editor input[type=number]{width:100%;padding:11px 12px;border:0;border-bottom:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit}
+.aplicacion-grid input:focus,.aplicacion-grid select:focus,.suelo-form input:focus,.suelo-form select:focus{outline:2px solid var(--blue);outline-offset:-2px}
+
+.suelo-campos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;margin:8px 0 14px}
+.suelo-campo .field-hint{display:block;margin:6px 0 0}
+.suelo-form .finca-editor-actions{margin-top:20px}
+
+.efectividad{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;margin-bottom:16px;padding:16px 18px;border:1px solid var(--line);border-left:4px solid var(--muted);background:var(--paper)}
+.efectividad-mejora{border-left-color:var(--lote-sano)}
+.efectividad-empeora{border-left-color:var(--lote-enfermo)}
+.efectividad-estado{display:flex;align-items:center;gap:12px}
+.efectividad-estado>b{display:grid;place-items:center;width:40px;height:40px;background:var(--layer-02);font-size:20px}
+.efectividad-mejora .efectividad-estado>b{background:var(--lote-sano-bg);color:var(--lote-sano)}
+.efectividad-empeora .efectividad-estado>b{background:var(--lote-enfermo-bg);color:var(--lote-enfermo)}
+.efectividad-estado strong{display:block;margin-top:3px;font-size:17px}
+.efectividad p{margin:0;font-size:13px;line-height:1.55}
+.efectividad dl{display:flex;gap:18px;margin:0}
+.efectividad dt{color:var(--muted);font:10px var(--font-mono)}
+.efectividad dd{margin:3px 0 0;font:600 16px var(--font-mono)}
+#seguimiento>.viz-card{margin-bottom:16px}
+.followup-ia{display:block;margin-top:4px;color:var(--blue);font:10px var(--font-mono)}
+.inline-form{display:inline;margin:0}
+.link-action{padding:0;border:0;background:none;color:var(--blue);font:inherit;text-decoration:underline;cursor:pointer}
+
+@media(max-width:900px){
+  .plan-grid,.suelo-grid{grid-template-columns:1fr}
+  .aplicacion-grid{grid-template-columns:1fr 1fr}
+  .suelo-campos{grid-template-columns:1fr 1fr}
+  .efectividad{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .aplicacion-grid,.suelo-campos{grid-template-columns:1fr}
+  .aplicacion-grid .span-2{grid-column:auto}
+}

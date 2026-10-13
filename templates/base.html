@@ -1,0 +1,95 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="view-transition" content="same-origin">
+  <title>{% block title %}Diagnóstico Nutricional del Café{% endblock %}</title>
+  <script nonce="{{ csp_nonce }}">
+    /* Tema y estado de la navegación antes del primer pintado: sin parpadeos. */
+    (function () {
+      var root = document.documentElement;
+      try {
+        var tema = localStorage.getItem('cafe-ai-theme');
+        if (tema) root.dataset.theme = tema;
+        if (localStorage.getItem('cafe-ai-nav') === 'collapsed') root.dataset.nav = 'collapsed';
+      } catch (e) {}
+      root.classList.add('js');
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  <link rel="stylesheet" href="{% static 'css/followup.css' %}">
+  <link rel="stylesheet" href="{% static 'css/fincas.css' %}">
+  <link rel="stylesheet" href="{% static 'css/lotes.css' %}">
+  <link rel="stylesheet" href="{% static 'css/agronomia.css' %}">
+  <link rel="stylesheet" href="{% static 'css/shell.css' %}">
+  <link rel="stylesheet" href="{% static 'css/neuro.css' %}">
+  <link rel="stylesheet" href="{% static 'css/nutricion.css' %}">
+  <link rel="stylesheet" href="{% static 'css/ciclo.css' %}">
+  {% block head_extra %}{% endblock %}
+  <script src="{% static 'js/upload.js' %}" defer></script>
+  <script src="{% static 'js/neuro.js' %}" defer></script>
+  <script src="{% static 'js/ui.js' %}" defer></script>
+</head>
+<body class="{% if user.is_authenticated %}has-shell{% else %}no-shell{% endif %}">
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-dashboard" viewBox="0 0 20 20"><rect x="2.5" y="2.5" width="6" height="8" rx="1"/><rect x="11.5" y="2.5" width="6" height="5" rx="1"/><rect x="2.5" y="13.5" width="6" height="4" rx="1"/><rect x="11.5" y="10.5" width="6" height="7" rx="1"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 20 20"><path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M14 2.5h2.5a1 1 0 0 1 1 1V6M17.5 14v2.5a1 1 0 0 1-1 1H14M6 17.5H3.5a1 1 0 0 1-1-1V14"/><path d="M6.5 13.5c0-4.5 3-7 7-7 0 4.5-2.5 7-7 7Z"/><path d="M6.5 13.5l4-4"/></symbol>
+    <symbol id="i-history" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></symbol>
+    <symbol id="i-farm" viewBox="0 0 20 20"><path d="M2.5 5.5l5-2 5 2 5-2v11l-5 2-5-2-5 2Z"/><path d="M7.5 3.5v11M12.5 5.5v11"/></symbol>
+    <symbol id="i-nutri" viewBox="0 0 20 20"><path d="M10 2.5S4.8 8 4.8 11.8a5.2 5.2 0 0 0 10.4 0C15.2 8 10 2.5 10 2.5Z"/><path d="M7.6 12.2a2.5 2.5 0 0 0 2.4 2.3"/></symbol>
+    <symbol id="i-sprout" viewBox="0 0 20 20"><path d="M10 17.5V9"/><path d="M10 9C10 5.5 7.5 3.5 3.5 3.5 3.5 7 5.5 9 10 9Z"/><path d="M10 12c0-3 2.2-5 6-5 0 3.2-2 5-6 5Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 20 20"><path d="M16.5 12.5A7 7 0 0 1 7.5 3.5a7 7 0 1 0 9 9Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6 16 16M4 16l1.4-1.4M14.6 5.4 16 4"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 20 20"><path d="M12.5 5 7.5 10l5 5"/><path d="M3.5 3v14"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 20 20"><path d="M8 17.5H4a1.5 1.5 0 0 1-1.5-1.5V4A1.5 1.5 0 0 1 4 2.5h4"/><path d="M13 14l4-4-4-4M17 10H7.5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 20 20"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></symbol>
+    <symbol id="i-neuron" viewBox="0 0 20 20"><circle cx="4" cy="5" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="10" cy="10" r="1.8"/><circle cx="16" cy="5" r="1.6"/><circle cx="16" cy="15" r="1.6"/><path d="M5.4 5.8 8.5 9M5.4 14.2 8.5 11M11.5 9l3.1-3.2M11.5 11l3.1 3.2"/></symbol>
+  </svg>
+
+  {% if user.is_authenticated %}
+  {% with ruta=request.resolver_match.url_name %}
+  <header class="mobile-bar">
+    <button class="icon-button" type="button" data-nav-open aria-label="Abrir navegación"><svg class="icon"><use href="#i-menu"/></svg></button>
+    <a class="brand brand-compact" href="{% url 'panel' %}"><span class="brand-logo" aria-hidden="true"><canvas data-neuro="logo"></canvas></span><strong>Café AI</strong></a>
+    <a class="icon-button" href="{% url 'subir' %}" aria-label="Nueva hoja"><svg class="icon"><use href="#i-plus"/></svg></a>
+  </header>
+  <div class="nav-backdrop" data-nav-close></div>
+  <aside class="side-nav" id="side-nav" aria-label="Navegación principal">
+    <div class="side-nav-head">
+      <a class="brand" href="{% url 'panel' %}">
+        <span class="brand-logo" aria-hidden="true"><canvas data-neuro="logo"></canvas></span>
+        <span class="brand-copy"><strong>Café AI</strong><small>Inteligencia agrícola</small></span>
+      </a>
+    </div>
+    <a class="side-cta" href="{% url 'subir' %}" data-tip="Nueva hoja"><svg class="icon"><use href="#i-plus"/></svg><span>Nueva evaluación</span></a>
+    <nav class="side-menu">
+      <span class="side-group">Operación</span>
+      <a class="side-link {% if ruta == 'panel' or ruta == 'inicio' %}is-active{% endif %}" href="{% url 'panel' %}" data-tip="Panel"><svg class="icon"><use href="#i-dashboard"/></svg><span>Panel</span></a>
+      <a class="side-link {% if ruta == 'subir' %}is-active{% endif %}" href="{% url 'subir' %}" data-tip="Nueva hoja"><svg class="icon"><use href="#i-scan"/></svg><span>Nueva hoja</span></a>
+      <a class="side-link {% if ruta == 'historial' or ruta == 'detalle' %}is-active{% endif %}" href="{% url 'historial' %}" data-tip="Historial"><svg class="icon"><use href="#i-history"/></svg><span>Historial</span></a>
+      <span class="side-group">Cultivo</span>
+      <a class="side-link {% if ruta and 'finca' in ruta or ruta == 'suelo_nuevo' or ruta == 'suelo_editar' %}is-active{% endif %}" href="{% url 'fincas' %}" data-tip="Mis fincas"><svg class="icon"><use href="#i-farm"/></svg><span>Mis fincas</span></a>
+      <a class="side-link {% if ruta == 'plan_nutricional' or ruta == 'nutricion' %}is-active{% endif %}" href="{% url 'nutricion' %}" data-tip="Plan nutricional"><svg class="icon"><use href="#i-nutri"/></svg><span>Plan nutricional</span></a>
+      <a class="side-link {% if ruta == 'guia_ciclo' %}is-active{% endif %}" href="{% url 'guia_ciclo' %}" data-tip="Guía desde el inicio"><svg class="icon"><use href="#i-sprout"/></svg><span>Guía desde el inicio</span></a>
+    </nav>
+    <div class="side-foot">
+      <div class="side-status" data-tip="Motor IA operativo"><span class="pulse-dot"></span><span>Motor IA · operativo</span></div>
+      <button class="side-link side-button" type="button" data-theme-toggle data-tip="Cambiar tema"><svg class="icon" data-theme-icon><use href="#i-moon"/></svg><span data-theme-label>Modo oscuro</span></button>
+      <button class="side-link side-button side-collapse" type="button" data-nav-collapse data-tip="Expandir menú" aria-label="Contraer menú"><svg class="icon"><use href="#i-collapse"/></svg><span>Contraer menú</span></button>
+      <div class="side-user">
+        <span class="avatar">{{ user.username|slice:":2"|upper }}</span>
+        <span class="side-user-copy"><strong>{{ user.username }}</strong><small>Productor</small></span>
+        <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="icon-button" type="submit" aria-label="Cerrar sesión" data-tip="Salir"><svg class="icon"><use href="#i-logout"/></svg></button></form>
+      </div>
+    </div>
+  </aside>
+  {% endwith %}
+  {% endif %}
+
+  <main class="page" id="contenido">{% block content %}{% endblock %}</main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

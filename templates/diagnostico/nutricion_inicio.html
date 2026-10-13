@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Plan nutricional | Diagnóstico Nutricional del Café{% endblock %}
+{% block content %}
+<section class="narrow">
+  <div class="page-heading"><span class="eyebrow">NUTRICIÓN PREVENTIVA</span><h1>Plan nutricional</h1>
+    <p>Elige una finca para ver su programa anual de fertilización: dosis por lote según las tablas de Cenicafé, mezcla al menor costo y calendario según la lluvia. ¿Plantación nueva? Empieza por la <a class="texto-link" href="{% url 'guia_ciclo' %}">guía de nutrición desde el inicio</a>.</p></div>
+  {% if fincas %}
+  <div class="pn-fincas">
+    {% for item in fincas %}
+    <a class="pn-finca" href="{% url 'plan_nutricional' item.finca.pk %}">
+      <span class="finca-avatar finca-avatar-lg">{% if item.finca.foto %}<img src="{{ item.finca.foto.url }}" alt="">{% else %}<img src="{% static 'img/finca-logo.svg' %}" alt="">{% endif %}</span>
+      <span class="pn-finca-copy"><strong>{{ item.finca.nombre }}</strong><small>{{ item.finca.area_ha|floatformat:1 }} ha · {{ item.finca.lotes }} lotes · {{ item.finca.get_etapa_display }}</small></span>
+      <span class="pn-finca-estado">{% if item.plan %}Plan desde {{ item.plan.inicio|date:"d M Y" }}{% else %}Crear plan{% endif %} →</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><span class="empty-icon">＋</span><h2>Primero registra una finca</h2>
+    <p>El plan nutricional se calcula con el área, los lotes, el suelo y la ubicación de la finca.</p>
+    <a class="button" href="{% url 'finca_nueva' %}">+ Agregar finca</a></div>
+  {% endif %}
+</section>
+{% endblock %}

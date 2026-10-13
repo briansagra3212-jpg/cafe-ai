@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Mis fincas | Diagnóstico Nutricional del Café{% endblock %}
+{% block head_extra %}{% include 'diagnostico/_leaflet.html' %}{% endblock %}
+{% block content %}
+<section class="narrow">
+  <div class="page-heading heading-row">
+    <div><span class="eyebrow">CONTEXTO DEL CULTIVO</span><h1>Mis fincas</h1><p>Cada finca tiene su terreno en el mapa, sus lotes y el historial de diagnósticos de sus hojas.</p></div>
+    <a class="button" href="{% url 'finca_nueva' %}">+ Agregar finca</a>
+  </div>
+  {% if fincas %}
+  <div class="finca-grid">
+    {% for finca in fincas %}
+    <article class="finca-card">
+      <a class="finca-card-map" href="{% url 'finca_detalle' finca.pk %}" aria-label="Ver {{ finca.nombre }}">
+        <div class="map-canvas" data-finca-map data-mode="mini" data-plano="{{ finca.plano_json }}"></div>
+        <span class="map-empty-note">Sin ubicación en el mapa</span>
+        <span class="map-chip">{{ finca.area_ha|floatformat:1 }} ha · {{ finca.lotes }} lotes</span>
+      </a>
+      <div class="finca-card-body">
+        <span class="finca-avatar finca-avatar-lg">{% if finca.foto %}<img src="{{ finca.foto.url }}" alt="">{% else %}<img src="{% static 'img/finca-logo.svg' %}" alt="">{% endif %}</span>
+        <div class="finca-card-copy">
+          <h2><a href="{% url 'finca_detalle' finca.pk %}">{{ finca.nombre }}</a></h2>
+          <p>{{ finca.ubicacion|default:"Sin dirección registrada" }}</p>
+        </div>
+      </div>
+      <dl class="finca-card-stats">
+        <div><dt>Diagnósticos</dt><dd>{{ finca.total_diagnosticos }}</dd></div>
+        <div><dt>Lotes enfermos</dt><dd class="{% if finca.enfermos %}texto-enfermo{% endif %}">{% if finca.enfermos %}! {% endif %}{{ finca.enfermos }} / {{ finca.lotes }}</dd></div>
+        <div><dt>Altitud</dt><dd>{% if finca.altitud %}{{ finca.altitud }} m{% else %}—{% endif %}</dd></div>
+      </dl>
+      <div class="finca-card-actions">
+        <a href="{% url 'subir' %}?finca={{ finca.pk }}">Analizar hoja</a>
+        <a href="{% url 'finca_editar' finca.pk %}">Editar</a>
+      </div>
+    </article>
+    {% endfor %}
+    <a class="finca-card finca-card-new" href="{% url 'finca_nueva' %}">
+      <span>+</span><strong>Agregar otra finca</strong><small>Dirección, terreno y foto</small>
+    </a>
+  </div>
+  {% else %}
+  <div class="empty-state finca-empty-state">
+    <img src="{% static 'img/finca-logo.svg' %}" alt="" class="finca-empty-logo">
+    <h2>Registra tu primera finca</h2>
+    <p>Escribe la dirección y verás el terreno sobre el mapa satelital, dividido en lotes.</p>
+    <a class="button" href="{% url 'finca_nueva' %}">+ Agregar finca</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/terreno.js' %}" defer></script><script src="{% static 'js/finca-map.js' %}" defer></script>{% endblock %}

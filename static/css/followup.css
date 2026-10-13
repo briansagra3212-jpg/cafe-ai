@@ -1,0 +1,393 @@
+/* ============================================
+   CAPTURE GUIDE (pasos para subir foto)
+   Numeración correcta: sí es una secuencia real.
+   ============================================ */
+.capture-guide{
+  display:grid;
+  grid-template-columns:auto 1fr auto 1fr;
+  gap:12px 16px;
+  align-items:start;
+  padding:20px 22px;
+  margin:-18px 0 26px;
+  border:1px solid var(--line);
+  background:var(--cream);
+  color:var(--ink);
+}
+.capture-guide strong{font-size:14px}
+.capture-guide p{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+
+.guide-number{
+  display:grid;
+  place-items:center;
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  background:#e3d3ae;
+  color:#7a5320;
+  font-size:11px;
+  font-weight:700;
+}
+
+/* ============================================
+   DROPZONE
+   ============================================ */
+.dropzone{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:9px;
+  padding:38px 20px;
+  border:1.5px dashed #b8a67d;
+  background:var(--paper);
+  color:var(--ink);
+  text-align:center;
+  transition:border-color .15s ease, background .15s ease;
+}
+.dropzone.is-dragging,.dropzone.has-file{
+  border-color:var(--green);
+  background:rgba(47,101,80,.05);
+}
+.dropzone input[type=file]{
+  position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;
+}
+.dropzone:focus-within{border-color:var(--green)}
+
+.drop-icon{
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  background:var(--ink);
+  color:#fff;
+  font-size:21px;
+}
+.dropzone span,.dropzone p{color:var(--muted);font-size:12px;margin:0}
+
+.button-outline{
+  background:transparent;
+  color:var(--green);
+  border:1px solid #b8a67d;
+  padding:10px 15px;
+}
+.button-outline:hover{background:rgba(47,101,80,.06);color:var(--green-dark)}
+
+.preview{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin-top:16px;
+  padding:10px;
+  border:1px solid var(--line);
+  background:var(--paper);
+}
+.preview[hidden]{display:none!important}
+.preview img{width:56px;height:56px;object-fit:cover}
+.preview strong{font-size:13px;overflow-wrap:anywhere}
+
+.missing-photo{
+  display:grid;
+  place-items:center;
+  height:100%;
+  color:var(--muted);
+  font-size:13px;
+  background:#e9e0cd;
+}
+
+/* ============================================
+   DETAIL HEADING / STATUS
+   ============================================ */
+.detail-heading{display:flex;justify-content:space-between;align-items:end;gap:20px}
+
+.status-pill,.warning-tag{
+  display:inline-flex;
+  align-items:center;
+  padding:8px 11px;
+  background:#e6ecdd;
+  color:var(--green);
+  border-radius:20px;
+  font-size:11px;
+  font-weight:700;
+}
+.status-warning,.warning-tag{background:#f3e0da;color:var(--danger)}
+
+.status-pill.status-en_proceso{background:#efe4cd;color:#8a6323}
+.status-pill.status-insuficiente{background:#f3e0da;color:var(--danger)}
+.status-pill.status-resuelto{background:#dcefe0;color:#1f6b41}
+
+/* ============================================
+   ALERT / CAUSE
+   ============================================ */
+.alert{
+  display:flex;
+  gap:14px;
+  padding:16px 18px;
+  margin-bottom:25px;
+  border-left:3px solid var(--danger);
+  background:#faf1ec;
+  color:#733023;
+}
+.alert>span{
+  display:grid;
+  place-items:center;
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  background:#f0d4c9;
+  font-weight:700;
+}
+.alert strong{font-size:14px}
+.alert p{margin:5px 0 0;font-size:12px;line-height:1.5}
+
+.cause-box{padding:17px 19px;background:var(--cream)}
+.cause-box p{margin:10px 0 0;color:#4a3d2c;font-size:14px;line-height:1.65}
+
+.recovery-line{
+  display:flex;
+  justify-content:space-between;
+  gap:16px;
+  padding:18px 0;
+  border-bottom:1px solid var(--line);
+  color:var(--muted);
+  font-size:13px;
+}
+.recovery-line strong{color:var(--green)}
+
+/* ============================================
+   TIMELINE
+   Secuencia real (seguimiento del tratamiento):
+   la línea vertical y los pasos numerados están
+   justificados aquí.
+   ============================================ */
+.timeline-section{margin:58px 0 28px}
+
+.section-heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:end;
+  border-bottom:1px solid var(--line);
+  padding-bottom:14px;
+}
+.section-heading h2{margin:7px 0 0;font-size:30px}
+.timeline-note{color:var(--muted);font-size:12px}
+
+.timeline{position:relative;padding:20px 0}
+.timeline:before{
+  content:'';
+  position:absolute;
+  left:18px;top:24px;bottom:24px;
+  width:1px;
+  background:var(--line);
+}
+
+.timeline-step{
+  position:relative;
+  display:flex;
+  align-items:flex-start;
+  gap:18px;
+  padding:13px 0;
+  text-align:left;
+}
+
+.check-button{
+  position:relative;z-index:1;
+  flex:0 0 37px;width:37px;height:37px;
+  border:1px solid #b8a67d;
+  border-radius:50%;
+  background:var(--paper);
+  color:var(--green);
+  font-size:11px;font-weight:700;
+  cursor:pointer;
+  transition:background .15s ease, color .15s ease;
+}
+.check-button:hover{border-color:var(--green)}
+.timeline-step.is-complete .check-button{background:var(--green);color:#fff;border-color:var(--green)}
+.timeline-step.is-complete p{text-decoration:line-through;color:#9c9078}
+
+/* Antes en mayúsculas con tracking amplio (el "tell" típico
+   de una etiqueta genérica) — ahora en minúsculas con peso y
+   color como diferenciadores. */
+.step-period{
+  display:block;
+  margin:3px 0 6px;
+  color:var(--green);
+  font-size:12px;
+  font-weight:700;
+}
+.timeline-step p{max-width:680px;margin:0;color:#4a3d2c;font-size:14px;line-height:1.6}
+
+.action-box{margin-top:28px}
+.followup-form{margin-top:22px;text-align:right}
+
+.button-warning{background:var(--danger)}
+.button-warning:hover{background:var(--danger-dark)}
+.button-danger{background:var(--danger)}
+.button-danger:hover{background:var(--danger-dark)}
+.button-success{background:#1f6b41}
+.button-success:hover{background:#164f30}
+
+.history-title{display:flex;align-items:center;gap:12px}
+.history-title h2{margin-bottom:7px}
+
+.item-warning{border-left:3px solid #c47a63}
+.warning-tag{padding:5px 8px;font-size:10px}
+
+/* ============================================
+   HISTORY ITEM (variante con link + estado + borrar)
+   ============================================ */
+.history-item{gap:12px}
+.history-link{display:flex;align-items:center;justify-content:space-between;flex:1;min-width:0}
+.history-link .status-pill{margin-top:12px}
+
+.delete-icon{
+  width:34px;height:34px;flex:0 0 34px;
+  border:1px solid #e5cabc;
+  border-radius:50%;
+  background:transparent;
+  color:var(--danger);
+  font-size:22px;line-height:1;
+  cursor:pointer;
+  transition:background .15s ease, border-color .15s ease;
+}
+.delete-icon:hover{background:#faf1ec;border-color:#d19a86}
+
+.detail-actions{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:24px}
+
+/* ============================================
+   CONFIRM DIALOG
+   ============================================ */
+.confirm-dialog{
+  width:min(430px,calc(100% - 36px));
+  border:0;
+  padding:34px;
+  background:var(--paper);
+  color:var(--ink);
+  box-shadow:0 22px 70px rgba(36,26,18,.28);
+}
+.confirm-dialog::backdrop{background:rgba(36,26,18,.45)}
+
+.modal-icon{
+  display:grid;place-items:center;
+  width:38px;height:38px;
+  margin-bottom:18px;
+  border-radius:50%;
+  background:#f3e0da;
+  color:var(--danger);
+  font-weight:700;
+}
+.confirm-dialog h2{font-size:28px;margin-bottom:10px}
+.confirm-dialog p{color:var(--muted);font-size:14px;line-height:1.6}
+
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:25px}
+.modal-actions form{margin:0}
+
+/* ============================================
+   DASHBOARD
+   Las métricas llevan un acento superior de color
+   según el estado (sano / deficiente) para leerse
+   de un vistazo, no solo por el número.
+   ============================================ */
+.metric-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:28px}
+
+.metric-card{
+  padding:20px;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-top:3px solid var(--line);
+}
+.metric-card span{display:block;color:var(--muted);font-size:12px}
+.metric-card strong{display:block;margin-top:9px;font:700 34px Fraunces,serif;color:var(--ink)}
+
+.metric-green{background:#eef3e6;border-top-color:var(--green)}
+.metric-green strong{color:var(--green)}
+.metric-red{background:#faf1ec;border-top-color:var(--danger)}
+.metric-red strong{color:var(--danger)}
+
+.dashboard-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}
+
+.dashboard-panel{
+  padding:24px;
+  background:var(--paper);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow);
+}
+.dashboard-panel h2{margin:7px 0 0;font-size:25px}
+
+.bar-row{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:21px;color:#4a3d2c;font-size:13px}
+.bar-row strong{color:var(--green)}
+.bar-row div{grid-column:1/-1;height:7px;background:var(--cream)}
+.bar-row i{display:block;height:100%;background:var(--green)}
+
+.review-row{display:flex;justify-content:space-between;padding:17px 0;border-bottom:1px solid var(--line);font-size:13px}
+.review-row strong{color:var(--green)}
+
+.filter-bar{display:flex;gap:9px;margin:-18px 0 28px}
+.filter-bar input,.filter-bar select{
+  padding:11px 13px;
+  border:1px solid var(--line);
+  background:var(--paper);
+  font:inherit;
+  color:#4a3d2c;
+}
+.filter-bar input{flex:1}
+
+.ai-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.ai-stats div{padding:12px;background:var(--cream)}
+.ai-stats span{display:block;color:var(--muted);font-size:11px}
+.ai-stats strong{display:block;margin-top:5px;color:var(--green);font-size:16px}
+
+.second-option,.context-line{font-size:12px;color:var(--muted)}
+
+/* ============================================
+   FOLLOW-UP (seguimiento fotográfico)
+   ============================================ */
+.followup-section{margin-top:52px}
+.followup-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.followup-grid figure{margin:0}
+.followup-grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.followup-grid figcaption{padding-top:7px;color:var(--muted);font-size:11px}
+
+.followup-upload,.notes-form{display:flex;align-items:end;gap:10px;margin-top:20px}
+.followup-upload input[type=file]{flex:1}
+.followup-upload input[type=text],.notes-form textarea{
+  padding:11px;
+  border:1px solid var(--line);
+  background:var(--paper);
+  font:inherit;
+}
+.notes-form{flex-wrap:wrap;margin-top:25px}
+.notes-form label{width:100%;margin:0}
+.notes-form textarea{width:100%;resize:vertical}
+
+/* ============================================
+   FINCA FORM
+   ============================================ */
+.finca-form .form-columns{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-bottom:20px}
+.finca-form label{margin-top:12px}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media(max-width:700px){
+  .capture-guide{grid-template-columns:auto 1fr}
+  .capture-guide .guide-number:nth-of-type(2){grid-row:2}
+  .detail-heading,.section-heading{align-items:start;flex-direction:column}
+  .timeline-note{margin-top:-5px}
+  .history-title{align-items:start;flex-direction:column;gap:3px}
+  .followup-form{text-align:left}
+
+  .metric-grid{grid-template-columns:repeat(2,1fr)}
+  .dashboard-grid{grid-template-columns:1fr}
+  .filter-bar{flex-wrap:wrap}
+  .filter-bar input,.filter-bar select{width:100%}
+  .followup-grid{grid-template-columns:repeat(2,1fr)}
+  .followup-upload,.notes-form{align-items:stretch;flex-direction:column}
+  .finca-form .form-columns{grid-template-columns:1fr}
+
+  .detail-actions{align-items:stretch;flex-direction:column}
+  .detail-actions form,.detail-actions .button{width:100%}
+  .detail-actions .button{text-align:center}
+  .history-link{align-items:flex-start}
+  .history-link .status-pill{display:flex;width:max-content}
+}

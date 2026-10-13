@@ -1,0 +1,16 @@
+{
+  "detector": "models/leaf_detector.pt",
+  "classifiers": [
+    "models/cls/s1_f0.pt",
+    "models/cls/s1_f1.pt",
+    "models/cls/s1_f2.pt",
+    "models/cls/s1_f3.pt",
+    "models/cls/s1_f4.pt"
+  ],
+  "cls_imgsz": 448,
+  "det_imgsz": 832,
+  "min_leaf_px": 40,
+  "min_prob": 0.95,
+  "t_high": 0.999,
+  "t_mid": 0.95
+}

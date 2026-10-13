@@ -1,0 +1,7 @@
+Django>=5.2.17,<6.0
+Pillow>=10.0
+torch>=2.3
+torchvision>=0.18
+reportlab>=4.0
+whitenoise>=6.6,<7
+ultralytics>=8.4,<9   # IA v4 (incluye opencv-python)

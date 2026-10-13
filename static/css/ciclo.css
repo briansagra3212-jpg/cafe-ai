@@ -1,0 +1,161 @@
+/* ==========================================================================
+   GUÍA DESDE EL INICIO · nutrición de la planta etapa por etapa
+   ========================================================================== */
+.gc{--gc-ok:#24a148;--gc-ok-bg:#defbe6;--gc-info:#0f62fe;--gc-info-bg:#edf5ff;--gc-warn:#b28600;--gc-warn-bg:#fcf4d6;--gc-mal:#da1e28;--gc-mal-bg:#fff1f1}
+[data-theme="carbon-gray-100"] .gc{--gc-ok:#42be65;--gc-ok-bg:#0e2b17;--gc-info:#78a9ff;--gc-info-bg:#0f1f3d;--gc-warn:#f1c21b;--gc-warn-bg:#302400;--gc-mal:#fa4d56;--gc-mal-bg:#3a1316}
+.gc .mono{font-family:var(--font-mono)}
+
+/* Cabecera */
+.gc-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:32px;align-items:stretch;padding-bottom:32px;border-bottom:1px solid var(--line)}
+.gc-hero h1{margin:10px 0 12px;font:300 clamp(30px,4.4vw,44px)/1.1 var(--font-sans);letter-spacing:-.01em}
+.gc-hero p{max-width:640px;margin:0;color:var(--muted);line-height:1.6}
+.gc-selector{display:flex;align-items:center;gap:12px;margin-top:20px}
+.gc-selector label{font:500 11px var(--font-mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.gc-selector select{min-width:220px;padding:9px 10px}
+.gc-hoy{position:relative;display:flex;flex-direction:column;gap:12px;padding:22px;background:var(--nav-bg);color:#c6c6c6;overflow:hidden}
+.gc-hoy::before{content:"";position:absolute;inset:auto -50px -70px auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(66,190,101,.28),transparent 70%);pointer-events:none}
+.gc-hoy .eyebrow{color:#78a9ff}
+.gc-hoy h2{margin:0;color:#f4f4f4;font:400 22px var(--font-sans)}
+.gc-hoy p{margin:0;font-size:13px;line-height:1.55}
+.gc-hoy a{color:#78a9ff}
+.gc-chips{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0;padding:0}
+.gc-chips li{display:flex;flex-direction:column;gap:2px;padding:8px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:13px;color:#f4f4f4;min-width:0}
+.gc-chips b{font:600 10px var(--font-mono);text-transform:uppercase;letter-spacing:.06em;color:#a8a8a8}
+.gc-chips li.ok{border-color:rgba(66,190,101,.5)}
+.gc-chips li.falta{border-color:rgba(241,194,27,.55)}
+.gc-siguiente{position:relative;display:flex;flex-direction:column;gap:3px;padding:12px 14px;background:rgba(66,190,101,.14);border:1px solid rgba(66,190,101,.45);text-decoration:none}
+.gc-siguiente span{font:600 10px var(--font-mono);letter-spacing:.1em;color:#42be65}
+.gc-siguiente strong{color:#fff;font:500 15px var(--font-sans)}
+.gc-siguiente small{color:#c6c6c6;font-size:12px}
+.gc-siguiente:hover{background:rgba(66,190,101,.22)}
+
+/* Estructura */
+.gc-layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;margin-top:32px;align-items:start}
+.gc-rail{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}
+.gc-rail ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--line)}
+.gc-rail li+li{margin-top:2px}
+.gc-rail a{display:flex;gap:10px;align-items:flex-start;padding:8px 10px 8px 12px;margin-left:-1px;border-left:3px solid transparent;text-decoration:none;color:var(--muted);transition:background .15s,border-color .15s,color .15s}
+.gc-rail a:hover{background:var(--layer-02);color:var(--ink)}
+.gc-rail i{flex:none;display:grid;place-items:center;width:22px;height:22px;background:var(--layer-02);color:var(--ink);font:600 11px var(--font-mono);font-style:normal}
+.gc-rail span{display:flex;flex-direction:column;min-width:0}
+.gc-rail b{font:500 13px/1.3 var(--font-sans);color:var(--ink)}
+.gc-rail small{font:11px var(--font-mono);color:var(--muted)}
+.gc-rail a.es-visible{border-left-color:var(--blue);background:var(--layer-02)}
+.gc-rail a.es-visible i{background:var(--blue);color:#fff}
+.gc-rail a.es-actual i{background:var(--gc-ok);color:#fff}
+.gc-rail-extra{margin-top:10px!important;border-top:1px solid var(--line);padding-top:6px}
+.gc-cuerpo{display:flex;flex-direction:column;gap:24px;min-width:0}
+
+/* Etapa */
+.gc-etapa{scroll-margin-top:20px;padding:28px;background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--line)}
+.gc-etapa.es-actual{border-left-color:var(--gc-ok)}
+.gc-etapa-head{display:flex;gap:16px;align-items:center;margin-bottom:14px}
+.gc-num{flex:none;display:grid;place-items:center;width:44px;height:44px;background:var(--blue);color:#fff;font:500 20px var(--font-mono)}
+.gc-etapa.es-actual .gc-num{background:var(--gc-ok)}
+.gc-etapa-head h2{margin:2px 0 0;font:400 clamp(21px,2.6vw,27px)/1.2 var(--font-sans);letter-spacing:-.005em}
+.gc-cuando{font:500 11px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.gc-aqui{margin-left:8px;padding:2px 7px;background:var(--gc-ok);color:#fff;font-style:normal;font-size:10px;letter-spacing:.04em}
+.gc-resumen{max-width:72ch;margin:0 0 18px;line-height:1.65;color:var(--ink)}
+.gc-cifras{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;margin:0 0 20px;padding:0;background:var(--line);border:1px solid var(--line)}
+.gc-cifras li{display:flex;flex-direction:column;gap:4px;padding:14px 16px;background:var(--paper);min-width:0}
+.gc-cifras b{font:300 clamp(20px,2.4vw,26px)/1.1 var(--font-sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.gc-cifras span{font-size:12px;line-height:1.4;color:var(--muted)}
+
+/* Pasos */
+.gc-pasos{list-style:none;counter-reset:paso;margin:0 0 6px;padding:0;display:grid;gap:0}
+.gc-pasos li{position:relative;counter-increment:paso;padding:14px 0 14px 46px;border-top:1px solid var(--line)}
+.gc-pasos li::before{content:counter(paso);position:absolute;left:0;top:14px;display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--blue);color:var(--blue);font:600 12px var(--font-mono)}
+[data-theme="carbon-gray-100"] .gc-pasos li::before{border-color:#78a9ff;color:#78a9ff}
+.gc-pasos h3{margin:0 0 3px;font:600 15px var(--font-sans)}
+.gc-pasos p{margin:0;max-width:78ch;font-size:14px;line-height:1.6;color:var(--muted)}
+
+/* Bloques */
+.gc-bloque{margin-top:20px;padding:18px 20px;background:var(--cream);border:1px solid var(--line)}
+.gc-bloque>header{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.gc-bloque>header h3{flex-basis:100%;margin:2px 0 0;font:400 19px var(--font-sans)}
+.gc-bloque>header small{flex-basis:100%;color:var(--muted);font-size:12px}
+.gc-personal{border-left:4px solid var(--gc-ok)}
+.gc-aviso{padding:2px 8px;background:var(--gc-warn-bg);color:var(--gc-warn);font:500 11px var(--font-mono)}
+.gc-niveles{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:0 0 6px;padding:0}
+.gc-niveles li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:9px 12px;background:var(--paper);border:1px solid var(--line);font-size:13px}
+.gc-niveles b{font-weight:600;font-variant-numeric:tabular-nums}
+.gc-niveles small{font-weight:400;color:var(--muted)}
+.gc-nota{margin:12px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted)}
+.gc-nota b{color:var(--ink)}
+.gc-notas{margin:16px 0 0;padding:0 0 0 18px;font-size:13px;line-height:1.6;color:var(--muted)}
+.gc-notas li+li{margin-top:4px}
+.gc-errores{margin-top:18px;padding:12px 16px;border-left:4px solid var(--gc-mal);background:var(--gc-mal-bg)}
+.gc-errores b{font:600 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--gc-mal)}
+.gc-errores ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.55}
+.gc-enlace{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 0;font-size:13px;color:var(--muted)}
+.gc-fuentes{margin-top:20px;padding-top:12px;border-top:1px dashed var(--line);font:11px var(--font-mono);color:var(--muted)}
+.gc-fuentes a{color:var(--muted);text-decoration:underline dotted}
+.gc-fuentes a:hover{color:var(--blue)}
+
+/* Calculadoras */
+.gc-form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}
+.gc-form label{display:flex;flex-direction:column;gap:5px;font:500 11px var(--font-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.gc-form input,.gc-form select{min-width:120px;padding:9px 10px;font:14px var(--font-sans);color:var(--ink)}
+.gc-form select{min-width:260px}
+.gc-resultados{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;margin:0;padding:0;background:var(--line);border:1px solid var(--line)}
+.gc-resultados li{display:flex;flex-direction:column;gap:3px;padding:12px 14px;background:var(--paper);min-width:0}
+.gc-resultados li.destacado{background:var(--gc-info-bg)}
+.gc-resultados b{font:400 clamp(17px,2vw,22px)/1.15 var(--font-sans);font-variant-numeric:tabular-nums}
+.gc-resultados span{font-size:12px;line-height:1.4;color:var(--muted)}
+
+/* Tablas */
+.gc-tabla .gc-celda-nombre{font-weight:600;white-space:nowrap}
+.gc-tabla-levante .gc-grupo th{text-align:center;border-bottom:1px solid var(--line)}
+.gc-tabla-levante{font-size:13px}
+.gc-tabla-levante th,.gc-tabla-levante td{white-space:nowrap;padding:8px 9px}
+.gc-tabla-levante tr.es-proxima td{background:var(--gc-info-bg)}
+.gc-tabla-levante tr.es-pasada td{opacity:.55}
+.gc-tabla-levante tfoot td{font-weight:600;border-top:2px solid var(--line)}
+.gc-oxido{color:var(--muted);font-weight:400}
+.gc-tag{margin-left:4px;padding:1px 6px;background:var(--blue);color:#fff;font-style:normal;font-size:10px}
+.gc-tag-pasada{background:var(--layer-03);color:var(--ink)}
+.gc-mov{padding:2px 7px;font:500 10px var(--font-mono)}
+.gc-mov-móvil,.gc-mov-movil{background:var(--gc-info-bg);color:var(--gc-info)}
+.gc-mov-inmóvil,.gc-mov-inmovil{background:var(--gc-warn-bg);color:var(--gc-warn)}
+.gc-foliar{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:0;padding:0}
+.gc-foliar li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;background:var(--paper);border:1px solid var(--line);font-size:13px}
+.gc-foliar b{font:500 12px var(--font-mono)}
+.suelo-ref{color:var(--muted);font:10px var(--font-mono);border:1px solid var(--line);padding:0 4px}
+.suelo-leyenda{margin:0;padding:12px 18px 16px;color:var(--muted);font-size:12px;line-height:1.55}
+.nivel-medio{background:var(--layer-02)}
+.plan-fuentes{margin:14px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
+.plan-fuentes b{color:var(--ink);font-weight:500}
+
+/* Mitos y fuentes */
+.gc-mitos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.gc-mitos-grid article{padding:16px 18px;background:var(--paper)}
+.gc-mitos-grid h3{margin:0 0 6px;font:600 14px var(--font-sans)}
+.gc-mitos-grid p{margin:0;font-size:13px;line-height:1.55;color:var(--muted)}
+.gc-lista-fuentes{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;margin:0;padding:0}
+.gc-lista-fuentes li{display:flex;flex-direction:column;gap:3px;padding:12px 14px;background:var(--cream);border:1px solid var(--line)}
+.gc-lista-fuentes b{font:600 12px var(--font-mono);color:var(--blue)}
+[data-theme="carbon-gray-100"] .gc-lista-fuentes b{color:#78a9ff}
+.gc-lista-fuentes span{font-size:13px;line-height:1.45}
+.gc-lista-fuentes small{color:var(--muted);font-size:12px}
+
+/* Responsive */
+@media (max-width:1100px){
+  .gc-hero{grid-template-columns:1fr}
+  .gc-layout{grid-template-columns:1fr;gap:20px}
+  .gc-rail{position:sticky;top:0;z-index:5;max-height:none;margin:0 -4px;padding:8px 4px;background:var(--cream);border-bottom:1px solid var(--line);overflow-x:auto}
+  .gc-rail ol{display:flex;gap:6px;border-left:0}
+  .gc-rail li+li{margin-top:0}
+  .gc-rail a{border-left:0;border-bottom:3px solid transparent;margin-left:0;padding:6px 10px;white-space:nowrap}
+  .gc-rail a.es-visible{border-bottom-color:var(--blue)}
+  .gc-rail small{display:none}
+  .gc-rail-extra{margin-top:0!important;border-top:0;padding-top:0}
+}
+@media (max-width:640px){
+  .gc-etapa{padding:20px 16px}
+  .gc-chips{grid-template-columns:1fr}
+  .gc-pasos li{padding-left:40px}
+  .gc-form select{min-width:0;width:100%}
+  .gc-form label{flex:1 1 100%}
+}
+@media print{.gc-rail,.gc-hoy .gc-siguiente{display:none}.gc-layout{display:block}.gc-etapa{break-inside:avoid-page}}
+@media (prefers-reduced-motion:reduce){.gc *{transition:none!important}}

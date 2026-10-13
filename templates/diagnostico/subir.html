@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Nueva hoja | Diagnóstico Nutricional del Café{% endblock %}
+{% block content %}
+<section class="upload-page upload-layout">
+  <div class="upload-main">
+    <a class="back-link" href="{% url 'historial' %}">← Volver a mis diagnósticos</a>
+    <div class="page-heading"><span class="eyebrow">NUEVO ANÁLISIS</span><h1>Fotografía de la hoja</h1><p>Prepara una imagen limpia para que el modelo pueda concentrarse en el síntoma.</p></div>
+    <div class="capture-guide"><span class="guide-number">01</span><div><strong>Arranca la hoja de la planta</strong><p>Elige una hoja representativa y sepárala antes de tomar la foto.</p></div><span class="guide-number">02</span><div><strong>Fotografía solo la hoja</strong><p>Colócala completa, plana y centrada sobre un fondo neutro. Evita manos, ramas y varias hojas.</p></div></div>
+    <form class="upload-panel" method="post" enctype="multipart/form-data" data-analisis>
+      {% csrf_token %}{{ form.non_field_errors }}
+      <fieldset class="finca-picker">
+        <legend><span class="step-tag">PASO 1</span> ¿De qué finca es esta hoja?</legend>
+        {% if fincas %}
+        <p class="model-picker-intro">El diagnóstico quedará asociado al historial y al mapa de la finca.</p>
+        <div class="finca-options">
+          {% for f in fincas %}
+          <label class="finca-option">
+            <input type="radio" name="finca" value="{{ f.pk }}" {% if finca_actual == f.pk|stringformat:'s' %}checked{% endif %}>
+            <span class="finca-avatar">{% if f.foto %}<img src="{{ f.foto.url }}" alt="">{% else %}<img src="{% static 'img/finca-logo.svg' %}" alt="">{% endif %}</span>
+            <span class="finca-option-copy"><strong>{{ f.nombre }}</strong><small>{{ f.area_ha|floatformat:1 }} ha · {{ f.total_diagnosticos }} diagnóstico{{ f.total_diagnosticos|pluralize }}</small></span>
+            <span class="model-check">✓</span>
+          </label>
+          {% endfor %}
+          <label class="finca-option finca-option-none">
+            <input type="radio" name="finca" value="" {% if not finca_actual %}checked{% endif %}>
+            <span class="finca-avatar finca-avatar-none">∅</span>
+            <span class="finca-option-copy"><strong>Sin finca</strong><small>Diagnóstico independiente</small></span>
+            <span class="model-check">✓</span>
+          </label>
+          <a class="finca-option finca-option-add" href="{% url 'finca_nueva' %}?next=subir"><span class="finca-avatar finca-avatar-add">+</span><span class="finca-option-copy"><strong>Agregar finca</strong><small>Con mapa y foto</small></span></a>
+        </div>
+        <input type="hidden" name="lote" value="{{ lote_actual }}" data-lote-input>
+        <p class="lote-inline" data-lote-inline hidden><span class="lote-inline-tag">OPCIONAL</span> <span data-lote-inline-texto>Si quieres, toca un lote en el plano para asociar la hoja.</span> <button type="button" class="lote-quitar" data-lote-quitar hidden>Quitar lote</button></p>
+        {{ form.lote.errors }}
+        {% else %}
+        <input type="hidden" name="finca" value="">
+        <div class="finca-empty" data-finca-empty {% if sin_finca %}hidden{% endif %}>
+          <img src="{% static 'img/finca-logo.svg' %}" alt="" class="finca-empty-logo">
+          <div>
+            <strong>Aún no tienes fincas registradas</strong>
+            <p>Registra tu finca para ubicar el terreno en el mapa y seguir la salud de cada lote, o continúa con un diagnóstico independiente.</p>
+            <div class="finca-empty-actions">
+              <a class="button" href="{% url 'finca_nueva' %}?next=subir">+ Agregar finca</a>
+              <a class="button button-outline" href="?sin_finca=1" data-skip-finca>Seguir sin finca</a>
+            </div>
+          </div>
+        </div>
+        <p class="finca-skipped" data-finca-skipped {% if not sin_finca %}hidden{% endif %}>Continuarás <strong>sin finca</strong>. <a href="{% url 'finca_nueva' %}?next=subir">Agregar una finca</a></p>
+        {% endif %}
+        {{ form.finca.errors }}
+      </fieldset>
+
+      <div class="upload-rest {% if not fincas and not sin_finca %}is-locked{% endif %}" data-upload-rest>
+        <label for="id_titulo"><span class="step-tag">PASO 2</span> Título de referencia</label>{{ form.titulo }}{{ form.titulo.errors }}
+        <fieldset class="model-picker modelo-picker">
+          <legend><span class="step-tag">PASO 3</span> ¿Cómo tomaste la foto?</legend>
+          <p class="model-picker-intro">Con esto elegimos el modelo que mejor lee tu imagen.</p>
+          <div class="modelo-options">
+            <label class="modelo-card">
+              {% if v4 %}<input type="radio" name="modelo" value="v4_hoja" {% if form.modelo.value == 'v4_hoja' or form.modelo.value == 'aislada' or not form.modelo.value %}checked{% endif %}>{% else %}<input type="radio" name="modelo" value="aislada" {% if form.modelo.value == 'aislada' or not form.modelo.value %}checked{% endif %}>{% endif %}
+              <span class="modelo-escena modelo-escena-lab" aria-hidden="true">
+                <svg viewBox="0 0 120 110">
+                  <defs>
+                    <linearGradient id="ma-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e9f3"/></linearGradient>
+                    <linearGradient id="ma-izq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd4e2"/><stop offset="1" stop-color="#a9b5c8"/></linearGradient>
+                    <linearGradient id="ma-der" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#97a4b9"/><stop offset="1" stop-color="#76849b"/></linearGradient>
+                    <linearGradient id="ma-hoja" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fdc8c"/><stop offset=".55" stop-color="#24a148"/><stop offset="1" stop-color="#0e6027"/></linearGradient>
+                    <radialGradient id="ma-mancha"><stop offset="0" stop-color="#f1c21b" stop-opacity=".95"/><stop offset="1" stop-color="#f1c21b" stop-opacity="0"/></radialGradient>
+                    <linearGradient id="ma-cono" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#78a9ff" stop-opacity=".6"/><stop offset="1" stop-color="#78a9ff" stop-opacity="0"/></linearGradient>
+                    <linearGradient id="ma-cam-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#525252"/><stop offset="1" stop-color="#262626"/></linearGradient>
+                    <filter id="ma-blur" x="-.4" y="-.4" width="1.8" height="1.8"><feGaussianBlur stdDeviation="2.2"/></filter>
+                  </defs>
+                  <ellipse class="me-suelo" cx="60" cy="98" rx="42" ry="7" filter="url(#ma-blur)"/>
+                  <g class="me-capa me-capa-base"><g class="me-base">
+                    <path fill="url(#ma-izq)" d="M22 62 60 84v8L22 70Z"/>
+                    <path fill="url(#ma-der)" d="M60 84 98 62v8L60 92Z"/>
+                    <path fill="url(#ma-top)" d="M60 40 98 62 60 84 22 62Z"/>
+                    <path class="me-brillo" d="M22 62 60 84 98 62"/>
+                    <g transform="matrix(.866 .5 -.866 .5 60 62)">
+                      <path class="me-rejilla" d="M-22-11H22M-22 0H22M-22 11H22M-11-22V22M0-22V22M11-22V22"/>
+                      <path class="me-esquinas" d="M-20-13v-7h7M13-20h7v7M20 13v7h-7M-13 20h-7v-7"/>
+                      <path class="me-sombra-hoja" filter="url(#ma-blur)" transform="translate(3 3)" d="M-17 0C-9-11 8-12 17 0 8 12-9 11-17 0Z"/>
+                    </g>
+                    <g transform="translate(0 -3)"><g transform="matrix(.866 .5 -.866 .5 60 62)">
+                      <path fill="url(#ma-hoja)" d="M-17 0C-9-11 8-12 17 0 8 12-9 11-17 0Z"/>
+                      <ellipse fill="url(#ma-mancha)" cx="6" cy="-3" rx="7" ry="5"/>
+                      <ellipse fill="url(#ma-mancha)" cx="-8" cy="3" rx="5" ry="3.5"/>
+                      <path class="me-vena" d="M-17 0H15M-9 0l-4-5M-9 0l-4 5M-1 0l-4-7M-1 0l-4 7M7 0l-3-6M7 0l-3 6"/>
+                      <g class="me-scan"><rect class="me-scan-estela" x="-6" y="-14" width="5.3" height="28"/><rect x="-.7" y="-14" width="1.4" height="28"/></g>
+                    </g></g>
+                    <g class="me-pin"><path d="M67.8 60.5V49"/><circle cx="67.8" cy="47.5" r="2.2"/><circle class="me-pin-onda" cx="67.8" cy="60.5" r="2.5"/></g>
+                    <g class="me-pin me-pin-2"><path d="M50.5 56.5V48"/><circle cx="50.5" cy="46.5" r="1.8"/><circle class="me-pin-onda" cx="50.5" cy="56.5" r="2"/></g>
+                  </g></g>
+                  <g class="me-capa me-capa-alta"><g class="me-flota">
+                    <path class="me-cono" fill="url(#ma-cono)" d="M56 24h8l24 40H32Z"/>
+                    <path fill="#393939" d="M50 14 60 19.8V24L50 18.2Z"/>
+                    <path fill="#161616" d="M60 19.8 70 14v4.2L60 24Z"/>
+                    <path fill="url(#ma-cam-top)" d="M60 8.2 70 14 60 19.8 50 14Z"/>
+                    <ellipse class="me-lente" cx="60" cy="23.6" rx="3.6" ry="2"/>
+                    <circle class="me-led" cx="66" cy="13.6" r="1"/>
+                  </g></g>
+                </svg>
+              </span>
+              <span class="modelo-copy">
+                <strong>Hoja suelta</strong>
+                <span>La arrancaste y la pusiste sobre un fondo blanco o claro.</span>
+                {% if v4 %}<span class="modelo-tags"><em>Fondo claro</em><em>Una hoja</em><em>448 px</em></span>
+                <small>IA v4 · detector + 5 modelos YOLO11</small>{% else %}<span class="modelo-tags"><em>Fondo claro</em><em>Detalle fino</em><em>224 px</em></span>
+                <small>Modelo EfficientNet-B0</small>{% endif %}
+              </span>
+              <span class="modelo-radio" aria-hidden="true"></span>
+            </label>
+            <label class="modelo-card">
+              {% if v4 %}<input type="radio" name="modelo" value="v4_planta" {% if form.modelo.value == 'v4_planta' or form.modelo.value == 'campo' %}checked{% endif %}>{% else %}<input type="radio" name="modelo" value="campo" {% if form.modelo.value == 'campo' %}checked{% endif %}>{% endif %}
+              <span class="modelo-escena modelo-escena-campo" aria-hidden="true">
+                <svg viewBox="0 0 120 110">
+                  <defs>
+                    <linearGradient id="mb-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fe3a4"/><stop offset="1" stop-color="#2e9e52"/></linearGradient>
+                    <linearGradient id="mb-izq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6b48"/><stop offset="1" stop-color="#6b4226"/></linearGradient>
+                    <linearGradient id="mb-der" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e4a2e"/><stop offset="1" stop-color="#432a18"/></linearGradient>
+                    <linearGradient id="mb-hoja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#42be65"/><stop offset=".5" stop-color="#198038"/><stop offset="1" stop-color="#0b4a1f"/></linearGradient>
+                    <linearGradient id="mb-meta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fdc8c"/><stop offset=".6" stop-color="#24a148"/><stop offset="1" stop-color="#0e6027"/></linearGradient>
+                    <radialGradient id="mb-mancha"><stop offset="0" stop-color="#f1c21b" stop-opacity=".95"/><stop offset="1" stop-color="#f1c21b" stop-opacity="0"/></radialGradient>
+                    <radialGradient id="mb-sol"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#f1c21b"/><stop offset="1" stop-color="#f1c21b" stop-opacity="0"/></radialGradient>
+                    <filter id="mb-blur" x="-.4" y="-.4" width="1.8" height="1.8"><feGaussianBlur stdDeviation="2.2"/></filter>
+                    <path id="mb-l" d="M0 0C4-4.6 11-5 15 0 11 5 4 4.6 0 0Z"/>
+                  </defs>
+                  <g class="me-capa me-capa-fondo"><circle class="me-sol" cx="20" cy="20" r="11" fill="url(#mb-sol)"/>
+                    <path class="me-nube" d="M86 22a5 5 0 0 1 9-3 4 4 0 0 1 7 3.5 3 3 0 0 1-1 5.5H88a3.5 3.5 0 0 1-2-6Z"/></g>
+                  <ellipse class="me-suelo" cx="60" cy="104" rx="40" ry="5" filter="url(#mb-blur)"/>
+                  <g class="me-capa me-capa-base">
+                    <path fill="url(#mb-izq)" d="M24 70 60 91v12L24 82Z"/>
+                    <path fill="url(#mb-der)" d="M60 91 96 70v12L60 103Z"/>
+                    <path class="me-estrato" d="M24 76 60 97 96 76"/>
+                    <path fill="url(#mb-top)" d="M60 49 96 70 60 91 24 70Z"/>
+                    <path class="me-brillo" d="M24 70 60 91 96 70"/>
+                    <path class="me-pasto" d="M34 72l1-3 1 3M44 80l1-3 1 3M76 80l1-3 1 3M86 71l1-3 1 3M52 57l1-3 1 3M70 58l1-3 1 3"/>
+                    <ellipse class="me-sombra-planta" cx="62" cy="72" rx="17" ry="7" filter="url(#mb-blur)"/>
+                  </g>
+                  <g class="me-capa me-capa-planta"><g class="me-planta">
+                    <path class="me-tronco" d="M58.6 73h3l-.8-45h-1.4Z"/>
+                    <path class="me-rama-b" d="M60 62q-11-4-22-2M60 62q12-5 24-4M60 49q-9-4-18-2M60 49q9-5 19-4M60 37q-5-4-10-4M60 37q6-4 11-4"/>
+                    <g fill="url(#mb-hoja)">
+                      <use href="#mb-l" transform="translate(40 60) rotate(160) scale(.95)"/><use href="#mb-l" transform="translate(46 60) rotate(120) scale(.8)"/>
+                      <use href="#mb-l" transform="translate(82 58) rotate(20) scale(.95)"/><use href="#mb-l" transform="translate(74 59) rotate(60) scale(.8)"/>
+                      <use href="#mb-l" transform="translate(44 47) rotate(195) scale(.85)"/><use href="#mb-l" transform="translate(50 47) rotate(125) scale(.75)"/>
+                      <use href="#mb-l" transform="translate(52 34) rotate(200) scale(.7)"/><use href="#mb-l" transform="translate(69 34) rotate(-20) scale(.7)"/>
+                      <use href="#mb-l" transform="translate(60 29) rotate(-100) scale(.65)"/><use href="#mb-l" transform="translate(60 29) rotate(-60) scale(.55)"/>
+                    </g>
+                    <g class="me-cerezas"><circle cx="48" cy="62" r="1.9"/><circle cx="51" cy="63" r="1.7"/><circle cx="70" cy="61" r="1.9"/><circle cx="52" cy="50" r="1.6"/><circle cx="55" cy="51" r="1.5"/><circle cx="66" cy="38" r="1.4"/></g>
+                    <g class="me-cerezas-luz"><circle cx="47.4" cy="61.4" r=".6"/><circle cx="69.4" cy="60.4" r=".6"/><circle cx="51.5" cy="49.5" r=".5"/></g>
+                  </g></g>
+                  <g class="me-capa me-capa-alta"><g class="me-meta">
+                    <g transform="translate(71 45) rotate(-12)"><path fill="url(#mb-meta)" d="M0 0C6-7 16-7.6 22 0 16 7.6 6 7 0 0Z"/>
+                      <ellipse fill="url(#mb-mancha)" cx="9" cy="-2.6" rx="4" ry="2.4"/><ellipse fill="url(#mb-mancha)" cx="15" cy="2.6" rx="3.4" ry="2"/>
+                      <path class="me-vena" d="M0 0h20M6 0l3-4M6 0l3 4M12 0l3-4M12 0l3 4"/></g>
+                    <g class="me-mira"><path d="M70 31h-3v5M93 31h3v5M70 55h-3v-5M93 55h3v-5"/><path class="me-mira-linea" d="M68 43h27"/></g>
+                  </g></g>
+                </svg>
+              </span>
+              <span class="modelo-copy">
+                <strong>Hoja en la planta</strong>
+                <span>Sigue en la mata, con ramas u otras hojas alrededor.</span>
+                {% if v4 %}<span class="modelo-tags modelo-tags-campo"><em>Follaje</em><em>Varias hojas</em><em>Mata completa</em></span>
+                <small>IA v4 · detecta cada hoja y combina el diagnóstico</small>{% else %}<span class="modelo-tags modelo-tags-campo"><em>Follaje</em><em>Luz natural</em><em>260 px</em></span>
+                <small>Modelo EfficientNet-B2</small>{% endif %}
+              </span>
+              <span class="modelo-radio" aria-hidden="true"></span>
+            </label>
+          </div>
+          <p class="field-hint">¿No estás seguro? Si en la foto se ven ramas u otras hojas, elige «Hoja en la planta».{% if v4 %} Con varias hojas de la misma mata el diagnóstico es más confiable.{% endif %}</p>
+          {% if form.modelo.errors %}<span class="error">{{ form.modelo.errors }}</span>{% endif %}
+        </fieldset>
+        <label><span class="step-tag">PASO 4</span> Imagen de la hoja</label>
+        <div class="dropzone" data-dropzone><div class="drop-icon" aria-hidden="true">🍃</div><strong>Arrastra la imagen aquí</strong><span>o</span><label class="button button-outline" for="id_foto">Elegir desde el equipo</label>{{ form.foto }}<p>JPG, PNG o WebP · También puedes usar la cámara del teléfono</p></div>
+        <div class="preview" data-preview hidden><img data-preview-image alt="Hoja seleccionada"><strong data-file-name></strong></div>
+        {{ form.foto.errors }}<p class="field-hint">La imagen se guardará localmente en tu historial y no se compartirá con otros usuarios.</p><button class="button" type="submit">Analizar hoja →</button>
+      </div>
+    </form>
+  </div>
+
+  <aside class="upload-aside">
+    <div class="upload-aside-sticky">
+      {% if fincas %}
+      <div data-mini-wrap {% if not finca_actual %}hidden{% endif %}>
+        {% with finca=fincas.0 %}{% include 'diagnostico/_finca_mini.html' with etiqueta="FINCA SELECCIONADA" con_enlace=True seleccionable=True %}
+        <div class="lote-seleccion" data-lote-seleccion>
+          <span class="lote-code" data-lote-sel-code>—</span>
+          <div><span class="eyebrow">LOTE · OPCIONAL</span><strong data-lote-sel-texto>Toca un lote en el plano</strong></div>
+          <button type="button" class="lote-quitar" data-lote-quitar hidden>Quitar</button>
+        </div>{% endwith %}
+      </div>
+      {% endif %}
+      <div class="finca-placeholder" data-mini-placeholder {% if fincas and finca_actual %}hidden{% endif %}>
+        <img src="{% static 'img/finca-logo.svg' %}" alt="">
+        <strong>{% if fincas %}Diagnóstico sin finca{% else %}Tu finca aparecerá aquí{% endif %}</strong>
+        <p>{% if fincas %}Elige una finca para ver el plano de sus lotes mientras trabajas.{% else %}Al registrar una finca verás el plano de sus lotes mientras analizas cada hoja.{% endif %}</p>
+      </div>
+    </div>
+  </aside>
+</section>
+{{ fincas_json|json_script:"fincas-data" }}
+<div class="neuro-overlay" data-neuro-overlay hidden role="status" aria-live="polite">
+  <canvas data-neuro="overlay" aria-hidden="true"></canvas>
+  <div class="neuro-overlay-panel">
+    <span class="neuro-kicker">ANALIZANDO TU HOJA</span>
+    <div class="neuro-overlay-head"><img data-overlay-img alt=""><div><strong data-overlay-titulo>Un momento…</strong><small data-overlay-modelo>EfficientNet</small></div></div>
+    <ol class="neuro-steps">
+      <li data-paso>Procesando la imagen</li>
+      <li data-paso>Ajustando luz, color y tamaño</li>
+      <li data-paso>Revisando nervaduras y manchas</li>
+      <li data-paso>Calculando la deficiencia</li>
+      <li data-paso data-paso-resultado>Midiendo la probabilidad de cada deficiencia</li>
+      <li data-paso>Preparando tu plan de manejo</li>
+    </ol>
+    <div class="neuro-resultados" data-overlay-resultados hidden></div>
+    <div class="neuro-progress"><i data-overlay-progreso></i></div>
+    <p class="neuro-error" data-overlay-error hidden>No pudimos completar el análisis. Revisa la foto e inténtalo de nuevo.</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/terreno.js' %}" defer></script><script src="{% static 'js/finca-plano.js' %}" defer></script><script src="{% static 'js/subir-finca.js' %}" defer></script>{% endblock %}

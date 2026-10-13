@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if finca %}Editar {{ finca.nombre }}{% else %}Nueva finca{% endif %} | Diagnóstico Nutricional del Café{% endblock %}
+{% block head_extra %}{% include 'diagnostico/_leaflet.html' %}{% endblock %}
+{% block content %}
+<section class="narrow">
+  <a class="back-link" href="{% if request.GET.next == 'subir' %}{% url 'subir' %}{% else %}{% url 'fincas' %}{% endif %}">← {% if request.GET.next == 'subir' %}Volver al análisis{% else %}Volver a mis fincas{% endif %}</a>
+  <div class="page-heading"><span class="eyebrow">{% if finca %}EDITAR FINCA{% else %}NUEVA FINCA{% endif %}</span><h1>{% if finca %}{{ finca.nombre }}{% else %}Registra tu finca{% endif %}</h1><p>Escribe la dirección y ubicaremos el terreno aproximado sobre el mapa satelital.</p></div>
+  <form class="finca-editor" method="post" enctype="multipart/form-data">
+    {% csrf_token %}{{ form.non_field_errors }}{{ form.latitud }}{{ form.longitud }}
+    <div class="upload-panel finca-editor-form">
+      <div class="photo-picker" data-photo-picker>
+        <span class="photo-picker-preview"><img src="{% if finca.foto %}{{ finca.foto.url }}{% else %}{% static 'img/finca-logo.svg' %}{% endif %}" alt="Foto de la finca" data-photo-preview data-default="{% static 'img/finca-logo.svg' %}"></span>
+        <div>
+          <strong>Foto de la finca</strong>
+          <p>Una vista del cafetal o de la entrada. Si no subes una, usaremos el logo de finca.</p>
+          <div class="photo-picker-actions">
+            <label class="button button-outline button-small" for="id_foto">{% if finca.foto %}Cambiar foto{% else %}Subir foto{% endif %}</label>{{ form.foto }}
+            {% if finca.foto %}<label class="photo-remove"><input type="checkbox" name="quitar_foto" value="1" data-photo-remove> Usar logo</label>{% endif %}
+          </div>
+          {{ form.foto.errors }}
+        </div>
+      </div>
+      <label for="id_nombre">Nombre de la finca</label>{{ form.nombre }}{{ form.nombre.errors }}
+      <label for="id_ubicacion">Dirección o ubicación</label>
+      <div class="geo-field">
+        <div class="geo-input">{{ form.ubicacion }}<button class="geo-gps" type="button" data-geo-gps title="Usar mi ubicación actual" aria-label="Usar mi ubicación actual">◎</button><button class="button button-small" type="button" data-geo-search>Ubicar</button></div>
+        <div class="geo-results" data-geo-results hidden></div>
+      </div>
+      <p class="field-hint geo-status" data-geo-status>{% if finca.tiene_mapa %}Ubicación guardada. Arrastra el marcador o haz clic en el mapa para moverla.{% else %}Escribe dirección, vereda o finca con su municipio (ej. «Cra 4 # 6-50, Pitalito» o «vereda Bruselas, Pitalito»). También puedes pegar coordenadas o un enlace de Google Maps.{% endif %}</p>
+      <fieldset class="terreno-panel">
+        <legend><span class="step-tag">TERRENO</span> Ajusta el terreno a tu medida</legend>
+        {{ form.rotacion }}{{ form.proporcion }}
+        <p class="terreno-guia">Ajústalo directamente en el mapa, como una imagen en Word: <b>esquinas</b> para el tamaño, <b>bordes</b> para estirar un lado, <b>⟳</b> para rotar y el <b>punto azul</b> para mover.</p>
+        <div class="terreno-lectura">
+          <div><span>Medidas</span><strong data-medidas>—</strong></div>
+          <div><span>Rotación</span><strong data-output-for="id_rotacion" data-format="grados">0°</strong></div>
+        </div>
+        <div class="form-columns form-columns-3">
+          <div><label for="id_area_ha">Área (ha)</label>{{ form.area_ha }}{{ form.area_ha.errors }}</div>
+          <div><label for="id_lotes">Lotes</label>{{ form.lotes }}{{ form.lotes.errors }}</div>
+          <div><label for="id_columnas">Columnas</label>{{ form.columnas }}<small class="field-hint">0 = automático</small></div>
+        </div>
+      </fieldset>
+      {% if finca %}
+      <fieldset class="lotes-editor">
+        <legend><span class="step-tag">LOTES</span> Nombre y estado de cada lote</legend>
+        {% for lote in finca.lista_lotes.all %}
+        <div class="lote-row" data-lote-row="{{ lote.numero }}">
+          <span class="lote-code estado-{{ lote.estado }}" data-lote-row-code>L{{ lote.numero }}</span>
+          <input type="text" name="lote-{{ lote.numero }}-nombre" value="{{ lote.nombre }}" placeholder="Lote {{ lote.numero }}" maxlength="60" aria-label="Nombre del lote {{ lote.numero }}">
+          <div class="estado-mini" role="radiogroup" aria-label="Estado del lote {{ lote.numero }}">
+            {% for valor, texto in lote.ESTADOS %}
+            <label class="estado-mini-opt estado-{{ valor }}" title="{{ texto }}"><input type="radio" name="lote-{{ lote.numero }}-estado" value="{{ valor }}" {% if lote.estado == valor %}checked{% endif %}><i>{% if valor == 'sano' %}✓{% elif valor == 'enfermo' %}!{% else %}↺{% endif %}</i><span>{{ texto }}</span></label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+        <p class="field-hint">Si cambias el número de lotes, guarda para ver los nuevos en esta lista.</p>
+      </fieldset>
+      {% endif %}
+      <div class="form-columns">
+        <div><label for="id_etapa">Etapa del cultivo</label>{{ form.etapa }}</div>
+        <div><label for="id_fecha_siembra">Fecha de siembra o de zoqueo</label>{{ form.fecha_siembra }}{{ form.fecha_siembra.errors }}<small class="field-hint">Ubica la edad del cultivo: programa la fertilización de levante a los 2, 6, 10, 14 y 18 meses.</small></div>
+        <div><label for="id_densidad">Densidad (plantas/ha)</label>{{ form.densidad }}{{ form.densidad.errors }}</div>
+        <div><label for="id_sombra">Nivel de sombra</label>{{ form.sombra }}{{ form.sombra.errors }}<small class="field-hint">Cenicafé ajusta la dosis por sombra y densidad; con más de 55 % el cafetal no responde al abono.</small></div>
+        <div><label for="id_variedad">Variedad de café</label>{{ form.variedad }}</div>
+        <div><label for="id_altitud">Altitud en metros</label>{{ form.altitud }}{{ form.altitud.errors }}</div>
+        <div><label for="id_tipo_suelo">Tipo de suelo</label>{{ form.tipo_suelo }}</div>
+        <div><label for="id_riego">Sistema de riego</label>{{ form.riego }}</div>
+      </div>
+      <div class="finca-editor-actions">
+        <button class="button" type="submit">{% if finca %}Guardar cambios{% elif request.GET.next == 'subir' %}Guardar y continuar al análisis →{% else %}Guardar finca{% endif %}</button>
+        {% if finca %}<button class="button button-danger" type="button" data-open-modal="#delete-finca">Eliminar finca</button>{% endif %}
+      </div>
+    </div>
+    <aside class="finca-editor-map">
+      <div class="map-card">
+        <div class="map-card-head"><span class="eyebrow">VISTA DEL TERRENO</span><span class="mono-label" data-terrain-summary>—</span></div>
+        <div class="map-frame">
+          <div class="map-canvas" data-finca-map data-mode="edit" data-geocoder="{% url 'geocodificar' %}" data-plano="{{ plano_json }}"></div>
+          <span class="map-empty-note">Escribe una dirección para ver el terreno</span>
+          <div class="map-toolbar" role="toolbar" aria-label="Herramientas del terreno">
+            <button type="button" data-rotar="-15" title="Rotar 15° a la izquierda">⟲</button>
+            <button type="button" data-rotar="15" title="Rotar 15° a la derecha">⟳</button>
+            <span class="map-toolbar-sep"></span>
+            <button type="button" data-terreno-centrar title="Centrar la vista en el terreno">⌖</button>
+            <button type="button" data-terreno-reset title="Restablecer forma y rotación">↺</button>
+          </div>
+        </div>
+        <ul class="plano-leyenda"><li><i class="estado-sano"></i>Sano</li><li><i class="estado-enfermo"></i>Enfermo</li><li><i class="estado-curado"></i>Curado</li><li class="plano-ayuda">Cambia el estado en la lista de lotes</li></ul>
+        <p class="map-card-note">La cuadrícula es una aproximación visual del terreno; no reemplaza un levantamiento topográfico.</p>
+      </div>
+    </aside>
+  </form>
+  {% if finca %}
+  <dialog class="confirm-dialog" id="delete-finca"><div class="modal-icon">!</div><h2>¿Eliminar {{ finca.nombre }}?</h2><p>Los diagnósticos se conservarán en tu historial, pero quedarán sin finca asociada.</p><div class="modal-actions"><button class="button button-outline" type="button" data-close-modal>Cancelar</button><form method="post" action="{% url 'finca_eliminar' finca.pk %}">{% csrf_token %}<button class="button button-danger" type="submit">Sí, eliminar</button></form></div></dialog>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/terreno.js' %}" defer></script>
+<script src="{% static 'js/finca-map.js' %}" defer></script>
+<script nonce="{{ csp_nonce }}">
+  (function () {
+    const input = document.getElementById('id_foto');
+    const img = document.querySelector('[data-photo-preview]');
+    const quitar = document.querySelector('[data-photo-remove]');
+    const original = img.src;
+    input?.addEventListener('change', () => {
+      const [file] = input.files;
+      if (file) { img.src = URL.createObjectURL(file); if (quitar) quitar.checked = false; }
+    });
+    quitar?.addEventListener('change', () => { img.src = quitar.checked ? img.dataset.default : original; });
+  })();
+</script>
+{% endblock %}

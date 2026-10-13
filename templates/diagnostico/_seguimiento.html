@@ -1,0 +1,21 @@
+<section class="followup-section" id="seguimiento">
+  <div class="section-heading"><div><span class="eyebrow">EVOLUCIÓN · ANALIZADA POR IA</span><h2>Seguimiento del tratamiento</h2></div></div>
+  {% if efectividad.veredicto %}
+  <div class="efectividad efectividad-{{ efectividad.veredicto.estado }}">
+    <div class="efectividad-estado"><b>{% if efectividad.veredicto.estado == 'mejora' %}↗{% elif efectividad.veredicto.estado == 'empeora' %}↘{% else %}→{% endif %}</b>
+      <div><span class="eyebrow">EFECTIVIDAD</span><strong>{% if efectividad.veredicto.estado == 'mejora' %}Mejorando{% elif efectividad.veredicto.estado == 'empeora' %}Empeorando{% else %}Sin cambios claros{% endif %}</strong></div></div>
+    <p>{{ efectividad.veredicto.texto }}</p>
+    <dl><div><dt>Probabilidad de la deficiencia</dt><dd>{% if efectividad.veredicto.delta_prob > 0 %}+{% endif %}{{ efectividad.veredicto.delta_prob }} pp</dd></div>
+        <div><dt>Tejido sano</dt><dd>{% if efectividad.veredicto.delta_sano > 0 %}+{% endif %}{{ efectividad.veredicto.delta_sano }} pp</dd></div></dl>
+  </div>
+  <div class="viz-card"><header class="viz-head"><div><span class="eyebrow">CURVA DE RECUPERACIÓN</span><h3>Diagnóstico inicial vs. seguimientos</h3></div><ul class="viz-legend viz-legend-inline"><li><i style="--c:var(--viz-low)"></i><span>Prob. deficiencia</span></li><li><i style="--c:var(--viz-sano)"></i><span>Tejido sano</span></li></ul></header>
+    <div class="viz-body"><canvas id="chart-efectividad" aria-label="Evolución de la probabilidad de la deficiencia y del tejido sano"></canvas></div></div>
+  {{ efectividad.serie|json_script:"efectividad-data" }}
+  {% endif %}
+  <div class="followup-grid">{% for item in diagnostico.seguimientos.all %}<figure class="followup-item">
+    <img src="{{ item.foto.url }}" alt="Seguimiento del {{ item.creada_en|date:'d M Y' }}">
+    <figcaption>{{ item.creada_en|date:'d M Y' }}{% if item.nota %} · {{ item.nota }}{% endif %}
+      {% if item.deficiencia %}<span class="followup-ia">IA: {{ item.deficiencia }} · {{ item.confianza|floatformat:1 }} %{% if item.analisis_imagen.composicion %} · {{ item.analisis_imagen.composicion.sano|floatformat:0 }} % sano{% endif %}</span>{% endif %}</figcaption>
+  </figure>{% empty %}<p class="muted">Aún no hay fotos de seguimiento. Sube una 3 semanas después de aplicar: la IA la analiza y calcula si el tratamiento funciona.</p>{% endfor %}</div>
+  <form class="followup-upload" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="accion" value="add_followup">{{ followup_form.foto }}{{ followup_form.nota }}<button class="button button-outline" type="submit">Añadir y analizar foto</button></form>
+</section>
