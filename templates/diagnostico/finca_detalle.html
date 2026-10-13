@@ -32,7 +32,7 @@
       </div>
       <div class="map-frame" data-vista-panel="satelite">
         <div class="map-canvas" data-finca-map data-mode="full" data-plano="{{ finca.plano_json }}"></div>
-        <span class="map-empty-note">Añade una dirección para ver el satélite · usa la vista Plano o <a href="{% url 'finca_editar' finca.pk %}">edita la finca</a></span>
+        <span class="map-empty-note">Añade una dirección para ver el satélite · use la vista Plano o <a href="{% url 'finca_editar' finca.pk %}">edita la finca</a></span>
       </div>
       <div class="plano-frame" data-vista-panel="plano" hidden>
         <div class="plano" data-finca-plano data-plano="{{ finca.plano_json }}" data-selectable></div>
@@ -41,7 +41,7 @@
         <li><i class="estado-sano"></i>Sano <b data-cuenta="sano">{{ resumen_lotes.sano }}</b></li>
         <li><i class="estado-enfermo"></i>Enfermo <b data-cuenta="enfermo">{{ resumen_lotes.enfermo }}</b></li>
         <li><i class="estado-curado"></i>Curado <b data-cuenta="curado">{{ resumen_lotes.curado }}</b></li>
-        <li class="plano-ayuda">Haz clic en un lote para gestionarlo</li>
+        <li class="plano-ayuda">Haga clic en un lote para gestionarlo</li>
       </ul>
     </div>
 
@@ -49,7 +49,7 @@
       <div class="lote-panel-empty" data-lote-vacio>
         <span class="lote-panel-icon">▦</span>
         <strong>Selecciona un lote</strong>
-        <p>Haz clic en un lote del mapa o de la lista para ver su estado, cambiarlo o analizar una hoja de ese lote.</p>
+        <p>Haga clic en un lote del mapa o de la lista para ver su estado, cambiarlo o analizar una hoja de ese lote.</p>
       </div>
       <div class="lote-panel-body" data-lote-detalle hidden>
         <div class="lote-panel-head">
@@ -105,7 +105,7 @@
   <a class="pn-promo" href="{% url 'plan_nutricional' finca.pk %}">
     <span class="pn-promo-icono" aria-hidden="true"><svg class="icon"><use href="#i-nutri"/></svg></span>
     <span class="pn-promo-copy"><span class="eyebrow">NUTRICIÓN PREVENTIVA</span><strong>Plan nutricional anual</strong>
-      <small>Dosis por lote con tu suelo y los diagnósticos de la IA, mezcla al menor costo y calendario según la lluvia de la finca.</small></span>
+      <small>Dosis orientativas por lote según el suelo y los diagnósticos de la IA, mezcla al menor costo y calendario según la lluvia de la finca.</small></span>
     <span class="pn-promo-cta">Abrir plan →</span>
   </a>
 
@@ -134,7 +134,7 @@
     {% endfor %}
   </section>
   {% else %}
-  <div class="empty-state"><span class="empty-icon">＋</span><h2>Sin diagnósticos todavía</h2><p>Analiza la primera hoja de esta finca para ver sus gráficas.</p><a class="button" href="{% url 'subir' %}?finca={{ finca.pk }}">Analizar hoja</a></div>
+  <div class="empty-state"><span class="empty-icon">＋</span><h2>Sin diagnósticos todavía</h2><p>Analice la primera hoja de esta finca para ver sus gráficas.</p><a class="button" href="{% url 'subir' %}?finca={{ finca.pk }}">Analizar hoja</a></div>
   {% endif %}
 </section>
 {{ graficas|json_script:"finca-graficas" }}

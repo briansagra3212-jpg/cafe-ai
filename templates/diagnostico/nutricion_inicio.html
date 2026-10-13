@@ -4,7 +4,7 @@
 {% block content %}
 <section class="narrow">
   <div class="page-heading"><span class="eyebrow">NUTRICIÓN PREVENTIVA</span><h1>Plan nutricional</h1>
-    <p>Elige una finca para ver su programa anual de fertilización: dosis por lote según las tablas de Cenicafé, mezcla al menor costo y calendario según la lluvia. ¿Plantación nueva? Empieza por la <a class="texto-link" href="{% url 'guia_ciclo' %}">guía de nutrición desde el inicio</a>.</p></div>
+    <p>Seleccione una finca para ver su programa anual de fertilización: dosis orientativas por lote según las tablas de Cenicafé, mezcla al menor costo y calendario según la lluvia. ¿Plantación nueva? Se recomienda empezar por la <a class="texto-link" href="{% url 'guia_ciclo' %}">guía de nutrición desde el inicio</a>.</p></div>
   {% if fincas %}
   <div class="pn-fincas">
     {% for item in fincas %}

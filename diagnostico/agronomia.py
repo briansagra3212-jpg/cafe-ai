@@ -55,8 +55,8 @@ PRODUCTOS = {
 # Incompatibilidades de mezcla (BT32 §3.8.7, AT466, MC2013).
 INCOMPATIBLES = [
     ({"urea", "sulfato_amonio", "nitron", "dap"}, {"dolomita", "cal_agricola"},
-     "No mezcles la cal con fertilizantes nitrogenados ni fosfóricos: se pierde nitrógeno por volatilización y el fósforo "
-     "se vuelve insoluble. Sepáralos al menos 4 semanas (Cenicafé sugiere encalar unos 2 meses antes o después de fertilizar)."),
+     "No se debe mezclar la cal con fertilizantes nitrogenados ni fosfóricos: se pierde nitrógeno por volatilización y el fósforo "
+     "se vuelve insoluble. Deben separarse al menos 4 semanas (Cenicafé sugiere encalar unos 2 meses antes o después de fertilizar)."),
 ]
 
 # ---------------------------------------------------------------------------
@@ -72,8 +72,8 @@ TRATAMIENTOS = {
         "nutriente": "N", "fuentes": ["AT478", "BT32", "MC2013"],
         "levante": {"g_planta": 30, "fracciones": 3, "intervalo": 120, "productos": ["urea", "nitron", "sulfato_amonio"]},
         "produccion": {"fracciones": 2, "intervalo": 180, "productos": ["urea", "nitron", "sulfato_amonio"]},
-        "como": "Aplica al voleo en el plato del árbol, sin quitar la hojarasca, con el suelo húmedo en los primeros 5–10 cm y "
-                "lluvia probable en los dos meses siguientes. En plantas jóvenes ponlo cerca del tallo sin tocarlo. "
+        "como": "Se aplica al voleo en el plato del árbol, sin quitar la hojarasca, con el suelo húmedo en los primeros 5–10 cm y "
+                "lluvia probable en los dos meses siguientes. En plantas jóvenes se ubica cerca del tallo sin tocarlo. "
                 "La dosis sale de la materia orgánica del suelo: a menos materia orgánica, más nitrógeno.",
     },
     "phosphorus-P": {
@@ -87,8 +87,8 @@ TRATAMIENTOS = {
         "nutriente": "K2O", "fuentes": ["AT478", "BT32", "MC2013"],
         "levante": {"g_planta": 10, "fracciones": 2, "intervalo": 120, "productos": ["kcl", "sop"]},
         "produccion": {"fracciones": 2, "intervalo": 180, "productos": ["kcl", "sop"]},
-        "como": "Fracciona con el suelo húmedo. El potasio es el segundo nutriente en importancia después del nitrógeno; "
-                "prefiere sulfato de potasio si necesitas además azufre. No te pases de dosis: el exceso de potasio induce "
+        "como": "Se fracciona con el suelo húmedo. El potasio es el segundo nutriente en importancia después del nitrógeno; "
+                "se prefiere sulfato de potasio si además se requiere azufre. No se debe exceder la dosis: el exceso de potasio induce "
                 "deficiencia de magnesio.",
     },
     "magnesium-Mg": {
@@ -96,9 +96,9 @@ TRATAMIENTOS = {
         "levante": {"g_planta": 5, "fracciones": 2, "intervalo": 120, "productos": ["kieserita", "oxido_magnesio"]},
         "produccion": {"fracciones": 2, "intervalo": 180, "productos": ["kieserita", "oxido_magnesio"]},
         "como": "Al suelo, en el plato. Si el pH es menor de 5,0, la caliza dolomítica corrige la acidez y aporta magnesio a la vez. "
-                "Reduce el potasio: compite con el magnesio. La kieserita se puede mezclar con urea, DAP y KCl; el óxido de "
+                "Conviene reducir el potasio: compite con el magnesio. La kieserita se puede mezclar con urea, DAP y KCl; el óxido de "
                 "magnesio (88 % MgO), más fino, se aplica por aparte.",
-        "manejo": ["Racionaliza la fertilización potásica y nitrogenada: el exceso de K agrava la deficiencia de Mg."],
+        "manejo": ["Se recomienda racionalizar la fertilización potásica y nitrogenada: el exceso de K agrava la deficiencia de Mg."],
     },
     "calcium-Ca": {
         "nutriente": "Ca", "fuentes": ["AT478", "BT32", "AT466"],
@@ -109,9 +109,9 @@ TRATAMIENTOS = {
         "nutriente": "B", "fuentes": ["AT478", "LIB2022"],
         "levante": {"g_planta": 0.3, "fracciones": 2, "intervalo": 120, "productos": ["borax"]},
         "produccion": {"fracciones": 2, "intervalo": 150, "productos": ["borax"]},
-        "como": "Distribuye de forma muy uniforme y en dos aplicaciones: el margen entre deficiencia y toxicidad es estrecho. "
+        "como": "Se distribuye de forma muy uniforme y en dos aplicaciones: el margen entre deficiencia y toxicidad es estrecho. "
                 "En levante Cenicafé sugiere 0,2–0,4 g de B por planta según la edad. Fuentes: bórax (11 % B), borato 48 (15 % B) "
-                "y Solubor (20 % B). Nunca repitas sin análisis.",
+                "y Solubor (20 % B). No se debe repetir sin análisis.",
         "manejo": ["La deficiencia de boro se previene con materia orgánica, conservación del suelo y B en el plan en suelos "
                    "pobres en materia orgánica y con B bajo (< 0,2 mg/kg)."],
     },
@@ -120,7 +120,7 @@ TRATAMIENTOS = {
         "manejo": [
             "Cenicafé no recomienda la aplicación foliar de hierro: su eficiencia es baja.",
             "La causa suele estar en el suelo: pH cercano a 7,0, exceso de agua y mala aireación, dosis altas de cal o uso de "
-            "glifosato. Revisa pH y drenaje, y evita el sobre-encalamiento.",
+            "glifosato. Se recomienda revisar el pH y el drenaje, y evitar el sobre-encalamiento.",
             "Si el pH es alto, los fertilizantes nitrogenados acidificantes, en particular el sulfato de amonio, ayudan a bajarlo "
             "y aumentan la disponibilidad de hierro.",
         ],
@@ -130,7 +130,7 @@ TRATAMIENTOS = {
         "manejo": [
             "Es una deficiencia poco frecuente: suele aparecer en áreas pequeñas con pH cercano a la neutralidad (por ejemplo, "
             "donde se arrojan cenizas cerca de las viviendas).",
-            "La clave es evitar que el pH supere 5,5: no encales sin análisis de suelo ni sobre-encales.",
+            "La clave es evitar que el pH supere 5,5: no se debe encalar sin análisis de suelo ni en exceso.",
             "Si el área afectada es considerable, baja el pH con sulfato de amonio o flor de azufre.",
         ],
     },
@@ -138,18 +138,18 @@ TRATAMIENTOS = {
 CAMPO_SUELO = {"N": "materia_organica", "P2O5": "fosforo", "K2O": "potasio", "MgO": "magnesio"}
 
 PRECAUCIONES_GENERALES = [
-    "Usa guantes, gafas y tapabocas al manipular y aplicar fertilizantes.",
-    "Aplica con el suelo húmedo en los primeros 5–10 cm y con alta probabilidad de lluvia en los siguientes dos meses; evita los aguaceros fuertes inmediatos.",
-    "Esparce al voleo en el plato del árbol sin quitar la hojarasca (con la cal sí: limpia el plato antes); el plato debe estar libre de arvenses agresivas.",
-    "Mezcla los fertilizantes el mismo día de aplicarlos: son sales y se humedecen con el aire.",
+    "Usar guantes, gafas y tapabocas al manipular y aplicar fertilizantes.",
+    "Aplicar con el suelo húmedo en los primeros 5–10 cm y con alta probabilidad de lluvia en los siguientes dos meses; evitar los aguaceros fuertes inmediatos.",
+    "Esparcir al voleo en el plato del árbol sin quitar la hojarasca (con la cal sí: limpiar el plato antes); el plato debe estar libre de arvenses agresivas.",
+    "Mezclar los fertilizantes el mismo día de aplicarlos: son sales y se humedecen con el aire.",
 ]
 PRECAUCIONES = {
-    "boron-B": ["El boro es tóxico con pequeños excesos: no repitas aplicaciones sin análisis de suelo o de tejido."],
-    "iron-Fe": ["No encales: el pH alto empeora la disponibilidad de hierro.", "Revisa el drenaje; el encharcamiento induce la clorosis."],
-    "manganese-Mn": ["No encales si el pH supera 5,5: reduce la disponibilidad de manganeso."],
+    "boron-B": ["El boro es tóxico con pequeños excesos: no repetir aplicaciones sin análisis de suelo o de tejido."],
+    "iron-Fe": ["No encalar: el pH alto empeora la disponibilidad de hierro.", "Revisar el drenaje; el encharcamiento induce la clorosis."],
+    "manganese-Mn": ["No encalar si el pH supera 5,5: reduce la disponibilidad de manganeso."],
     "potassium-K": ["Un exceso de potasio puede inducir deficiencia de magnesio: respeta la dosis."],
-    "calcium-Ca": ["El exceso de cal causa clorosis por falta de hierro y manganeso y es muy difícil de revertir: no excedas la dosis y aplícala completa (fraccionarla la hace menos efectiva)."],
-    "nitrogen-N": ["Fraccionar el nitrógeno reduce pérdidas. La urea acidifica el suelo (el sulfato de amonio lo hace el doble): usa solo la dosis necesaria."],
+    "calcium-Ca": ["El exceso de cal causa clorosis por falta de hierro y manganeso y es muy difícil de revertir: no exceder la dosis y aplicarla completa (fraccionarla la hace menos efectiva)."],
+    "nitrogen-N": ["Fraccionar el nitrógeno reduce pérdidas. La urea acidifica el suelo (el sulfato de amonio lo hace el doble): usar solo la dosis necesaria."],
     "magnesium-Mg": ["Si el potasio del suelo es alto (> 0,8 cmol/kg), una fuente soluble de magnesio cada año es más efectiva que cambiar las relaciones del suelo."],
 }
 
@@ -303,11 +303,11 @@ def interpretar_suelo(analisis, etapa="produccion", densidad=DENSIDAD_REFERENCIA
         relaciones.append({"nombre": "Ca/K", "valor": fmt(round(ca / k, 1)), "ideal": "ref. 6", "estado": "referencia"})
     if k is not None and mg is not None and k > 0.8 and mg <= 0.9:
         alertas.append("Potasio alto (> 0,8 cmol/kg) con magnesio bajo o medio: el potasio compite con el magnesio. "
-                       "Suspende o reduce el potasio y aplica una fuente soluble de magnesio.")
+                       "Se recomienda suspender o reducir el potasio y aplicar una fuente soluble de magnesio.")
 
     if ph is not None and ph > cenicafe.PH_OPTIMO[1]:
         alertas.append(f"pH {fmt(float(round(ph, 2)))}: por encima de 5,5 se reduce la disponibilidad de hierro, manganeso, zinc y "
-                       "boro. No encales; Cenicafé señala que el sulfato de amonio ayuda a bajar el pH.")
+                       "boro. No se debe encalar; Cenicafé señala que el sulfato de amonio ayuda a bajar el pH.")
     if al is not None and al > cenicafe.AL_INOCUO:
         alertas.append(f"Aluminio {fmt(float(round(al, 2)))} cmol/kg: sobre 1,0 hay riesgo de toxicidad. En suelos de origen "
                        "volcánico el laboratorio suele sobreestimarlo; guíate por el pH.")
@@ -323,7 +323,7 @@ def interpretar_suelo(analisis, etapa="produccion", densidad=DENSIDAD_REFERENCIA
     if encalado is None and ph is not None and cenicafe.PH_OPTIMO[0] <= ph <= cenicafe.PH_OPTIMO[1] and (ca is None or ca > 1.5):
         alertas.append("pH y calcio adecuados: Cenicafé no recomienda encalar.")
     elif encalado is None and ph is not None and ph > cenicafe.PH_OPTIMO[1] and ca is not None and ca < 1.5:
-        alertas.append("Calcio bajo con pH alto: no uses cal; Cenicafé recomienda yeso agrícola (≈ 350 kg/ha/año).")
+        alertas.append("Calcio bajo con pH alto: no se usa cal; Cenicafé recomienda yeso agrícola (≈ 350 kg/ha/año).")
     return {"analisis": analisis, "filas": filas, "niveles": niveles, "valores": valores, "relaciones": relaciones,
             "alertas": alertas, "encalado": encalado, "etapa": etapa}
 
@@ -372,9 +372,9 @@ def _nota_suelo(clave, suelo):
     if nivel == "alto":
         return ("El suelo tiene nivel alto de este nutriente: la deficiencia visible suele deberse a bloqueo (pH, drenaje, "
                 "antagonismo con otros nutrientes, raíces) más que a falta. Cenicafé sólo recomienda dosis de sostenimiento "
-                "o ninguna; revisa primero esas causas.")
+                "o ninguna; se recomienda revisar primero esas causas.")
     if nivel in ("medio", "adecuado"):
-        return "El suelo reporta nivel medio: Cenicafé recomienda cubrir las necesidades de la plantación; revisa también raíces, drenaje y pH."
+        return "El suelo reporta nivel medio: Cenicafé recomienda cubrir las necesidades de la plantación; conviene revisar también raíces, drenaje y pH."
     return None
 
 
@@ -418,15 +418,15 @@ def opciones_de_correccion(clave, diagnostico, ctx, suelo):
             kg_ha = enc["kg_ha"]
             base = f"según análisis de suelo: {enc['motivo']}"
             productos = [enc["producto"]] + [c for c in ("dolomita", "cal_agricola") if c != enc["producto"]]
-            como = (f"{enc['momento']} {enc['fuente']} Esparce de forma homogénea sobre toda la zona de raíces, no la mezcles con "
-                    "fertilizantes nitrogenados ni fosfóricos y aplícala completa, sin fraccionarla.")
+            como = (f"{enc['momento']} {enc['fuente']} Se esparce de forma homogénea sobre toda la zona de raíces, sin mezclarla con "
+                    "fertilizantes nitrogenados ni fosfóricos, y se aplica completa, sin fraccionarla.")
             opciones.append({"tipo": "enmienda", "titulo": "Enmienda / encalado", "base": base, "fracciones": 1, "intervalo": 0,
                              "como": como,
                              "productos": [_producto_edafico(c, kg_ha, ctx, 1) for c in productos]})
         elif clave == "calcium-Ca":
             ph = (suelo or {}).get("valores", {}).get("ph")
             if suelo is None:
-                manejo.append("Cenicafé no recomienda encalar sin análisis de suelo: regístralo para calcular la dosis de cal según el "
+                manejo.append("Cenicafé no recomienda encalar sin análisis de suelo: debe registrarse para calcular la dosis de cal según el "
                               "pH y el calcio.")
             elif ph is not None and ph > cenicafe.PH_OPTIMO[1]:
                 kg_ha = 350 if ctx["etapa"] == "produccion" else 20 * ctx["densidad"] / 1000
@@ -435,7 +435,7 @@ def opciones_de_correccion(clave, diagnostico, ctx, suelo):
                                  "fracciones": 1, "intervalo": 0, "como": tratamiento["como"],
                                  "productos": [_producto_edafico("yeso", kg_ha, ctx, 1)]})
             else:
-                manejo.append("El análisis no muestra acidez ni calcio bajo que justifiquen cal. Revisa el pH, la humedad (déficit "
+                manejo.append("El análisis no muestra acidez ni calcio bajo que justifiquen cal. Se recomienda revisar el pH, la humedad (déficit "
                               "hídrico prolongado) y el balance con magnesio y potasio.")
 
     req = _requerimiento_correccion(clave, tratamiento, ctx, suelo)
@@ -451,7 +451,7 @@ def opciones_de_correccion(clave, diagnostico, ctx, suelo):
             "fracciones": fracciones, "intervalo": intervalo, "como": tratamiento["como"],
             "productos": [_producto_edafico(c, por_fraccion, ctx, fracciones) for c in r["productos"]]})
     elif suelo and "produccion" in tratamiento and clave != "calcium-Ca" and ctx["etapa"] == "produccion":
-        manejo.append("Con este análisis de suelo la tabla de Cenicafé no pide aplicar más de este nutriente: corrige primero la "
+        manejo.append("Con este análisis de suelo la tabla de Cenicafé no pide aplicar más de este nutriente: se debe corregir primero la "
                       "causa del bloqueo (pH, drenaje, raíces, antagonismo).")
     return opciones, nota_suelo, manejo
 
@@ -474,12 +474,12 @@ def calendario(clave, diagnostico, opciones, inicio=None):
     inicio = inicio or timezone.localdate()
     pasos = []
     confirmar = confianza_baja(diagnostico)
-    pasos.append(_paso(inicio, 0, "Verifica los síntomas en campo (preguntas del diagnóstico diferencial) y toma una foto "
-                                  "de referencia con la misma luz." + (" La confianza es baja: toma muestra de suelo y "
+    pasos.append(_paso(inicio, 0, "Verificar los síntomas en campo (preguntas del diagnóstico diferencial) y tomar una foto "
+                                  "de referencia con la misma luz." + (" La confianza es baja: tomar muestra de suelo y "
                                   "tejido antes de aplicar al suelo." if confirmar else ""), "control"))
     if clave == "healthy":
-        pasos.append(_paso(inicio, 30, "Revisa hojas nuevas, plagas y riego. Repite el análisis de hojas si ves cambios.", "control"))
-        pasos.append(_paso(inicio, 90, "Programa el análisis de suelo anual para el plan de fertilización de mantenimiento.", "control"))
+        pasos.append(_paso(inicio, 30, "Revisar hojas nuevas, plagas y riego. Repetir el análisis de hojas si se observan cambios.", "control"))
+        pasos.append(_paso(inicio, 90, "Programar el análisis de suelo anual para el plan de fertilización de mantenimiento.", "control"))
         return pasos
 
     opciones = [o for o in opciones if not o.get("opcional")]
@@ -499,13 +499,13 @@ def calendario(clave, diagnostico, opciones, inicio=None):
             pasos.append(_paso(inicio, primera + n * op["intervalo"],
                                f"Fracción {n + 1}/{op['fracciones']} al suelo: {fmt(principal['kg_area'])} kg de {principal['nombre']} "
                                f"({fmt(principal['g_planta'])} g por planta).", "edafica"))
-    pasos.append(_paso(inicio, 30, "Toma una foto de seguimiento de las hojas nuevas (recordatorio del sistema): la IA la compara con "
+    pasos.append(_paso(inicio, 30, "Tomar una foto de seguimiento de las hojas nuevas (recordatorio del sistema): la IA la compara con "
                                    "el diagnóstico inicial. Cenicafé evalúa la fertilización con el diagnóstico visual de las plantas.",
                        "control"))
     # Cenicafé (BT32): la muestra de suelo se toma 3 a 4 meses después de la última fertilización.
     ultima = max((p["dia"] for p in pasos if p["tipo"] in ("edafica", "enmienda")), default=0)
     m1, m2 = cenicafe.MUESTREO["meses_tras_fertilizar"]
-    pasos.append(_paso(inicio, ultima + m1 * 30, f"Toma una muestra de suelo ({m1}–{m2} meses después de la última fertilización, "
+    pasos.append(_paso(inicio, ultima + m1 * 30, f"Tomar una muestra de suelo ({m1}–{m2} meses después de la última fertilización, "
                                                  "Cenicafé) y, si la deficiencia persiste, una de tejido foliar para ajustar el plan.",
                        "control"))
     pasos.sort(key=lambda p: p["dia"])
@@ -548,12 +548,12 @@ def diferencial(diagnostico):
         mejor = max(resultado, key=lambda r: (r["concordancia"] or 0, r["probabilidad"]))
         if mejor["clave"] != principal["clave"] and (mejor["concordancia"] or 0) > (principal["concordancia"] or 0):
             veredicto = {"tipo": "revisar", "texto": f"Los síntomas de campo se parecen más a {mejor['nombre'].lower()} "
-                                                      f"({mejor['concordancia']} % de coincidencia). Confirma con análisis de tejido antes de aplicar."}
+                                                      f"({mejor['concordancia']} % de coincidencia). Se recomienda confirmar con análisis de tejido antes de aplicar."}
         elif (principal["concordancia"] or 0) >= 75:
             veredicto = {"tipo": "confirmado", "texto": f"Los síntomas de campo respaldan el diagnóstico "
                                                           f"({principal['concordancia']} % de coincidencia)."}
         else:
-            veredicto = {"tipo": "dudoso", "texto": "Los síntomas de campo no son concluyentes. Toma muestra de tejido "
+            veredicto = {"tipo": "dudoso", "texto": "Los síntomas de campo no son concluyentes. Se recomienda tomar muestra de tejido "
                                                      "foliar para confirmar."}
     return {"candidatos": resultado, "preguntas": [{"id": q, "texto": PREGUNTAS[q], "respuesta": respuestas.get(q, "")}
                                                    for q in ids], "veredicto": veredicto}
@@ -658,16 +658,16 @@ def efectividad(diagnostico):
     limite = cenicafe.MUESTREO["meses_tras_fertilizar"][1]
     # Umbrales del sistema sobre las mediciones de las fotos (probabilidad de la clase y % de tejido sano).
     if ultimo["deficiencia"] == "Planta saludable" or dp <= -20 or ds >= 10:
-        estado, texto = "mejora", "Las fotos muestran menos síntomas. Mantén el plan y completa las fracciones pendientes."
+        estado, texto = "mejora", "Las fotos muestran menos síntomas. Se recomienda mantener el plan y completar las fracciones pendientes."
     elif dp >= 10 or ds <= -10:
-        estado, texto = "empeora", ("Las fotos muestran más síntomas. Revisa si la aplicación se hizo, el drenaje y el pH; "
-                                    "considera un análisis de tejido.")
+        estado, texto = "empeora", ("Las fotos muestran más síntomas. Se recomienda revisar si la aplicación se hizo, el drenaje y el pH, "
+                                    "y considerar un análisis de tejido.")
     else:
-        estado, texto = "estable", ("Aún sin cambios claros entre las fotos. Compara hojas que brotaron después de la aplicación: "
+        estado, texto = "estable", ("Aún sin cambios claros entre las fotos. Conviene comparar hojas que brotaron después de la aplicación: "
                                     "las que ya tenían síntomas no vuelven a verse sanas.")
     if estado != "mejora" and meses > limite:
         texto += (f" Ya pasaron más de {limite} meses: Cenicafé evalúa con un análisis de suelo 3–4 meses después de fertilizar; "
-                  "si no hubo mejora, marca el tratamiento como insuficiente.")
+                  "si no hubo mejora, marque el tratamiento como insuficiente.")
     return {"serie": serie, "veredicto": {"estado": estado, "texto": texto,
                                           "delta_prob": round(dp, 1), "delta_sano": round(ds, 1)}}
 

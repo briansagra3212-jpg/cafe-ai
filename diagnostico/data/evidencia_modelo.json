@@ -1,0 +1,760 @@
+{
+ "prueba_imagenes_nuevas": [
+  {
+   "imagen": "B (16).jpg",
+   "real": "Boro",
+   "fold": "5",
+   "nunca_vista": true,
+   "diagnostico": "Deficiencia de potasio",
+   "confianza": 97.3,
+   "nivel": "media",
+   "ms": 2709,
+   "acierto": false
+  },
+  {
+   "imagen": "Ca (111).JPG",
+   "real": "Calcio",
+   "fold": "5",
+   "nunca_vista": true,
+   "diagnostico": "Deficiencia de calcio",
+   "confianza": 61.4,
+   "nivel": "baja",
+   "ms": 17632,
+   "acierto": true
+  },
+  {
+   "imagen": "Fe (11).jpg",
+   "real": "Hierro",
+   "fold": "5",
+   "nunca_vista": true,
+   "diagnostico": "Deficiencia de hierro",
+   "confianza": 88.67,
+   "nivel": "baja",
+   "ms": 2185,
+   "acierto": true
+  },
+  {
+   "imagen": "Mg (18).jpg",
+   "real": "Magnesio",
+   "fold": "5",
+   "nunca_vista": true,
+   "diagnostico": "Deficiencia de magnesio",
+   "confianza": 73.36,
+   "nivel": "baja",
+   "ms": 13302,
+   "acierto": true
+  },
+  {
+   "imagen": "Mn (19).jpg",
+   "real": "Manganeso",
+   "fold": "5",
+   "nunca_vista": true,
+   "diagnostico": "Deficiencia de fósforo",
+   "confianza": 40.1,
+   "nivel": "baja",
+   "ms": 12519,
+   "acierto": false
+  },
+  {
+   "imagen": "N (12).jpg",
+   "real": "Nitrógeno",
+   "fold": "5",
+   "nunca_vista": true,
+   "diagnostico": "Deficiencia de potasio",
+   "confianza": 65.53,
+   "nivel": "baja",
+   "ms": 2178,
+   "acierto": false
+  },
+  {
+   "imagen": "P (11).jpg",
+   "real": "Fósforo",
+   "fold": "5",
+   "nunca_vista": true,
+   "diagnostico": "Deficiencia de fósforo",
+   "confianza": 99.96,
+   "nivel": "alta",
+   "ms": 2991,
+   "acierto": true
+  },
+  {
+   "imagen": "K (15).jpg",
+   "real": "Potasio",
+   "fold": "5",
+   "nunca_vista": true,
+   "diagnostico": "Deficiencia de potasio",
+   "confianza": 41.75,
+   "nivel": "baja",
+   "ms": 2248,
+   "acierto": true
+  },
+  {
+   "imagen": "SANAS_ROCOLE_80.jpg",
+   "real": "Hoja sana",
+   "fold": "5",
+   "nunca_vista": true,
+   "diagnostico": "Planta saludable",
+   "confianza": 85.6,
+   "nivel": "baja",
+   "ms": 2768,
+   "acierto": true
+  }
+ ],
+ "generado": "2026-10-13T16:23:03",
+ "origen": "C:\\cafe_ai",
+ "archivos": {
+  "oof": "C:\\cafe_ai\\v4\\reports\\oof9_nat_s1_m448.csv",
+  "bloqueado": "C:\\cafe_ai\\v4\\reports\\locked_nat.csv",
+  "hojas": "C:\\cafe_ai\\v4\\data\\cls9\\leaves.csv",
+  "detector": "C:\\cafe_ai\\v4\\runs\\det\\leaf_v4\\results.csv"
+ },
+ "validacion_cruzada": {
+  "n": 1031,
+  "exactitud": 86.6,
+  "ic95": [
+   84.4,
+   88.6
+  ],
+  "n_deficiencias": 606,
+  "exactitud_deficiencias": 78.4,
+  "ic95_deficiencias": [
+   74.9,
+   81.5
+  ],
+  "sensibilidad_macro": 73.5,
+  "especificidad_macro": 98.4,
+  "f1_macro": 73.0,
+  "por_clase": [
+   {
+    "clase": "nitrogen-N",
+    "corto": "N",
+    "nombre": "Nitrógeno",
+    "n": 39,
+    "tp": 26,
+    "fn": 13,
+    "fp": 21,
+    "tn": 971,
+    "sensibilidad": 66.7,
+    "especificidad": 97.9,
+    "precision": 55.3,
+    "f1": 60.5
+   },
+   {
+    "clase": "phosphorus-P",
+    "corto": "P",
+    "nombre": "Fósforo",
+    "n": 167,
+    "tp": 156,
+    "fn": 11,
+    "fp": 11,
+    "tn": 853,
+    "sensibilidad": 93.4,
+    "especificidad": 98.7,
+    "precision": 93.4,
+    "f1": 93.4
+   },
+   {
+    "clase": "potassium-K",
+    "corto": "K",
+    "nombre": "Potasio",
+    "n": 70,
+    "tp": 46,
+    "fn": 24,
+    "fp": 23,
+    "tn": 938,
+    "sensibilidad": 65.7,
+    "especificidad": 97.6,
+    "precision": 66.7,
+    "f1": 66.2
+   },
+   {
+    "clase": "calcium-Ca",
+    "corto": "Ca",
+    "nombre": "Calcio",
+    "n": 130,
+    "tp": 108,
+    "fn": 22,
+    "fp": 21,
+    "tn": 880,
+    "sensibilidad": 83.1,
+    "especificidad": 97.7,
+    "precision": 83.7,
+    "f1": 83.4
+   },
+   {
+    "clase": "magnesium-Mg",
+    "corto": "Mg",
+    "nombre": "Magnesio",
+    "n": 35,
+    "tp": 14,
+    "fn": 21,
+    "fp": 18,
+    "tn": 978,
+    "sensibilidad": 40.0,
+    "especificidad": 98.2,
+    "precision": 43.8,
+    "f1": 41.8
+   },
+   {
+    "clase": "iron-Fe",
+    "corto": "Fe",
+    "nombre": "Hierro",
+    "n": 42,
+    "tp": 32,
+    "fn": 10,
+    "fp": 14,
+    "tn": 975,
+    "sensibilidad": 76.2,
+    "especificidad": 98.6,
+    "precision": 69.6,
+    "f1": 72.7
+   },
+   {
+    "clase": "manganese-Mn",
+    "corto": "Mn",
+    "nombre": "Manganeso",
+    "n": 41,
+    "tp": 20,
+    "fn": 21,
+    "fp": 14,
+    "tn": 976,
+    "sensibilidad": 48.8,
+    "especificidad": 98.6,
+    "precision": 58.8,
+    "f1": 53.3
+   },
+   {
+    "clase": "boron-B",
+    "corto": "B",
+    "nombre": "Boro",
+    "n": 82,
+    "tp": 73,
+    "fn": 9,
+    "fp": 14,
+    "tn": 935,
+    "sensibilidad": 89.0,
+    "especificidad": 98.5,
+    "precision": 83.9,
+    "f1": 86.4
+   },
+   {
+    "clase": "healthy",
+    "corto": "Sana",
+    "nombre": "Hoja sana",
+    "n": 425,
+    "tp": 418,
+    "fn": 7,
+    "fp": 2,
+    "tn": 604,
+    "sensibilidad": 98.4,
+    "especificidad": 99.7,
+    "precision": 99.5,
+    "f1": 98.9
+   }
+  ],
+  "matriz": [
+   [
+    26,
+    3,
+    6,
+    1,
+    2,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    4,
+    156,
+    5,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    10,
+    5,
+    46,
+    4,
+    2,
+    0,
+    2,
+    1,
+    0
+   ],
+   [
+    1,
+    0,
+    6,
+    108,
+    1,
+    0,
+    0,
+    12,
+    2
+   ],
+   [
+    2,
+    2,
+    2,
+    3,
+    14,
+    4,
+    8,
+    0,
+    0
+   ],
+   [
+    1,
+    1,
+    0,
+    2,
+    4,
+    32,
+    2,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    1,
+    3,
+    5,
+    10,
+    20,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    2,
+    4,
+    2,
+    0,
+    1,
+    73,
+    0
+   ],
+   [
+    1,
+    0,
+    1,
+    4,
+    0,
+    0,
+    0,
+    1,
+    418
+   ]
+  ]
+ },
+ "bloqueado": {
+  "n": 213,
+  "exactitud": 86.9,
+  "ic95": [
+   81.7,
+   90.7
+  ],
+  "n_deficiencias": 123,
+  "exactitud_deficiencias": 78.0,
+  "ic95_deficiencias": [
+   69.9,
+   84.5
+  ],
+  "sensibilidad_macro": 74.7,
+  "especificidad_macro": 98.4,
+  "f1_macro": 75.1,
+  "por_clase": [
+   {
+    "clase": "nitrogen-N",
+    "corto": "N",
+    "nombre": "Nitrógeno",
+    "n": 8,
+    "tp": 4,
+    "fn": 4,
+    "fp": 5,
+    "tn": 200,
+    "sensibilidad": 50.0,
+    "especificidad": 97.6,
+    "precision": 44.4,
+    "f1": 47.1
+   },
+   {
+    "clase": "phosphorus-P",
+    "corto": "P",
+    "nombre": "Fósforo",
+    "n": 33,
+    "tp": 30,
+    "fn": 3,
+    "fp": 3,
+    "tn": 177,
+    "sensibilidad": 90.9,
+    "especificidad": 98.3,
+    "precision": 90.9,
+    "f1": 90.9
+   },
+   {
+    "clase": "potassium-K",
+    "corto": "K",
+    "nombre": "Potasio",
+    "n": 15,
+    "tp": 12,
+    "fn": 3,
+    "fp": 7,
+    "tn": 191,
+    "sensibilidad": 80.0,
+    "especificidad": 96.5,
+    "precision": 63.2,
+    "f1": 70.6
+   },
+   {
+    "clase": "calcium-Ca",
+    "corto": "Ca",
+    "nombre": "Calcio",
+    "n": 26,
+    "tp": 22,
+    "fn": 4,
+    "fp": 4,
+    "tn": 183,
+    "sensibilidad": 84.6,
+    "especificidad": 97.9,
+    "precision": 84.6,
+    "f1": 84.6
+   },
+   {
+    "clase": "magnesium-Mg",
+    "corto": "Mg",
+    "nombre": "Magnesio",
+    "n": 7,
+    "tp": 3,
+    "fn": 4,
+    "fp": 5,
+    "tn": 201,
+    "sensibilidad": 42.9,
+    "especificidad": 97.6,
+    "precision": 37.5,
+    "f1": 40.0
+   },
+   {
+    "clase": "iron-Fe",
+    "corto": "Fe",
+    "nombre": "Hierro",
+    "n": 8,
+    "tp": 7,
+    "fn": 1,
+    "fp": 0,
+    "tn": 205,
+    "sensibilidad": 87.5,
+    "especificidad": 100.0,
+    "precision": 100.0,
+    "f1": 93.3
+   },
+   {
+    "clase": "manganese-Mn",
+    "corto": "Mn",
+    "nombre": "Manganeso",
+    "n": 9,
+    "tp": 6,
+    "fn": 3,
+    "fp": 1,
+    "tn": 203,
+    "sensibilidad": 66.7,
+    "especificidad": 99.5,
+    "precision": 85.7,
+    "f1": 75.0
+   },
+   {
+    "clase": "boron-B",
+    "corto": "B",
+    "nombre": "Boro",
+    "n": 17,
+    "tp": 12,
+    "fn": 5,
+    "fp": 3,
+    "tn": 193,
+    "sensibilidad": 70.6,
+    "especificidad": 98.5,
+    "precision": 80.0,
+    "f1": 75.0
+   },
+   {
+    "clase": "healthy",
+    "corto": "Sana",
+    "nombre": "Hoja sana",
+    "n": 90,
+    "tp": 89,
+    "fn": 1,
+    "fp": 0,
+    "tn": 123,
+    "sensibilidad": 98.9,
+    "especificidad": 100.0,
+    "precision": 100.0,
+    "f1": 99.4
+   }
+  ],
+  "matriz": [
+   [
+    4,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    30,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    1,
+    12,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    0,
+    0,
+    22,
+    0,
+    0,
+    0,
+    2,
+    0
+   ],
+   [
+    1,
+    0,
+    2,
+    0,
+    3,
+    0,
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    1,
+    0,
+    7,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    1,
+    1,
+    0,
+    6,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    2,
+    1,
+    2,
+    0,
+    0,
+    12,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    89
+   ]
+  ]
+ },
+ "dataset": [
+  {
+   "clase": "nitrogen-N",
+   "corto": "N",
+   "nombre": "Nitrógeno",
+   "hojas": 47,
+   "desarrollo": 39,
+   "entrenamiento": 31,
+   "validacion": 8,
+   "prueba": 8,
+   "evaluadas": 47,
+   "fuente": "CoLeaf-DB"
+  },
+  {
+   "clase": "phosphorus-P",
+   "corto": "P",
+   "nombre": "Fósforo",
+   "hojas": 200,
+   "desarrollo": 167,
+   "entrenamiento": 134,
+   "validacion": 33,
+   "prueba": 33,
+   "evaluadas": 200,
+   "fuente": "CoLeaf-DB"
+  },
+  {
+   "clase": "potassium-K",
+   "corto": "K",
+   "nombre": "Potasio",
+   "hojas": 85,
+   "desarrollo": 70,
+   "entrenamiento": 56,
+   "validacion": 14,
+   "prueba": 15,
+   "evaluadas": 85,
+   "fuente": "CoLeaf-DB"
+  },
+  {
+   "clase": "calcium-Ca",
+   "corto": "Ca",
+   "nombre": "Calcio",
+   "hojas": 156,
+   "desarrollo": 130,
+   "entrenamiento": 104,
+   "validacion": 26,
+   "prueba": 26,
+   "evaluadas": 156,
+   "fuente": "CoLeaf-DB"
+  },
+  {
+   "clase": "magnesium-Mg",
+   "corto": "Mg",
+   "nombre": "Magnesio",
+   "hojas": 42,
+   "desarrollo": 35,
+   "entrenamiento": 28,
+   "validacion": 7,
+   "prueba": 7,
+   "evaluadas": 42,
+   "fuente": "CoLeaf-DB"
+  },
+  {
+   "clase": "iron-Fe",
+   "corto": "Fe",
+   "nombre": "Hierro",
+   "hojas": 50,
+   "desarrollo": 42,
+   "entrenamiento": 34,
+   "validacion": 8,
+   "prueba": 8,
+   "evaluadas": 50,
+   "fuente": "CoLeaf-DB"
+  },
+  {
+   "clase": "manganese-Mn",
+   "corto": "Mn",
+   "nombre": "Manganeso",
+   "hojas": 50,
+   "desarrollo": 41,
+   "entrenamiento": 33,
+   "validacion": 8,
+   "prueba": 9,
+   "evaluadas": 50,
+   "fuente": "CoLeaf-DB"
+  },
+  {
+   "clase": "boron-B",
+   "corto": "B",
+   "nombre": "Boro",
+   "hojas": 99,
+   "desarrollo": 82,
+   "entrenamiento": 66,
+   "validacion": 16,
+   "prueba": 17,
+   "evaluadas": 99,
+   "fuente": "CoLeaf-DB"
+  },
+  {
+   "clase": "healthy",
+   "corto": "Sana",
+   "nombre": "Hoja sana",
+   "hojas": 515,
+   "desarrollo": 425,
+   "entrenamiento": 340,
+   "validacion": 85,
+   "prueba": 90,
+   "evaluadas": 515,
+   "fuente": "CoffeeLeaf-CO (campo)"
+  }
+ ],
+ "fotos_coleaf": {
+  "boron-B": 101,
+  "calcium-Ca": 162,
+  "healthy": 6,
+  "iron-Fe": 65,
+  "magnesium-Mg": 79,
+  "manganese-Mn": 83,
+  "more-deficiencies": 104,
+  "nitrogen-N": 64,
+  "phosphorus-P": 246,
+  "potasium-K": 96
+ },
+ "total_hojas": 1244,
+ "detector": {
+  "epocas": 40,
+  "precision": 97.1,
+  "recall": 97.8,
+  "map50": 99.3,
+  "map50_95": 94.5
+ },
+ "curvas": [
+  {
+   "fold": 0,
+   "epocas": 15,
+   "exactitud_final": 88.3
+  },
+  {
+   "fold": 1,
+   "epocas": 15,
+   "exactitud_final": 83.6
+  },
+  {
+   "fold": 2,
+   "epocas": 15,
+   "exactitud_final": 88.3
+  },
+  {
+   "fold": 3,
+   "epocas": 15,
+   "exactitud_final": 85.4
+  },
+  {
+   "fold": 4,
+   "epocas": 15,
+   "exactitud_final": 88.8
+  }
+ ]
+}

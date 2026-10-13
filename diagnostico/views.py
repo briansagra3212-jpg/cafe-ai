@@ -1,4 +1,5 @@
 import hashlib
+from pathlib import Path
 import json
 
 from django.conf import settings
@@ -16,7 +17,7 @@ import logging
 
 from django.http import Http404
 
-from . import agronomia, cenicafe, ciclo, geocoding, nutricion, precios
+from . import agronomia, cenicafe, ciclo, geocoding, nutricion, precios, trazabilidad
 from .seguridad import ip_cliente, limitar
 from .auth_forms import RegistroForm
 from .forms import AnalisisSueloForm, AplicacionForm, DiagnosticoHojaForm, FincaForm, SeguimientoFotoForm
@@ -95,6 +96,7 @@ def subir_hoja(request):
             diagnostico.modelo = modelo
             for campo, valor in resultado.items():
                 setattr(diagnostico, campo, valor)
+            diagnostico.trazabilidad = trazabilidad.registrar(request.FILES["foto"], modelo, resultado)
             diagnostico.proxima_revision = timezone.localdate() + timedelta(days=21)
             diagnostico.cronograma = agronomia.plan(diagnostico)["calendario"]
             diagnostico.save()
@@ -111,7 +113,7 @@ def subir_hoja(request):
             return redirect("detalle", pk=diagnostico.pk)
         if es_fetch:
             errores = [str(m) for lista in form.errors.values() for m in lista]
-            return JsonResponse({"ok": False, "errores": True, "mensaje": " ".join(errores) or "Revisa los datos del formulario."})
+            return JsonResponse({"ok": False, "errores": True, "mensaje": " ".join(errores) or "Revise los datos del formulario."})
     else:
         seleccion = request.GET.get("finca")
         if seleccion is None and fincas and request.GET.get("sin_finca") != "1":
@@ -280,6 +282,7 @@ def detalle(request, pk):
         "diagnostico": diagnostico,
         "followup_form": SeguimientoFotoForm(),
         "seguimiento_mensaje": request.session.pop("seguimiento_mensaje", None),
+        "traza": trazabilidad.para_mostrar(diagnostico),
         "graficas": _datos_graficas(diagnostico),
         "nutriente": _nutriente(diagnostico),
         "plan": plan,
@@ -532,7 +535,7 @@ def geocodificar(request):
         resultados, errores = geocoding.buscar(consulta)
         datos = {"resultados": resultados, "aproximado": bool(resultados) and resultados[0].get("relevancia", 1) < 1}
         if not resultados and errores:
-            datos["error"] = "No se pudo consultar el servicio de mapas. Revisa tu conexión."
+            datos["error"] = "No se pudo consultar el servicio de mapas. Revise la conexión a internet."
         if resultados or not errores:
             cache.set(clave, datos, 60 * 60 * 24)
     return JsonResponse(datos)
@@ -760,3 +763,35 @@ def plan_pdf(request, pk):
     response = HttpResponse(contenido, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="plan-nutricional-{finca_obj.pk}.pdf"'
     return response
+
+
+@login_required
+def modelo_ia(request):
+    """Modelo de IA: algoritmo, flujo del diagnóstico, dataset, entrenamiento, métricas e integración con la base de datos.
+
+    Las métricas salen de diagnostico/data/evidencia_modelo.json, que genera `python manage.py generar_evidencia_ia` a
+    partir de los archivos reales del entrenamiento (C:/cafe_ai/v4)."""
+    archivo = settings.BASE_DIR / "diagnostico" / "data" / "evidencia_modelo.json"
+    evidencia = json.loads(archivo.read_text(encoding="utf-8")) if archivo.exists() else None
+    if evidencia:
+        prueba = evidencia.get("prueba_imagenes_nuevas", [])
+        evidencia["aciertos_prueba"] = sum(1 for p in prueba if p["acierto"])
+    base = settings.DATABASES["default"]
+    ruta_bd = Path(str(base["NAME"]))
+    usuario = request.user
+    registros = [
+        ("Fincas", Finca.objects.filter(usuario=usuario).count()),
+        ("Lotes", Lote.objects.filter(finca__usuario=usuario).count()),
+        ("Diagnósticos de hojas", DiagnosticoHoja.objects.filter(usuario=usuario).count()),
+        ("Fotos de seguimiento", SeguimientoFoto.objects.filter(diagnostico__usuario=usuario).count()),
+        ("Análisis de suelo", AnalisisSuelo.objects.filter(finca__usuario=usuario).count()),
+        ("Aplicaciones registradas", Aplicacion.objects.filter(usuario=usuario).count()),
+        ("Planes nutricionales", PlanNutricional.objects.filter(finca__usuario=usuario).count()),
+    ]
+    ultimo = DiagnosticoHoja.objects.filter(usuario=usuario).order_by("-creado_en").first()
+    return render(request, "diagnostico/modelo_ia.html", {
+        "e": evidencia, "registros": registros, "ultimo": ultimo, "v4": inference.v4_disponible(),
+        "bd": {"motor": base["ENGINE"].rsplit(".", 1)[-1], "archivo": ruta_bd.name,
+               "tamano_kb": round(ruta_bd.stat().st_size / 1024) if ruta_bd.exists() else None},
+        "modelos": {k: trazabilidad.describir(k) for k in ("v4_hoja", "aislada")},
+    })

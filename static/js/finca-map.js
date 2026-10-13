@@ -62,7 +62,7 @@
         const aviso = L.control({ position: 'bottomleft' });
         aviso.onAdd = () => {
           const d = L.DomUtil.create('div', 'mapa-sin-internet');
-          d.textContent = 'Sin internet: el mapa satelital no está disponible. Usa la vista «Plano».';
+          d.textContent = 'Sin internet: el mapa satelital no está disponible. Use la vista «Plano».';
           return d;
         };
         aviso.addTo(mapa);
@@ -175,7 +175,7 @@
       const posRotar = enLocal(0, g.alto / 2 + Math.max(g.alto * 0.2, 14));
       if (!manijaRotar) {
         manijaRotar = L.marker(posRotar, {
-          draggable: true, zIndexOffset: 1300, title: 'Arrastra para rotar (se ajusta cada 15°)',
+          draggable: true, zIndexOffset: 1300, title: 'Arrastre para rotar (se ajusta cada 15°)',
           icon: L.divIcon({ className: 'terrain-rotate', html: '<span>⟳</span>', iconSize: [26, 26], iconAnchor: [13, 13] }),
         }).addTo(mapa);
         manijaRotar.on('dragstart', () => empezar(manijaRotar, T.geometria(estado)));
@@ -349,11 +349,11 @@
     const AVISOS = {
       exacta: 'Dirección exacta encontrada.',
       coordenadas: 'Ubicado con las coordenadas.',
-      calle: 'Ubicamos la calle: arrastra el punto azul hasta tu predio.',
-      lugar: 'Ubicamos el lugar: ajusta el punto azul si tu finca está a un lado.',
-      vereda: 'Ubicación aproximada de la localidad o vereda: arrastra el punto azul hasta tu finca.',
-      municipio: 'Ubicación aproximada del municipio: acerca el mapa y arrastra el punto azul hasta tu finca.',
-      region: 'Ubicación muy general: acerca el mapa y haz clic sobre tu finca.',
+      calle: 'Calle ubicada: arrastre el punto azul hasta el predio.',
+      lugar: 'Lugar ubicado: ajuste el punto azul si la finca está a un lado.',
+      vereda: 'Ubicación aproximada de la localidad o vereda: arrastre el punto azul hasta la finca.',
+      municipio: 'Ubicación aproximada del municipio: acerque el mapa y arrastre el punto azul hasta la finca.',
+      region: 'Ubicación muy general: acerque el mapa y haga clic sobre la finca.',
     };
 
     async function buscar(texto, conEnter) {
@@ -368,7 +368,7 @@
         const resultados = datos.resultados || [];
         if (!resultados.length) {
           lista.hidden = true;
-          mensaje(datos.error || 'No encontramos esa dirección. Prueba con «vereda, municipio», pega coordenadas o un enlace de Google Maps, o haz clic en el mapa.');
+          mensaje(datos.error || 'No se encontró esa dirección. Pruebe con «vereda, municipio», pegue coordenadas o un enlace de Google Maps, o haga clic en el mapa.');
           return;
         }
         // Enter elige directo cuando no hay dudas; si hay varias opciones, se muestran.
@@ -392,7 +392,7 @@
         lista.hidden = false;
         mensaje(datos.aproximado
           ? 'No encontramos el lugar exacto; estas son las coincidencias más cercanas.'
-          : `${resultados.length} coincidencia${resultados.length === 1 ? '' : 's'}. Elige una.`);
+          : `${resultados.length} coincidencia${resultados.length === 1 ? '' : 's'}. Seleccione una.`);
       } catch (e) {
         if (id === peticion) mensaje('Sin conexión con el servicio de mapas.');
       }
@@ -414,14 +414,14 @@
     // Ubicación del dispositivo (útil estando en la finca).
     q('[data-geo-gps]')?.addEventListener('click', () => {
       if (!navigator.geolocation) { mensaje('Tu navegador no permite obtener la ubicación.'); return; }
-      mensaje('Obteniendo tu ubicación…');
+      mensaje('Obteniendo la ubicación…');
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const { latitude: la, longitude: lo, accuracy } = pos.coords;
           elegir({ lat: la, lon: lo, precision: 'coordenadas', nombre: `${la.toFixed(6)}, ${lo.toFixed(6)}` });
-          mensaje(`Ubicación del dispositivo (precisión ±${Math.round(accuracy)} m). Ajusta el punto azul si hace falta.`);
+          mensaje(`Ubicación del dispositivo (precisión ±${Math.round(accuracy)} m). Ajuste el punto azul si hace falta.`);
         },
-        (err) => mensaje(err.code === 1 ? 'Permiso de ubicación denegado en el navegador.' : 'No se pudo obtener tu ubicación.'),
+        (err) => mensaje(err.code === 1 ? 'Permiso de ubicación denegado en el navegador.' : 'No se pudo obtener la ubicación.'),
         { enableHighAccuracy: true, timeout: 12000 },
       );
     });

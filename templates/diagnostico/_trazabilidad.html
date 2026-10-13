@@ -1,0 +1,32 @@
+{% load l10n %}
+<section class="traza" id="trazabilidad" aria-labelledby="traza-titulo">
+  <div class="section-heading"><div><span class="eyebrow">EVIDENCIA DE INFERENCIA</span><h2 id="traza-titulo">Cómo se generó este diagnóstico</h2></div>
+    <a class="button button-outline button-small" href="{% url 'modelo_ia' %}">Ver el modelo y sus métricas</a></div>
+  <ol class="traza-flujo">
+    <li><b>1</b><div><strong>Captura</strong><span>{% if traza.imagen_px %}Imagen {{ traza.imagen_px.0 }} × {{ traza.imagen_px.1 }} px{% if traza.imagen_formato %} · {{ traza.imagen_formato }}{% endif %}{% else %}Imagen cargada por el usuario{% endif %}</span></div></li>
+    <li><b>2</b><div><strong>Preprocesamiento</strong><span>{{ traza.descripcion.entrada }}</span></div></li>
+    <li><b>3</b><div><strong>Procesamiento con IA</strong><span>{{ traza.descripcion.nombre }} · {{ traza.dispositivo|default:"CPU" }}{% if traza.tiempo_inferencia_ms %} · {{ traza.tiempo_inferencia_ms }} ms{% endif %}</span></div></li>
+    <li><b>4</b><div><strong>Clasificación</strong><span>{{ diagnostico.deficiencia }}{% if diagnostico.segunda_opcion %} (segunda opción: {{ diagnostico.segunda_opcion|lower }}){% endif %}</span></div></li>
+    <li><b>5</b><div><strong>Confianza</strong><span>{{ diagnostico.confianza }} % de probabilidad para la clase principal{% if diagnostico.nivel_confianza %} · nivel {{ diagnostico.nivel_confianza }}{% endif %}</span></div></li>
+    <li><b>6</b><div><strong>Almacenamiento</strong><span>Registro n.º {{ diagnostico.pk }} en la base de datos · {{ diagnostico.creado_en|date:"d/m/Y H:i:s" }}</span></div></li>
+  </ol>
+  <div class="traza-grid">
+    <div class="viz-card">
+      <header class="viz-head"><div><span class="eyebrow">HUELLAS DIGITALES</span><h3>Imagen y modelo usados</h3></div></header>
+      <dl class="traza-datos">
+        <div><dt>Imagen (SHA-256)</dt><dd class="mono">{{ traza.imagen_sha256|default:"—" }}</dd></div>
+        <div><dt>Algoritmo</dt><dd>{{ traza.descripcion.tipo }}</dd></div>
+        {% for p in traza.pesos %}<div><dt>Pesos · {{ p.archivo }}</dt><dd class="mono">{{ p.sha256|default:"sin huella registrada" }}</dd></div>{% endfor %}
+        {% if traza.librerias %}<div><dt>Librerías</dt><dd class="mono">{% for k, v in traza.librerias.items %}{% if v %}{{ k }} {{ v }}{% if not forloop.last %} · {% endif %}{% endif %}{% endfor %}</dd></div>{% endif %}
+      </dl>
+      <p class="viz-foot">{% if traza.reconstruida %}Diagnóstico anterior al registro de trazabilidad: la huella de la imagen se calculó sobre la foto guardada.{% else %}Datos registrados en el momento del análisis.{% endif %} Con la misma imagen y los mismos pesos el modelo devuelve las mismas probabilidades; el cálculo se puede repetir con <code>python manage.py probar_v4</code>.</p>
+    </div>
+    <div class="viz-card">
+      <header class="viz-head"><div><span class="eyebrow">SALIDA CRUDA DEL MODELO</span><h3>Probabilidad de cada clase</h3></div>{% if traza.suma_probabilidades %}<span class="viz-note">Suma: {{ traza.suma_probabilidades|floatformat:1 }} %</span>{% endif %}</header>
+      <table class="viz-table">
+        <thead><tr><th>Clase</th><th class="num">Probabilidad</th></tr></thead>
+        <tbody>{% for c in graficas.clases %}<tr {% if forloop.first %}class="is-top"{% endif %}><td>{{ c.nombre }}</td><td class="num mono">{{ c.prob|floatformat:3 }} %</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+</section>

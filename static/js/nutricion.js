@@ -121,13 +121,13 @@
           }));
         });
         if (v.mejor) {
-          mejorEl.innerHTML = `<b>★ ${LARGO[v.mejor.dia] || v.mejor.dia} ${v.mejor.numero}</b>${v.mejor.motivo}. Aplica temprano en la mañana.`;
+          mejorEl.innerHTML = `<b>★ ${LARGO[v.mejor.dia] || v.mejor.dia} ${v.mejor.numero}</b>${v.mejor.motivo}. Se recomienda aplicar temprano en la mañana.`;
         } else {
           mejorEl.innerHTML = '<b style="color:var(--pn-no)">Sin ventana esta semana</b>Espera: lluvias fuertes o suelo seco en los próximos días.';
         }
       })
       .catch(() => {
-        cont.innerHTML = '<p class="pn-vacio">No se pudo consultar el pronóstico en este momento. Revisa tu conexión y recarga la página.</p>';
+        cont.innerHTML = '<p class="pn-vacio">No se pudo consultar el pronóstico en este momento. Revise la conexión y recargue la página.</p>';
       });
   }
 

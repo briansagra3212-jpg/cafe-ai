@@ -5,8 +5,8 @@
   <div class="auth-intro">
     <canvas data-neuro="hero" aria-hidden="true"></canvas>
     <span class="eyebrow">CAFÉ AI · INTELIGENCIA AGRÍCOLA</span>
-    <h1>Lee la salud de tus hojas con <strong>visión artificial</strong>.</h1>
-    <p>Una red neuronal analiza cada hoja de café, identifica la deficiencia nutricional y genera un plan de manejo con dosis, calendario y costos para tu lote.</p>
+    <h1>Diagnóstico de la salud de las hojas con <strong>visión artificial</strong>.</h1>
+    <p>Una red neuronal analiza cada hoja de café, identifica la deficiencia nutricional y genera recomendaciones orientativas de fertilización, con calendario y costos estimados para cada lote.</p>
     <div class="auth-metrics">
       <div><b>9</b>clases nutricionales</div>
       <div><b>6</b>redes YOLO11</div>
@@ -16,14 +16,14 @@
   <div class="form-panel">
     <span class="eyebrow">ACCESO</span>
     <h2>Bienvenido de nuevo</h2>
-    <p class="muted">Ingresa a tu espacio de diagnósticos.</p>
+    <p class="muted">Ingreso al sistema de diagnóstico.</p>
     <form method="post">{% csrf_token %}
       {% if form.errors %}<p class="error">Usuario o contraseña incorrectos.</p>{% endif %}
       <label for="id_username">Usuario</label>{{ form.username }}
       <label for="id_password">Contraseña</label>{{ form.password }}
       <button class="button button-wide" type="submit">Entrar <span aria-hidden="true">→</span></button>
     </form>
-    <p class="form-footer">¿Aún no tienes cuenta? <a href="{% url 'registro' %}">Crear usuario</a></p>
+    <p class="form-footer">¿Aún no tiene cuenta? <a href="{% url 'registro' %}">Crear usuario</a></p>
   </div>
 </section>
 {% endblock %}

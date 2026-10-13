@@ -5,13 +5,13 @@
   <div class="auth-intro">
     <canvas data-neuro="hero" aria-hidden="true"></canvas>
     <span class="eyebrow">TU ESPACIO DE CULTIVO</span>
-    <h1>Tu finca, tus lotes y cada hoja, <strong>en un solo lugar</strong>.</h1>
-    <p>Registra tus fincas en el mapa, diagnostica hojas por lote y lleva la trazabilidad de cada aplicación.</p>
+    <h1>La finca, los lotes y cada hoja, <strong>en un solo lugar</strong>.</h1>
+    <p>Registro de fincas en el mapa, diagnóstico de hojas por lote y trazabilidad de cada aplicación.</p>
   </div>
   <div class="form-panel">
     <span class="eyebrow">REGISTRO</span>
     <h2>Crear usuario</h2>
-    <p class="muted">Elige tus datos de acceso.</p>
+    <p class="muted">Datos de acceso.</p>
     <form method="post">{% csrf_token %}{{ form.non_field_errors }}
       <label for="id_username">Nombre de usuario</label>{{ form.username }}{{ form.username.errors }}
       <p class="field-hint">Hasta 150 caracteres. Solo letras, números y @/./+/-/_.</p>

@@ -162,6 +162,8 @@ class DiagnosticoHoja(models.Model):
     nivel_confianza = models.CharField("nivel de confianza calibrado (v4)", max_length=10, choices=NIVELES_CONFIANZA,
                                        blank=True)
     detalle_ia = models.JSONField("detalle del análisis v4 (hojas detectadas)", default=dict, blank=True)
+    # Evidencia de inferencia real: huella de la foto y de los pesos, tiempo, dispositivo y fecha (ver trazabilidad.py)
+    trazabilidad = models.JSONField("trazabilidad de la inferencia", default=dict, blank=True)
 
     class Meta:
         ordering = ["-creado_en"]

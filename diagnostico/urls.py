@@ -29,6 +29,7 @@ urlpatterns = [
     path("fincas/<int:pk>/nutricion/mis-precios/", views.plan_precios, name="plan_precios"),
     path("fincas/<int:pk>/nutricion/orden.pdf", views.plan_pdf, name="plan_pdf"),
     path("nutricion/", views.nutricion_inicio, name="nutricion"),
+    path("modelo-ia/", views.modelo_ia, name="modelo_ia"),
     path("guia/", views.guia_ciclo, name="guia_ciclo"),
     path("finca/", views.fincas, name="finca"),
     path("historial/", views.historial, name="historial"),

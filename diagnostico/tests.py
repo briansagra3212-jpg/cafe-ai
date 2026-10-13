@@ -421,7 +421,7 @@ class MisPreciosTest(TestCase):
         self.plan.refresh_from_db()
         self.assertEqual(self.plan.precios.get("urea"), 9999)
         r = self.client.get(reverse("plan_nutricional", args=[self.finca.pk]))
-        self.assertContains(r, "Los precios los controlas tú")
+        self.assertContains(r, "Precios de los insumos")
 
 
 class AuditoriaCenicafeTest(TestCase):

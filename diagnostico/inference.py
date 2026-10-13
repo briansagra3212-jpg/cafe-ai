@@ -32,15 +32,15 @@ DISPLAY_LABELS = {
     "potassium-K": "Deficiencia de potasio",
 }
 PLANS = {
-    "boron-B": "Confirma con un análisis de suelo: Cenicafé corrige el boro sólo si el suelo es bajo (menos de 0,2 mg/kg) o los síntomas se repiten, con 2 a 3 kg de B por hectárea al año en dos aplicaciones (en levante, 0,2 a 0,4 g por planta). El margen entre deficiencia y toxicidad es estrecho: no repitas sin análisis. Mantén materia orgánica y humedad en el suelo.",
-    "calcium-Ca": "Verifica pH y calcio intercambiable con un análisis de suelo. Cenicafé corrige el calcio con cal según el pH y el calcio (nunca sin análisis); si el pH ya es adecuado, con sulfato de calcio (yeso agrícola). Evita desbalances por exceso de potasio o magnesio.",
-    "healthy": "No se observa una deficiencia nutricional clara. Continúa con monitoreo y repite el análisis de suelo cada 2 años; no fertilices sin confirmar una carencia ni te saltes el plan de mantenimiento.",
-    "iron-Fe": "Revisa primero el pH (la deficiencia aparece con pH cercano a 7,0 o por exceso de cal), el drenaje y el uso de glifosato. Cenicafé no recomienda aplicar hierro foliar por su baja eficiencia; si el pH es alto, los fertilizantes acidificantes como el sulfato de amonio ayudan.",
-    "magnesium-Mg": "Confirma con un análisis de suelo. Si el suelo es ácido, corrige con caliza dolomítica; si no, aplica kieserita u óxido de magnesio según la tabla de Cenicafé (hasta 60 kg de MgO por hectárea al año). Reduce el potasio, que compite con el magnesio.",
-    "manganese-Mn": "Es una deficiencia poco frecuente: comprueba el pH. Evita que supere 5,5 (no encales sin análisis ni sobre-encales) y, si el área afectada es grande, bájalo con sulfato de amonio o flor de azufre.",
-    "nitrogen-N": "El nitrógeno nunca se excluye del plan. Aplica la dosis que corresponde a la materia orgánica del suelo, fraccionada en 2 o 3 aplicaciones al año (en levante, hasta 30 g de N por planta al año en 3 o 4 aplicaciones). Corrige la acidez y mantén materia orgánica.",
-    "phosphorus-P": "Confirma fósforo y pH con un análisis de suelo. Aplica una fuente fosfatada localizada, como DAP, según la tabla de Cenicafé: en levante hasta 10 g de P₂O₅ por planta al año; en producción, hasta 60 kg por hectárea en una sola aplicación si el suelo es bajo.",
-    "potassium-K": "Analiza el potasio intercambiable. Aplica potasio fraccionado según la tabla de Cenicafé (en producción hasta 300 kg de K₂O por hectárea al año en 2 o 3 aplicaciones) y vigila el equilibrio con el magnesio.",
+    "boron-B": "Se recomienda confirmar con un análisis de suelo: Cenicafé corrige el boro sólo si el suelo es bajo (menos de 0,2 mg/kg) o los síntomas se repiten, con 2 a 3 kg de B por hectárea al año en dos aplicaciones (en levante, 0,2 a 0,4 g por planta). El margen entre deficiencia y toxicidad es estrecho: no se debe repetir sin análisis. Se recomienda mantener materia orgánica y humedad en el suelo.",
+    "calcium-Ca": "Se recomienda verificar el pH y el calcio intercambiable con un análisis de suelo. Cenicafé corrige el calcio con cal según el pH y el calcio (nunca sin análisis); si el pH ya es adecuado, con sulfato de calcio (yeso agrícola). Deben evitarse desbalances por exceso de potasio o magnesio.",
+    "healthy": "No se observa una deficiencia nutricional clara. Se recomienda continuar el monitoreo y repetir el análisis de suelo cada 2 años, sin fertilizar para corregir una carencia no confirmada y sin omitir el plan de mantenimiento.",
+    "iron-Fe": "Se recomienda revisar primero el pH (la deficiencia aparece con pH cercano a 7,0 o por exceso de cal), el drenaje y el uso de glifosato. Cenicafé no recomienda aplicar hierro foliar por su baja eficiencia; si el pH es alto, los fertilizantes acidificantes como el sulfato de amonio ayudan.",
+    "magnesium-Mg": "Se recomienda confirmar con un análisis de suelo. Si el suelo es ácido, se corrige con caliza dolomítica; si no, se aplica kieserita u óxido de magnesio según la tabla de Cenicafé (hasta 60 kg de MgO por hectárea al año). Conviene reducir el potasio, que compite con el magnesio.",
+    "manganese-Mn": "Es una deficiencia poco frecuente: se recomienda comprobar el pH. Debe evitarse que supere 5,5 (no encalar sin análisis ni en exceso) y, si el área afectada es grande, bajarlo con sulfato de amonio o flor de azufre.",
+    "nitrogen-N": "El nitrógeno nunca se excluye del plan. Se aplica la dosis que corresponde a la materia orgánica del suelo, fraccionada en 2 o 3 aplicaciones al año (en levante, hasta 30 g de N por planta al año en 3 o 4 aplicaciones). Se recomienda corregir la acidez y mantener la materia orgánica.",
+    "phosphorus-P": "Se recomienda confirmar el fósforo y el pH con un análisis de suelo y aplicar una fuente fosfatada localizada, como DAP, según la tabla de Cenicafé: en levante hasta 10 g de P₂O₅ por planta al año; en producción, hasta 60 kg por hectárea en una sola aplicación si el suelo es bajo.",
+    "potassium-K": "Se recomienda analizar el potasio intercambiable y aplicar potasio fraccionado según la tabla de Cenicafé (en producción hasta 300 kg de K₂O por hectárea al año en 2 o 3 aplicaciones), vigilando el equilibrio con el magnesio.",
 }
 CAUSES = {
     "boron-B": "Suelos con boro muy bajo, pobres en materia orgánica o muy arenosos, déficit hídrico prolongado y planes de fertilización sin boro. Se ve en brotes y hojas nuevas.",
@@ -68,8 +68,8 @@ NUTRIENT_INFO = {
 def build_timeline(label):
     nutrient = DISPLAY_LABELS.get(label, label).replace("Deficiencia de ", "")
     if label == "healthy":
-        return [{"periodo": "Hoy", "accion": "Continúa el monitoreo y no apliques fertilizante sin confirmar una carencia.", "completado": False}, {"periodo": "En 2 semanas", "accion": "Revisa hojas nuevas, riego, plagas y el estado general de la planta.", "completado": False}]
-    return [{"periodo": "Hoy", "accion": "Aísla la hoja de referencia, revisa el drenaje y toma una foto de seguimiento con la misma luz.", "completado": False}, {"periodo": "Esta semana", "accion": f"Confirma con análisis de suelo y tejido; prepara un abono rico en {nutrient} según la recomendación de un agrónomo.", "completado": False}, {"periodo": "Semanas 2 a 3", "accion": "Aplica el tratamiento indicado, mantén riego uniforme y marca este paso cuando esté realizado.", "completado": False}, {"periodo": "Semanas 4 a 8", "accion": "Compara las hojas nuevas. Si no hay recuperación dentro del tiempo estimado, marca que el tratamiento no fue suficiente.", "completado": False}]
+        return [{"periodo": "Hoy", "accion": "Continuar el monitoreo; no aplicar fertilizante sin confirmar una carencia.", "completado": False}, {"periodo": "En 2 semanas", "accion": "Revisar hojas nuevas, riego, plagas y el estado general de la planta.", "completado": False}]
+    return [{"periodo": "Hoy", "accion": "Aislar la hoja de referencia, revisar el drenaje y tomar una foto de seguimiento con la misma luz.", "completado": False}, {"periodo": "Esta semana", "accion": f"Confirmar con análisis de suelo y tejido; preparar un abono rico en {nutrient} según la recomendación de un agrónomo.", "completado": False}, {"periodo": "Semanas 2 a 3", "accion": "Aplicar el tratamiento indicado, mantener riego uniforme y marcar este paso cuando esté realizado.", "completado": False}, {"periodo": "Semanas 4 a 8", "accion": "Comparar las hojas nuevas. Si no hay recuperación dentro del tiempo estimado, marcar que el tratamiento no fue suficiente.", "completado": False}]
 
 
 @lru_cache(maxsize=2)
@@ -149,10 +149,10 @@ class SinHojaError(Exception):
 
 
 MENSAJE_SIN_HOJA = {
-    "hoja": "No se detectó una hoja en la foto. Toma la foto de una sola hoja completa, centrada, con buena luz y sobre un "
-            "fondo claro, y vuelve a intentarlo.",
-    "planta": "No se detectaron hojas en la foto. Acércate a la rama para que las hojas se vean completas y nítidas, con "
-              "buena luz, y vuelve a intentarlo.",
+    "hoja": "No se detectó una hoja en la foto. Tome la foto de una sola hoja completa, centrada, con buena luz y sobre un "
+            "fondo claro, e intente de nuevo.",
+    "planta": "No se detectaron hojas en la foto. Acerque la cámara a la rama para que las hojas se vean completas y nítidas, con "
+              "buena luz, e intente de nuevo.",
 }
 # EfficientNet no tiene detector: sólo se rechazan fotos SIN ningún tono de hoja (blanco, gris, cielo, piel...).
 # El umbral es bajo a propósito: las hojas con deficiencia de hierro o manganeso son muy pálidas (≈ 2 % en CoLeaf).

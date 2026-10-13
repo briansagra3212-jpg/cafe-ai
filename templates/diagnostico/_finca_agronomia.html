@@ -23,7 +23,7 @@
     <div class="suelo-historial">{% for a in analisis_suelo %}<a href="{% url 'suelo_editar' finca.pk a.pk %}" class="caso-chip"><span class="mono">{{ a.fecha|date:'d/m/Y' }}</span>{% if a.lote %}L{{ a.lote.numero }}{% else %}General{% endif %}{% if a.ph %} · pH {{ a.ph|floatformat:"-2" }}{% endif %}</a>{% endfor %}</div>
     {% endif %}
   {% else %}
-  <div class="plan-alerta"><b>i</b><p>Registra el análisis de suelo de la finca: el sistema interpreta cada parámetro, revisa el equilibrio Ca/Mg/K, calcula el encalado y ajusta las dosis de cada diagnóstico.</p></div>
+  <div class="plan-alerta"><b>i</b><p>Registre el análisis de suelo de la finca: el sistema interpreta cada parámetro, revisa el equilibrio Ca/Mg/K, calcula el encalado y ajusta las dosis de cada diagnóstico.</p></div>
   {% endif %}
 </section>
 

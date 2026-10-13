@@ -42,8 +42,8 @@ NUTRIENTE_DE = {"nitrogen-N": "N", "phosphorus-P": "P2O5", "potassium-K": "K2O",
 CLAVE_DEFICIENCIA = {v: k for k, v in NUTRIENTE_DE.items()}
 COMPLEMENTOS = {
     "calcium-Ca": "Calcio: se aporta con el encalado según el análisis de suelo (no con nitrato de calcio ni cales líquidas).",
-    "iron-Fe": "Hierro: Cenicafé no recomienda la vía foliar. Revisa pH, drenaje, sobre-encalamiento y uso de glifosato.",
-    "manganese-Mn": "Manganeso: evita que el pH supere 5,5; si el área es grande, baja el pH con sulfato de amonio o flor de azufre.",
+    "iron-Fe": "Hierro: Cenicafé no recomienda la vía foliar. Se recomienda revisar pH, drenaje, sobre-encalamiento y uso de glifosato.",
+    "manganese-Mn": "Manganeso: debe evitarse que el pH supere 5,5; si el área es grande, se baja el pH con sulfato de amonio o flor de azufre.",
 }
 
 # Fertilizantes que puede usar el formulador, con la composición de Cenicafé (MC2013 Tabla 16, AT424 Tabla 6).
@@ -424,7 +424,7 @@ def ventana_aplicacion(dias, hoy=None):
         elif previa >= 5 or 2 <= d["lluvia"] <= 15:
             estado, motivo = "ideal", "Suelo húmedo y lluvias suaves"
         else:
-            estado, motivo = "aceptable", "Humedad justa: aplica temprano y tapa con hojarasca"
+            estado, motivo = "aceptable", "Humedad justa: aplicar temprano y tapar con hojarasca"
         salida.append({**d, "estado": estado, "motivo": motivo, "lluvia48": round(lluvia48, 1),
                        "dia": DIAS_SEMANA[fecha.weekday()], "numero": fecha.day, "es_hoy": fecha == hoy})
     mejor = next((x for x in salida if x["estado"] == "ideal"), None) or         next((x for x in salida if x["estado"] == "aceptable"), None)
@@ -480,7 +480,7 @@ def programar_fechas(lluvia, fracciones, inicio):
     while len(elegidos) < fracciones:  # temporada única y corta: completa dentro de los meses húmedos
         libres = [x for x in range(12) if x not in {e for e, _, _ in elegidos}]
         m = max(libres, key=lambda x: (humedo[x], all(distancia(x, e) >= 2 for e, _, _ in elegidos), lluvia[x]))
-        nota = "dentro de la temporada húmeda" if humedo[m] else "mes poco lluvioso: aplica solo con riego o suelo húmedo"
+        nota = "dentro de la temporada húmeda" if humedo[m] else "mes poco lluvioso: aplicar solo con riego o suelo húmedo"
         elegidos.append((m, f"Complemento en {MESES_LARGO[m]} ({nota})", None))
 
     actual = inicio.month - 1
@@ -622,13 +622,13 @@ def calcular(plan, clima=None):
         rotulo = "la siembra" if etapa == "levante" else "el zoqueo"
         if base is None:
             base = inicio
-            alertas.append(f"Registra la fecha de {'siembra' if etapa == 'levante' else 'zoqueo'} en la finca: Cenicafé programa "
+            alertas.append(f"Registre la fecha de {'siembra' if etapa == 'levante' else 'zoqueo'} en la finca: Cenicafé programa "
                            f"la fertilización por edad ({'2, 6, 10, 14 y 18' if etapa == 'levante' else '2 y 6'} meses después de "
                            f"{rotulo}). Mientras tanto se asume que {rotulo} es el inicio del ciclo.")
         edad = (inicio.year - base.year) * 12 + inicio.month - base.month
         limite = 18 if etapa == "levante" else 12
         if edad >= limite:
-            alertas.append(f"El cultivo ya tiene {edad} meses desde {rotulo}: pasa a la etapa de producción. Cambia la etapa de la "
+            alertas.append(f"El cultivo ya tiene {edad} meses desde {rotulo}: corresponde la etapa de producción. Cambie la etapa de la "
                            "finca para calcular las dosis en kg/ha por año.")
     else:
         edad = None
@@ -765,7 +765,7 @@ def calcular(plan, clima=None):
         fechas = fechas_zona_centro(plan.fracciones, inicio)
         alertas.append("No hay datos de lluvia de la finca" + (" (agrega su ubicación)" if clima.get("motivo") == "sin_coordenadas"
                        else " (no respondió el servicio de clima)") + ": las fechas siguen las épocas de ejemplo de Cenicafé para la zona centro del "
-                       "país (AT424). Ajústalas a la entrada de las lluvias en tu zona.")
+                       "país (AT424). Deben ajustarse a la entrada de las lluvias en la zona.")
     registradas = list(plan.aplicaciones_plan.filter(fecha__gte=inicio).values_list("fraccion", "lote_id"))
     fracciones = []
     for n, f in enumerate(fechas, start=1):
@@ -821,8 +821,8 @@ def calcular(plan, clima=None):
                     "frecuencia": ref["frecuencia"], "momento": ref["momento"], "nota": ref.get("nota"),
                     "separacion": cercana}
         if cercana is not None and cercana < 28:
-            alertas.append(f"El encalado queda a {cercana} días de una fracción de abono: separa al menos "
-                           "4 semanas la cal del nitrógeno (o aplica esa fracción sin urea).")
+            alertas.append(f"El encalado queda a {cercana} días de una fracción de abono: se recomienda separar al menos "
+                           "4 semanas la cal del nitrógeno (o aplicar esa fracción sin urea).")
 
     # Lluvia de los próximos 12 meses con las aplicaciones marcadas
     meses = []
@@ -890,7 +890,7 @@ def calcular(plan, clima=None):
     # Alertas con base en los criterios de Cenicafé
     for r in resultado_lotes:
         if r["suelo"]["vencido"]:
-            alertas.append(f"El análisis de suelo de {r['lote'].codigo} tiene más de 2 años (el análisis vale por unos 2 años): repite el muestreo.")
+            alertas.append(f"El análisis de suelo de {r['lote'].codigo} tiene más de 2 años (el análisis vale por unos 2 años): se recomienda repetir el muestreo.")
             break
     if finca.sombra == "alto":
         alertas.append("Sombra mayor de 55 %: Cenicafé indica que ese cafetal no responde a la fertilización, por eso las dosis son cero. "

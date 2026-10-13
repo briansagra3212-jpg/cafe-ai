@@ -79,25 +79,25 @@ def _etapa_analisis(ctx):
         personal = {"fecha": a.fecha, "dias": edad_dias, "vencido": edad_dias > 730, "filas": clave,
                     "alertas": suelo["alertas"][:3]}
     return {
-        "id": "analisis", "num": 0, "titulo": "Conoce tu suelo antes de empezar", "cuando": "Antes de sembrar", "duracion": "1 vez cada 2 años",
+        "id": "analisis", "num": 0, "titulo": "Análisis del suelo antes de empezar", "cuando": "Antes de sembrar", "duracion": "1 vez cada 2 años",
         "resumen": "Todo plan de nutrición parte del análisis de suelo. Con él se aplica sólo lo que el cultivo necesita, en la cantidad "
                    "correcta; sin él, hay que usar dosis altas «por si acaso» y crece el riesgo económico y ambiental. Cenicafé reporta "
                    "que menos del 5 % de los caficultores lo usa con frecuencia.",
         "cifras": [("5 – 6", "submuestras por hectárea"), ("20 cm", "de profundidad, en el plato del árbol"),
                    ("≈ 1 kg", "de muestra compuesta"), ("2 años", "dura el análisis")],
         "pasos": [
-            ("Divide la finca en lotes", "Un lote por cada tipo de suelo, topografía, densidad de siembra, nivel de sombra, edad de la plantación y manejo."),
-            ("Escoge el momento", "Toma la muestra al menos 3 a 4 meses después de la última fertilización y con el suelo húmedo. En lotes nuevos, "
-                                  "tenla lista antes de sembrar: la cal sólo se puede incorporar al suelo en la siembra."),
-            ("Recoge las submuestras", "Usa herramientas limpias (el barreno holandés con punta de acero inoxidable es el que menos daña las raíces). "
-                                       "Recorre el lote en zigzag y toma 5 a 6 submuestras por hectárea, en el plato del árbol y a 20 cm de profundidad; "
-                                       "si hay cultivos intercalados, toma también en las calles."),
-            ("Mezcla y empaca", "Junta las submuestras en un balde limpio y llena una bolsa plástica nueva con ≈ 1 kg. Rotula: fecha, vereda, finca, lote, "
-                                "variedad, edad, densidad, sombra, última fertilización (con los productos) y si aplicaste cal o pulpa."),
-            ("Envíala pronto", "Que llegue al laboratorio en 4 a 5 días; si va a demorar, sécala sobre un papel limpio. Elige un laboratorio serio, "
+            ("Divida la finca en lotes", "Un lote por cada tipo de suelo, topografía, densidad de siembra, nivel de sombra, edad de la plantación y manejo."),
+            ("Escoja el momento", "Tome la muestra al menos 3 a 4 meses después de la última fertilización y con el suelo húmedo. En lotes nuevos, "
+                                  "téngala lista antes de sembrar: la cal sólo se puede incorporar al suelo en la siembra."),
+            ("Recoge las submuestras", "Use herramientas limpias (el barreno holandés con punta de acero inoxidable es el que menos daña las raíces). "
+                                       "Recorra el lote en zigzag y tome 5 a 6 submuestras por hectárea, en el plato del árbol y a 20 cm de profundidad; "
+                                       "si hay cultivos intercalados, tome también en las calles."),
+            ("Mezcle y empaque", "Junte las submuestras en un balde limpio y llene una bolsa plástica nueva con ≈ 1 kg. Rotule: fecha, vereda, finca, lote, "
+                                "variedad, edad, densidad, sombra, última fertilización (con los productos) y si se aplicó cal o pulpa."),
+            ("Envíela pronto", "Que llegue al laboratorio en 4 a 5 días; si va a demorar, séquela sobre un papel limpio. Elija un laboratorio serio, "
                                "que use las mismas metodologías con que se definieron los rangos de Cenicafé."),
-            ("Pide el análisis de «fertilidad»", "pH, materia orgánica, fósforo, potasio, calcio, magnesio, aluminio y textura al tacto. Cenicafé recomienda además el azufre."),
-            ("Regístralo aquí", "Con tu análisis, el plan toma de las tablas de Cenicafé la dosis exacta de cada nutriente y calcula el encalado."),
+            ("Pida el análisis de «fertilidad»", "pH, materia orgánica, fósforo, potasio, calcio, magnesio, aluminio y textura al tacto. Cenicafé recomienda además el azufre."),
+            ("Registro en la aplicación", "Con el análisis, el plan toma de las tablas de Cenicafé la dosis orientativa de cada nutriente y calcula el encalado."),
         ],
         "tabla": _tabla(["Parámetro", "Bajo", "Medio", "Alto", "Unidad"], filas,
                         "Rangos de Cenicafé para café (Tabla 54, Nutrición del café 2022). Los de hierro, manganeso, zinc y boro son informativos. "
@@ -115,8 +115,8 @@ def _etapa_germinador(ctx):
                    "(la «chapola») hasta que se desarrolla por completo.",
         "cifras": [("0 g", "de fertilizante"), ("≈ 2 meses", "hasta el trasplante a la bolsa")],
         "pasos": [
-            ("Cuida las condiciones", "Lo único que necesita es humedad adecuada, oscuridad y temperatura."),
-            ("Vigila la sanidad", "El manejo fitosanitario es la prioridad en esta etapa; no el abono."),
+            ("Cuide las condiciones", "Lo único que necesita es humedad adecuada, oscuridad y temperatura."),
+            ("Vigile la sanidad", "El manejo fitosanitario es la prioridad en esta etapa; no el abono."),
         ],
         "errores": ["Abonar el germinador no ayuda: los nutrientes de la semilla bastan."],
         "fuentes": _fuentes("BT32"),
@@ -148,20 +148,20 @@ def _etapa_almacigo(ctx):
         "cifras": [("1 : 1", "suelo : pulpa descompuesta (en volumen)"), ("17 × 23 cm", "bolsa recomendada (≈ 2 L)"),
                    ("2 g", "de P₂O₅ por bolsa"), ("≤ 0,6 g", "de N por planta; más de 1 g es tóxico")],
         "pasos": [
-            ("Prepara el sustrato", "Mezcla suelo con pulpa de café bien descompuesta en proporción 1 : 1 por volumen: alcanza para suplir los nutrientes del almácigo. "
-                                    "Con lombrinaza, gallinaza, estiércol de res, pollinaza o cenichaza usa 3 partes de suelo por 1 de abono. "
+            ("Prepare el sustrato", "Mezcle suelo con pulpa de café bien descompuesta en proporción 1 : 1 por volumen: alcanza para suplir los nutrientes del almácigo. "
+                                    "Con lombrinaza, gallinaza, estiércol de res, pollinaza o cenichaza use 3 partes de suelo por 1 de abono. "
                                     "El contenido de materia orgánica del suelo no obliga a cambiar la proporción."),
-            ("Que el abono esté maduro", "El abono sin descomponer puede intoxicar las plantas. Si pasa, usa relaciones más amplias (6 : 1 hasta 9 : 1) y "
-                                         "aplica DAP, que baja el pH y frena las bacterias que lo siguen descomponiendo."),
-            ("Usa la bolsa correcta", "Con bolsas de 17 × 23 cm y buena mezcla llevas al campo plantas más vigorosas y además enriqueces el hoyo; el efecto "
+            ("Que el abono esté maduro", "El abono sin descomponer puede intoxicar las plantas. Si pasa, use relaciones más amplias (6 : 1 hasta 9 : 1) y "
+                                         "aplique DAP, que baja el pH y frena las bacterias que lo siguen descomponiendo."),
+            ("Use la bolsa correcta", "Con bolsas de 17 × 23 cm y buena mezcla se llevan al campo plantas más vigorosas y además se enriquece el hoyo; el efecto "
                                       "llega hasta las primeras cosechas. Una bolsa pequeña y un sustrato pobre obligan a abonar antes en el campo."),
             ("Fósforo: el más limitante", f"Dosis para la bolsa de 17 × 23 cm: {n1(cenicafe.P_ALMACIGO_G)} g de P₂O₅ por planta (≈ {n1(p['dap_g'])} g de DAP o "
                                           f"≈ {n1(p['map_g'])} g de MAP), un mes después del trasplante a la bolsa, o fraccionada en dos de 1,0 g al mes y a los 3 meses. "
-                                          "Con bolsa de 15 × 21 cm basta la primera aplicación si trasplantas antes de los 4 meses."),
-            ("Nitrógeno: casi nada", "Más de 1,0 g de N por planta es tóxico y ≤ 0,6 g beneficia. Ya lo aporta el DAP o el MAP en la dosis de fósforo: no uses urea."),
+                                          "Con bolsa de 15 × 21 cm basta la primera aplicación si se trasplanta antes de los 4 meses."),
+            ("Nitrógeno: casi nada", "Más de 1,0 g de N por planta es tóxico y ≤ 0,6 g beneficia. Ya lo aporta el DAP o el MAP en la dosis de fósforo: no use urea."),
             ("Potasio y magnesio", "El potasio (hasta 2,0 g de K₂O por planta) sirve si se aplica en superficie; incorporado al suelo perjudica. "
                                    "Las fuentes solubles de magnesio, como el sulfato, también dañan por salinidad."),
-            ("Corrige la acidez", "Mezclar 1 kg de caliza dolomítica por m³ de suelo sube el pH ≈ 0,2 unidades en promedio (con pH ≤ 4,5, 2,5 kg/m³ llevan el suelo a ≈ 5,0 y "
+            ("Corrija la acidez", "Mezclar 1 kg de caliza dolomítica por m³ de suelo sube el pH ≈ 0,2 unidades en promedio (con pH ≤ 4,5, 2,5 kg/m³ llevan el suelo a ≈ 5,0 y "
                                   "el aluminio por debajo de 1 cmol/kg). Pasarse de cal baja el crecimiento. Los abonos orgánicos ya corrigen parte de la acidez."),
         ],
         "calculadora": calc,
@@ -194,23 +194,23 @@ def _etapa_hoyo(ctx):
     if mo is not None and mo < 8:
         pulpa = {"kg": cenicafe.PULPA_HOYO_KG, "t_ha": (cenicafe.PULPA_HOYO_KG[0] * densidad / 1000, cenicafe.PULPA_HOYO_KG[1] * densidad / 1000)}
     return {
-        "id": "hoyo", "num": 3, "titulo": "Prepara el hoyo: cal y materia orgánica", "cuando": "Día de la siembra", "duracion": "1 vez",
-        "resumen": "Lo que hagas al sembrar se refleja en los dos próximos ciclos de renovación (15 a 20 años). Es la única oportunidad de "
+        "id": "hoyo", "num": 3, "titulo": "Preparación del hoyo: cal y materia orgánica", "cuando": "Día de la siembra", "duracion": "1 vez",
+        "resumen": "Lo que se haga al sembrar se refleja en los dos próximos ciclos de renovación (15 a 20 años). Es la única oportunidad de "
                    "incorporar la cal al suelo sin dañar raíces, y de dejar el hoyo con materia orgánica.",
         "cifras": [("30×30×30 cm", "hoyo recomendado, mayor si el suelo es muy ácido"), ("40 – 120 g", "de cal por hoyo según pH y calcio"),
                    ("3 – 6 kg", "de pulpa descompuesta por hoyo si hay poca materia orgánica"), ("< 2 t/ha", "de cal: más perjudica al cafetal joven")],
         "pasos": [
-            ("Ten el análisis a la mano", "Define si hay que encalar. Sin análisis no encales: el exceso de cal es muy difícil de corregir."),
-            ("Abre hoyos grandes", "Con 30 × 30 × 30 cm (más si el pH es < 4,0 – 4,5) neutralizas la acidez en un volumen mayor de suelo."),
-            ("Calcula la cal", "La dosis depende del pH y del calcio (ver tabla) y está dada para un hoyo de 30 × 30 × 30 cm; ajústala si el hoyo es distinto "
+            ("Tenga el análisis a la mano", "Define si hay que encalar. Sin análisis no encale: el exceso de cal es muy difícil de corregir."),
+            ("Abra hoyos grandes", "Con 30 × 30 × 30 cm (más si el pH es < 4,0 – 4,5) se neutraliza la acidez en un volumen mayor de suelo."),
+            ("Calcule la cal", "La dosis depende del pH y del calcio (ver tabla) y está dada para un hoyo de 30 × 30 × 30 cm; ajústela si el hoyo es distinto "
                                "con la fórmula [(volumen − 2.000 cc) × dosis] / 25.000 cc."),
-            ("Mézclala de verdad", "Revuelve la cal de forma homogénea con el suelo del hoyo y siembra el colino sobre esa mezcla. Si la espolvoreas en las "
-                                   "paredes o queda en capas se forman costras que no sirven. No la mezcles con fertilizantes nitrogenados ni fosfóricos."),
-            ("Agrega materia orgánica", "En suelos pobres en materia orgánica incorpora pulpa de café descompuesta (3 a 6 kg por hoyo de 30 × 30 × 30). Si hay poca, "
-                                        "prioriza los «filos» y sitios con más erosión. Si usas gallinaza o pollinaza, averigua si traen cal."),
-            ("Fósforo de arranque", "Si el almácigo no recibió fósforo, aplícalo en el campo aunque el suelo tenga más de 30 mg/kg de P: hasta 15 g de P₂O₅ por planta en los "
+            ("Mézclela de verdad", "Revuelva la cal de forma homogénea con el suelo del hoyo y siembre el colino sobre esa mezcla. Si se espolvorea en las "
+                                   "paredes o queda en capas se forman costras que no sirven. No la mezcle con fertilizantes nitrogenados ni fosfóricos."),
+            ("Agregue materia orgánica", "En suelos pobres en materia orgánica incorpore pulpa de café descompuesta (3 a 6 kg por hoyo de 30 × 30 × 30). Si hay poca, "
+                                        "priorice los «filos» y sitios con más erosión. Si usa gallinaza o pollinaza, averigüe si traen cal."),
+            ("Fósforo de arranque", "Si el almácigo no recibió fósforo, aplíquelo en el campo aunque el suelo tenga más de 30 mg/kg de P: hasta 15 g de P₂O₅ por planta en los "
                                     "primeros 18 meses, localizado cerca de las raíces."),
-            ("Cuida el tallo", "Ningún fertilizante debe tocar el tallo de la planta."),
+            ("Cuide el tallo", "Ningún fertilizante debe tocar el tallo de la planta."),
         ],
         "tabla": _tabla(["pH del suelo", "Ca ≤ 1,5", "Ca 1,5 – 3,0", "Ca > 3,0"],
                         [["pH ≤ 4,0", "120 g", "100 g", "80 g"], ["4,0 < pH ≤ 5,0", "100 g", "80 g", "60 g"], ["5,0 < pH ≤ 5,5", "40 g", "0", "0"]],
@@ -269,27 +269,27 @@ def _etapa_levante(ctx):
         "cifras": [("5 aplicaciones", "a los 2, 6, 10, 14 y 18 meses de sembrar"), ("47 – 58 g", "de N por planta en 18 meses"),
                    ("15 g", "de P₂O₅ por planta (si P ≤ 30 mg/kg)"), ("3 – 4 meses", "entre aplicaciones, según la lluvia")],
         "pasos": [
-            ("Empieza al mes 1 o 2", "Inicia la fertilización a partir del primer o segundo mes después de sembrar y repítela cada 3 a 4 meses según el elemento. "
-                                     "Con colinos pequeños o mal nutridos en el almácigo, empieza a los pocos días, al comenzar las lluvias."),
-            ("Mira la humedad", "Aplica cuando los primeros 5 a 10 cm del suelo estén húmedos y haya alta probabilidad de lluvia en los dos meses siguientes."),
-            ("Ponlo donde están las raíces", "Las primeras 2 o 3 aplicaciones, cerca del tallo sin tocarlo. En el segundo año, cuando el tallo está leñoso, al voleo en el plato."),
-            ("Sube la dosis con la edad", "Usa la tabla de abajo: los gramos están ajustados a tu análisis de suelo. Sin análisis, aplica las dosis más altas (plan general)."),
-            ("Encala de nuevo al año", "Repite la misma cal a los 12 meses, esta vez en superficie, sobre el plato limpio de arvenses y hojarasca; no la fracciones."),
+            ("Empiece al mes 1 o 2", "Inicie la fertilización a partir del primer o segundo mes después de sembrar y repítala cada 3 a 4 meses según el elemento. "
+                                     "Con colinos pequeños o mal nutridos en el almácigo, empiece a los pocos días, al comenzar las lluvias."),
+            ("Revise la humedad", "Aplique cuando los primeros 5 a 10 cm del suelo estén húmedos y haya alta probabilidad de lluvia en los dos meses siguientes."),
+            ("Ubíquelo donde están las raíces", "Las primeras 2 o 3 aplicaciones, cerca del tallo sin tocarlo. En el segundo año, cuando el tallo está leñoso, al voleo en el plato."),
+            ("Suba la dosis con la edad", "Use la tabla de abajo: los gramos están ajustados al análisis de suelo. Sin análisis, aplique las dosis más altas (plan general)."),
+            ("Encale de nuevo al año", "Repita la misma cal a los 12 meses, esta vez en superficie, sobre el plato limpio de arvenses y hojarasca; no la fraccione."),
             ("Micronutrientes sólo si hace falta", "Rara vez faltan en esta etapa (suelos con MO > 8 %). Si hay certeza de deficiencia (frecuente: boro en Antioquia y Huila, a veces zinc), "
-                                                   "aplica 0,2 a 0,4 g de cada uno por planta, según la edad; descarta antes patógenos, raíces malformadas o herbicidas."),
-            ("Abono orgánico, si lo tienes", "4 a 6 kg por planta al año de pulpa descompuesta, lombrinaza (1 a 2 kg), gallinaza o pollinaza (más ricas en fósforo, sirven para las primeras). "
+                                                   "aplique 0,2 a 0,4 g de cada uno por planta, según la edad; descarte antes patógenos, raíces malformadas o herbicidas."),
+            ("Abono orgánico, si lo hay", "4 a 6 kg por planta al año de pulpa descompuesta, lombrinaza (1 a 2 kg), gallinaza o pollinaza (más ricas en fósforo, sirven para las primeras). "
                                              "Puede reemplazar total o parcialmente al químico si las cantidades son suficientes."),
         ],
         "levante": {"filas": filas, "con_fecha": bool(base), "propio": propio, "total": total, "cal12": cal12,
                     "oxido_texto": " y ".join(f"{f['oxido']} g a los {f['mes']} meses" for f in filas if f["oxido"]),
                     "fecha_cal12": add_months(base, 12) if base and cal12 else None, "edad": ctx["edad"],
-                    "origen": "con los resultados de tu análisis de suelo" if propio else
+                    "origen": "con los resultados del análisis de suelo" if propio else
                               "con el plan general de Cenicafé (sin análisis: dosis más altas de cada elemento)"},
         "notas": ["En levante la sombra no se tiene en cuenta para ajustar las dosis.",
-                  "Mantén el plato limpio de arvenses agresivas y controla la erosión: así el abono y la materia orgánica no se pierden.",
-                  "Si el almácigo ya recibió el fósforo recomendado, puedes omitir la primera aplicación de P (mes 1–2).",
+                  "Mantener el plato limpio de arvenses agresivas y controlar la erosión: así el abono y la materia orgánica no se pierden.",
+                  "Si el almácigo ya recibió el fósforo recomendado, se puede omitir la primera aplicación de P (mes 1–2).",
                   "Con cal dolomítica incorporada en el hoyo, el magnesio queda cubierto al menos un año.",
-                  "En suelos ácidos usa urea o nitrato de amonio; el sulfato de amonio acidifica el doble y se reserva para suelos de pH alto o para dar azufre."],
+                  "En suelos ácidos se usa urea o nitrato de amonio; el sulfato de amonio acidifica el doble y se reserva para suelos de pH alto o para dar azufre."],
         "errores": ["Excluir el nitrógeno: es el nutriente que más limita la producción.", "Aplicar en época seca o con el suelo seco: el abono no se disuelve y la planta no lo toma.",
                     "Tocar el tallo con el fertilizante."],
         "fuentes": _fuentes("AT423", "LIB2022", "BT32", "MC2013"),
@@ -302,11 +302,11 @@ def _etapa_transicion(ctx):
         "resumen": "La primera floración llega a los 10–12 meses de sembrado y, por práctica, el levante se da por terminado a los 18. Desde ahí el cafetal "
                    "forma frutos y hojas a la vez, y las dosis dejan de expresarse en gramos por planta para pasar a kg por hectárea al año.",
         "pasos": [
-            ("Cambia la etapa de la finca", "A los 18 meses edita la finca y marca «Producción» (o «Zoca» si renuevas): el plan pasa de gramos por planta a kg/ha por año."),
-            ("Repite el análisis de suelo", "Tómalo entre 3 y 4 meses después de la última fertilización: las dosis de producción salen de ese resultado."),
+            ("Cambie la etapa de la finca", "A los 18 meses edite la finca y marque «Producción» (o «Zoca» si se renueva): el plan pasa de gramos por planta a kg/ha por año."),
+            ("Repita el análisis de suelo", "Tómelo entre 3 y 4 meses después de la última fertilización: las dosis de producción salen de ese resultado."),
             ("Primera fertilización de producción", "Se hace entre los 18 y 24 meses de sembrado, según el desarrollo de la plantación."),
-            ("Anticípate al magnesio y al potasio", "La demanda de potasio y magnesio aumenta con el llenado de frutos; el magnesio suele fallar primero en las ramas productivas."),
-            ("Piensa a 18 meses", "Una cosecha tarda cerca de 18 meses en formarse (≈ 8 del fruto y ≈ 10 de los nudos): lo que fertilizas hoy se ve en la cosecha actual y en la siguiente."),
+            ("Anticipe el magnesio y el potasio", "La demanda de potasio y magnesio aumenta con el llenado de frutos; el magnesio suele fallar primero en las ramas productivas."),
+            ("Planee a 18 meses", "Una cosecha tarda cerca de 18 meses en formarse (≈ 8 del fruto y ≈ 10 de los nudos): lo que se fertiliza hoy se ve en la cosecha actual y en la siguiente."),
         ],
         "fuentes": _fuentes("BT32", "LIB2022"),
     }
@@ -336,21 +336,21 @@ def _etapa_produccion(ctx):
         "cifras": [("2 – 3", "aplicaciones al año"), ("cada 2 años", "encalado, entre dos fertilizaciones"), ("6 : 1 : 5 : 1 : 1", "relación N : P₂O₅ : K₂O : MgO : S"),
                    ("2 años", "dura el análisis")],
         "pasos": [
-            ("Parte del análisis de suelo", "La dosis de cada nutriente sale de su nivel en el suelo (tabla). Usa fuentes simples (urea, DAP, KCl, kieserita…): "
+            ("Parta del análisis de suelo", "La dosis de cada nutriente sale de su nivel en el suelo (tabla). Use fuentes simples (urea, DAP, KCl, kieserita…): "
                                             "con la misma cantidad de nutrientes, la mezcla física produce igual que los compuestos granulados y cuesta menos."),
-            ("Ajusta por densidad y sombra", "Multiplica por el factor de la tabla de abajo: 1,00 para más de 7.500 plantas/ha con menos de 35 % de sombra. "
+            ("Ajuste por densidad y sombra", "Multiplique por el factor de la tabla de abajo: 1,00 para más de 7.500 plantas/ha con menos de 35 % de sombra. "
                                              "Con sombra de más de 55 % el cafetal casi no responde al abono."),
-            ("Fracciona según la lluvia", "2 aplicaciones al año (cada ≈ 6 meses) en zonas secas o años «El Niño»; 3 (cada ≈ 4 meses) en zonas lluviosas o años «La Niña»; "
-                                          "en zonas con más de 3.500 mm podrías aumentar ≈ 25 % y no fertilizar en los meses de más lluvia. DAP y óxido de magnesio, en una sola dosis al año."),
-            ("Escoge el momento", "Cuando el suelo esté húmedo en los primeros 5–10 cm y vaya a seguir así por dos meses. En zonas bimodales, al empezar las lluvias; en unimodales, "
+            ("Fraccione según la lluvia", "2 aplicaciones al año (cada ≈ 6 meses) en zonas secas o años «El Niño»; 3 (cada ≈ 4 meses) en zonas lluviosas o años «La Niña»; "
+                                          "en zonas con más de 3.500 mm se podría aumentar ≈ 25 % y no fertilizar en los meses de más lluvia. DAP y óxido de magnesio, en una sola dosis al año."),
+            ("Escoja el momento", "Cuando el suelo esté húmedo en los primeros 5–10 cm y vaya a seguir así por dos meses. En zonas bimodales, al empezar las lluvias; en unimodales, "
                                   "con la entrada de las aguas y la segunda 1 o 2 meses antes de que terminen. Rinde más abonar en los 2–3 primeros meses tras la floración que 2 meses antes de la cosecha."),
-            ("Aplica así", "Al voleo en el plato del árbol (entre el tallo y la gotera), sin quitar la hojarasca y con el plato libre de arvenses agresivas. Corona, media luna o banda no producen más."),
-            ("Encala cada 2 años", "Según pH y calcio (el plan lo calcula): una sola vez, sin fraccionar, limpiando antes el plato, ≈ 2 meses antes o después de fertilizar. Máximo 250 g de cal por planta."),
-            ("Suma lo orgánico", "Pulpa descompuesta 6–12 kg por árbol al año, o lombrinaza 2–3 kg, pueden reemplazar parte del químico. 100 @ de café dejan ≈ 2.700 kg de pulpa fresca que equivalen a ≈ 70 kg de fertilizantes comerciales."),
-            ("Cuida el suelo, no sólo el abono", "El abono rinde más con desyerbas oportunas, prácticas de conservación que controlen la erosión (se va la capa superficial, rica en materia orgánica y nitrógeno), "
+            ("Aplique así", "Al voleo en el plato del árbol (entre el tallo y la gotera), sin quitar la hojarasca y con el plato libre de arvenses agresivas. Corona, media luna o banda no producen más."),
+            ("Encale cada 2 años", "Según pH y calcio (el plan lo calcula): una sola vez, sin fraccionar, limpiando antes el plato, ≈ 2 meses antes o después de fertilizar. Máximo 250 g de cal por planta."),
+            ("Sume lo orgánico", "Pulpa descompuesta 6–12 kg por árbol al año, o lombrinaza 2–3 kg, pueden reemplazar parte del químico. 100 @ de café dejan ≈ 2.700 kg de pulpa fresca que equivalen a ≈ 70 kg de fertilizantes comerciales."),
+            ("Cuide el suelo, no sólo el abono", "El abono rinde más con desyerbas oportunas, prácticas de conservación que controlen la erosión (se va la capa superficial, rica en materia orgánica y nitrógeno), "
                                                   "aprovechamiento de los residuos orgánicos de la finca y, donde hay sequías largas, árboles de sombra como el guamo (Inga), que aportan materia orgánica. "
                                                   "Usar sólo el nitrógeno necesario también frena la acidificación."),
-            ("Registra y evalúa", "Anota producción por lote y lo aplicado en la bitácora; compara años. Un buen plan mantiene hojas en las ramas con frutos hasta la cosecha."),
+            ("Registre y evalúe", "Anote producción por lote y lo aplicado en la bitácora; compare años. Un buen plan mantiene hojas en las ramas con frutos hasta la cosecha."),
         ],
         "tabla": _tabla(["Nutriente", "Se mira en", "Dosis (kg/ha/año) según el nivel del suelo"], tabla,
                         "Para más de 7.500 plantas/ha y sombra < 35 % (Boletín Técnico 32, Tablas 16–19; Manual del cafetero 2013, Tabla 7). Sin análisis: N 300 · P₂O₅ 50 · K₂O 260 · MgO 50 · S 50."),
@@ -373,10 +373,10 @@ def _etapa_zoca(ctx):
         "resumen": "Al zoquear se pierde hasta el 60 % de la biomasa de raíces, por eso la respuesta al abono llega tarde. La planta crece más rápido que una siembra "
                    "nueva: las dosis son mayores. Desde el mes 12 se abona como cafetal en producción.",
         "pasos": [
-            ("Espera para abonar", "Empieza 2 a 3 meses después del corte y de seleccionar los chupones (en algunos sitios se puede esperar hasta 6 meses sin perder la primera cosecha)."),
+            ("Espere para abonar", "Empiece 2 a 3 meses después del corte y de seleccionar los chupones (en algunos sitios se puede esperar hasta 6 meses sin perder la primera cosecha)."),
             ("Dosis del primer año", "N a los 2 y 6 meses; fósforo y potasio, a los 6 meses (tabla). Desde los meses 12 y 18, kg/ha como cafetal en producción."),
-            ("Encala a los 8 meses", "La cal es algo mayor que en siembra nueva (140 g con pH ≤ 4,0 y Ca ≤ 1,5; 40 g con pH 5,0–5,5 y Ca ≤ 1,5), en superficie y sin fraccionar."),
-            ("Podas menos fuertes", "En calavera o pulmón mueren menos raíces: la recuperación es más rápida y puedes empezar 2 a 3 meses después, al llegar las lluvias, con las dosis más altas."),
+            ("Encale a los 8 meses", "La cal es algo mayor que en siembra nueva (140 g con pH ≤ 4,0 y Ca ≤ 1,5; 40 g con pH 5,0–5,5 y Ca ≤ 1,5), en superficie y sin fraccionar."),
+            ("Podas menos fuertes", "En calavera o pulmón mueren menos raíces: la recuperación es más rápida y se puede empezar 2 a 3 meses después, al llegar las lluvias, con las dosis más altas."),
         ],
         "zoca": {"filas": filas, "cal8": cal8, "propio": ctx["suelo"] is not None},
         "tabla": _tabla(["Contenido de MO", "Nutriente", "Mes 2", "Mes 6"],
@@ -403,15 +403,15 @@ SINTOMAS = [
 
 def _etapa_seguimiento(ctx):
     return {
-        "id": "seguimiento", "num": 8, "titulo": "Vigila: síntomas, hojas y registros", "cuando": "Siempre", "duracion": "continuo",
-        "resumen": "Es más importante tener un buen plan de nutrición que saber reconocer los síntomas; aun así, las plantas avisan. Compara siempre con plantas normales del mismo lote.",
+        "id": "seguimiento", "num": 8, "titulo": "Seguimiento: síntomas, hojas y registros", "cuando": "Siempre", "duracion": "continuo",
+        "resumen": "Es más importante tener un buen plan de nutrición que saber reconocer los síntomas; aun así, las plantas avisan. Compare siempre con plantas normales del mismo lote.",
         "pasos": [
             ("Dónde mirar según la edad", "Nutrientes móviles (N, P, K, Mg): en plantas de menos de 2 años, las hojas viejas de las ramas bajeras; después, la zona productiva, y se acentúa con la maduración "
                                           "de los frutos. Nutrientes inmóviles (Ca, S, B, Zn, Mn, Fe): hojas nuevas de todas las ramas, a cualquier edad."),
-            ("Confirma con la IA y con el campo", "Sube una foto de la hoja en «Nueva hoja» y responde las preguntas de verificación. Otras causas (plagas, raíces, herbicidas) dan síntomas parecidos."),
-            ("Análisis foliar (opcional)", "Tómalo 6 meses antes de la cosecha: 20 plantas al azar por lote homogéneo, 4 ramas de la zona productiva por planta, la hoja del 3.º o 4.º nudo desde el ápice, "
-                                           "en la mañana, en bolsa de papel y sin suelo ni polvo. Si hay sospecha, muestrea por separado plantas normales y afectadas."),
-            ("Lleva registros", "Producción por lote y año, fechas, productos y cantidades: permiten juzgar si el plan funciona."),
+            ("Confirme con la IA y con el campo", "Suba una foto de la hoja en «Nueva hoja» y responda las preguntas de verificación. Otras causas (plagas, raíces, herbicidas) dan síntomas parecidos."),
+            ("Análisis foliar (opcional)", "Tómelo 6 meses antes de la cosecha: 20 plantas al azar por lote homogéneo, 4 ramas de la zona productiva por planta, la hoja del 3.º o 4.º nudo desde el ápice, "
+                                           "en la mañana, en bolsa de papel y sin suelo ni polvo. Si hay sospecha, muestree por separado plantas normales y afectadas."),
+            ("Lleve registros", "Producción por lote y año, fechas, productos y cantidades: permiten juzgar si el plan funciona."),
         ],
         "sintomas": SINTOMAS,
         "foliar": cenicafe.FOLIAR_NORMAL,
@@ -461,7 +461,7 @@ def _siguiente(finca, etapas, hoy):
         bloque = por_id["levante" if finca.etapa == "levante" else "zoca"]
         filas = bloque["levante"]["filas"] if finca.etapa == "levante" else bloque["zoca"]["filas"]
         if not finca.fecha_siembra:
-            return {"titulo": "Registra la fecha de " + ("siembra" if finca.etapa == "levante" else "zoqueo"),
+            return {"titulo": "Registre la fecha de " + ("siembra" if finca.etapa == "levante" else "zoqueo"),
                     "detalle": "Con ella se programa cada fertilización por edad del cultivo.", "url": editar}
         base = finca.fecha_siembra
         for f in filas:
@@ -471,8 +471,8 @@ def _siguiente(finca, etapas, hoy):
                 nutr = " + ".join(f"{v} g {k.replace('2O5', '₂O₅').replace('2O', '₂O')}" for k, v in n.items())
                 return {"titulo": f"Mes {f['mes']}: {f['mezcla']} g de mezcla por planta", "detalle": f"{fecha:%d/%m/%Y} · {nutr}",
                         "url": "#levante" if finca.etapa == "levante" else "#zoca"}
-        return {"titulo": "Pasa a la etapa de producción", "detalle": "Cambia la etapa de la finca para calcular las dosis en kg/ha.", "url": editar}
-    return {"titulo": "Revisa tu plan anual de fertilización", "detalle": "Dosis por lote, mezcla al menor costo y calendario según la lluvia.",
+        return {"titulo": "Paso a la etapa de producción", "detalle": "Cambie la etapa de la finca para calcular las dosis en kg/ha.", "url": editar}
+    return {"titulo": "Revisar el plan anual de fertilización", "detalle": "Dosis por lote, mezcla al menor costo y calendario según la lluvia.",
             "url": reverse("plan_nutricional", args=[finca.pk])}
 
 

@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% load static agro %}
+{% block title %}Modelo de IA | Diagnóstico Nutricional del Café{% endblock %}
+{% block content %}
+<section class="narrow mia">
+  <div class="page-heading"><span class="eyebrow">COMPONENTE DE INTELIGENCIA ARTIFICIAL</span><h1>Modelo de IA y evidencia técnica</h1>
+    <p>Algoritmo que procesa la fotografía, flujo del diagnóstico, datos de entrenamiento, métricas de desempeño e integración con la base de datos.</p></div>
+
+  {% if e %}
+  <div class="mia-kpis">
+    <div class="mia-kpi mia-kpi-main"><span>Exactitud en prueba bloqueada</span><strong>{{ e.bloqueado.exactitud|floatformat:1 }} %</strong><small>{{ e.bloqueado.n }} hojas nunca vistas · IC 95 % {{ e.bloqueado.ic95.0|floatformat:1 }}–{{ e.bloqueado.ic95.1|floatformat:1 }} %</small></div>
+    <div class="mia-kpi"><span>Exactitud en deficiencias</span><strong>{{ e.bloqueado.exactitud_deficiencias|floatformat:1 }} %</strong><small>{{ e.bloqueado.n_deficiencias }} hojas con deficiencia</small></div>
+    <div class="mia-kpi"><span>Sensibilidad media</span><strong>{{ e.bloqueado.sensibilidad_macro|floatformat:1 }} %</strong><small>Promedio de las 9 clases</small></div>
+    <div class="mia-kpi"><span>Especificidad media</span><strong>{{ e.bloqueado.especificidad_macro|floatformat:1 }} %</strong><small>Promedio de las 9 clases</small></div>
+  </div>
+  <div class="plan-alerta plan-alerta-ok"><b>✓</b><p><strong>Objetivo específico (b): exactitud mínima del 75 %.</strong> Se cumple en la prueba bloqueada: {{ e.bloqueado.exactitud|floatformat:1 }} % en las 9 clases y {{ e.bloqueado.exactitud_deficiencias|floatformat:1 }} % considerando solo las 8 deficiencias, sobre hojas que ningún modelo utilizó para entrenar. En validación cruzada: {{ e.validacion_cruzada.exactitud|floatformat:1 }} % y {{ e.validacion_cruzada.exactitud_deficiencias|floatformat:1 }} %.</p></div>
+  {% endif %}
+
+  <!-- 1. Algoritmo -->
+  <section class="plan-section" id="algoritmo">
+    <div class="section-heading"><div><span class="eyebrow">1 · ALGORITMO</span><h2>Qué modelo procesa la fotografía</h2></div>
+      <span class="timeline-note">Modelo activo: {% if v4 %}IA v4 (YOLO11){% else %}EfficientNet (respaldo){% endif %}</span></div>
+    <div class="mia-grid-2">
+      <article class="viz-card mia-card">
+        <span class="eyebrow">MODELO PRINCIPAL · IA V4</span>
+        <h3>Detector de hojas + clasificador convolucional</h3>
+        <p>Dos redes neuronales convolucionales (CNN) de la familia <b>YOLO11</b> (Ultralytics), entrenadas por transferencia de aprendizaje a partir de pesos preentrenados:</p>
+        <ol>
+          <li><b>Detector YOLO11m</b> (832 px): localiza cada hoja en la foto y descarta el fondo. Si no encuentra ninguna, la aplicación avisa «No se detectó una hoja» y no emite diagnóstico.</li>
+          <li><b>Clasificador YOLO11m-cls</b> (448 px): cada hoja recortada pasa por un <b>ensamble de 5 modelos</b> (uno por partición de la validación cruzada), cada uno con 8 vistas (giros y espejos). La capa final <i>softmax</i> entrega la probabilidad de 9 clases; se promedian las 40 salidas y la clase con mayor probabilidad es el diagnóstico.</li>
+          <li><b>Planta completa</b>: con varias hojas detectadas, el diagnóstico de la planta es la media geométrica de las probabilidades de sus hojas.</li>
+        </ol>
+        <p class="mia-nota">Niveles de confianza calibrados en la prueba bloqueada: <b>alta</b> (≥ 99,9 %), <b>media</b> (95–99,9 %) y <b>baja</b> (&lt; 95 %; requiere confirmación en campo).</p>
+      </article>
+      <article class="viz-card mia-card">
+        <span class="eyebrow">MODELO DE RESPALDO</span>
+        <h3>EfficientNet-B0 / B2 (PyTorch)</h3>
+        <p>Se usa automáticamente si los pesos de IA v4 o sus librerías no están disponibles. Redimensiona la foto a 224 px (B0) o 260 px (B2), normaliza los colores y aplica la red convolucional EfficientNet con <i>softmax</i> de 9 clases.</p>
+        <p class="mia-nota">Sus métricas de entrenamiento originales (85,7 % y 94,5 %) se obtuvieron con una partición que tenía copias de las mismas hojas en entrenamiento y prueba; por eso el modelo principal es IA v4, evaluado sin esa fuga de datos.</p>
+        <span class="eyebrow">CLASES QUE DIAGNOSTICA</span>
+        <ul class="mia-clases">{% for c in e.dataset %}<li><b>{{ c.corto }}</b>{{ c.nombre }}</li>{% endfor %}</ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- 2. Flujo -->
+  <section class="plan-section" id="flujo">
+    <div class="section-heading"><div><span class="eyebrow">2 · FLUJO DEL DIAGNÓSTICO</span><h2>De la fotografía al resultado almacenado</h2></div></div>
+    <ol class="mia-flujo">
+      <li><b>1</b><strong>Carga o captura</strong><span>El usuario toma la foto con la cámara del teléfono o la sube desde el equipo. Las fotos grandes se reducen a 2.560 px en el navegador.</span><code>subir.html · upload.js</code></li>
+      <li><b>2</b><strong>Validación y preprocesamiento</strong><span>Se verifica el formato real (JPG, PNG, WebP), el tamaño y la integridad; se corrige la orientación EXIF y se convierte a RGB.</span><code>subidas.py · inference.py</code></li>
+      <li><b>3</b><strong>Detección y recorte</strong><span>El detector YOLO11m localiza las hojas; cada una se recorta en cuadrado y se lleva a 448 × 448 px.</span><code>ia_v4.py · detectar()</code></li>
+      <li><b>4</b><strong>Clasificación</strong><span>Ensamble de 5 CNN × 8 vistas → probabilidad de 9 clases (softmax); la mayor es el diagnóstico.</span><code>ia_v4.py · clasificar()</code></li>
+      <li><b>5</b><strong>Confianza</strong><span>Probabilidad de la clase principal, margen frente a la segunda y nivel calibrado (alta, media, baja).</span><code>inference.py</code></li>
+      <li><b>6</b><strong>Almacenamiento</strong><span>Se guardan la foto, el resultado, las 9 probabilidades y la trazabilidad (huellas SHA-256) en la base de datos.</span><code>models.py · DiagnosticoHoja</code></li>
+    </ol>
+    <p class="mia-nota">Cada diagnóstico muestra este flujo con sus datos reales en la sección <b>«Cómo se generó este diagnóstico»</b>.</p>
+  </section>
+
+  {% if e %}
+  <!-- 3. Datos -->
+  <section class="plan-section" id="datos">
+    <div class="section-heading"><div><span class="eyebrow">3 · DATOS DE ENTRENAMIENTO</span><h2>Dataset y división en entrenamiento, validación y prueba</h2></div>
+      <span class="timeline-note">{{ e.total_hojas|miles }} hojas físicas únicas</span></div>
+    <div class="mia-grid-2">
+      <div class="viz-card mia-card">
+        <p><b>Fuentes públicas:</b> CoLeaf-DB (Mendeley Data, doi 10.17632/brfgw46wzb.1), fotografías de hojas con 8 deficiencias, y CoffeeLeaf-CO (hojas sanas fotografiadas en campo).</p>
+        <p><b>Depuración:</b> CoLeaf-DB tiene varias fotos de la misma hoja (880 fotos = 557 hojas físicas). Se agruparon con comparación de imágenes (SIFT + RANSAC) para que una hoja nunca quede a la vez en entrenamiento y prueba, y se excluyeron 146 fotos con etiquetas contradictorias.</p>
+        <p><b>División:</b> 6 particiones estratificadas y agrupadas por hoja (<i>StratifiedGroupKFold</i>). Particiones 0–4: validación cruzada (cada modelo entrena con 4 y se valida con 1). Partición 5: <b>prueba bloqueada</b>, evaluada una sola vez al final.</p>
+      </div>
+      <figure class="viz-card mia-figura"><img src="{% static 'img/modelo/dataset.png' %}" alt="Hojas por clase en desarrollo y en prueba bloqueada"></figure>
+    </div>
+    <div class="tabla-scroll"><table class="viz-table mia-tabla">
+      <thead><tr><th>Clase</th><th>Fuente</th><th class="num">Hojas</th><th class="num">Entrenamiento*</th><th class="num">Validación*</th><th class="num">Prueba</th></tr></thead>
+      <tbody>{% for d in e.dataset %}<tr><td><b>{{ d.corto }}</b> {{ d.nombre }}</td><td>{{ d.fuente }}</td><td class="num">{{ d.hojas }}</td><td class="num">{{ d.entrenamiento }}</td><td class="num">{{ d.validacion }}</td><td class="num">{{ d.prueba }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="mia-nota">* Promedio por modelo de la validación cruzada (4 particiones para entrenar y 1 para validar). Durante el entrenamiento se generaron variantes de cada hoja (hoja sobre fondos de campo y escenas de cafetal) a partir de máscaras SAM2; las cifras corresponden a hojas físicas, no a variantes.</p>
+  </section>
+
+  <!-- 4. Entrenamiento -->
+  <section class="plan-section" id="entrenamiento">
+    <div class="section-heading"><div><span class="eyebrow">4 · ENTRENAMIENTO</span><h2>Arquitectura, parámetros y curvas</h2></div></div>
+    <dl class="mia-param">
+      <div><dt>Arquitectura</dt><dd>YOLO11m-cls (CNN, 448 px) · detector YOLO11m (832 px)</dd></div>
+      <div><dt>Optimizador</dt><dd>AdamW · tasa de aprendizaje 5 × 10⁻⁴</dd></div>
+      <div><dt>Épocas</dt><dd>15 por modelo (clasificador) · {{ e.detector.epocas }} (detector)</dd></div>
+      <div><dt>Ensamble</dt><dd>5 modelos (uno por partición) + 8 vistas</dd></div>
+      <div><dt>Hardware</dt><dd>GPU NVIDIA RTX 4080 Super (16 GB)</dd></div>
+      <div><dt>Selección</dt><dd>Último punto de control (sin elegir época con la prueba)</dd></div>
+    </dl>
+    <figure class="viz-card mia-figura"><img src="{% static 'img/modelo/curvas_entrenamiento.png' %}" alt="Curvas de pérdida y exactitud de validación por época de los 5 modelos">
+      <figcaption>Pérdida de entrenamiento y validación, y exactitud top-1 en validación por época de los 5 clasificadores. Exactitud final por modelo: {% for c in e.curvas %}{{ c.exactitud_final|floatformat:1 }} %{% if not forloop.last %} · {% endif %}{% endfor %}.</figcaption></figure>
+  </section>
+
+  <!-- 5. Evaluación -->
+  <section class="plan-section" id="evaluacion">
+    <div class="section-heading"><div><span class="eyebrow">5 · EVALUACIÓN</span><h2>Matriz de confusión y métricas de desempeño</h2></div></div>
+    <div class="mia-grid-2">
+      <figure class="viz-card mia-figura"><img src="{% static 'img/modelo/matriz_bloqueado.png' %}" alt="Matriz de confusión en la prueba bloqueada"><figcaption>Prueba bloqueada: {{ e.bloqueado.n }} hojas nunca vistas.</figcaption></figure>
+      <figure class="viz-card mia-figura"><img src="{% static 'img/modelo/matriz_validacion.png' %}" alt="Matriz de confusión en la validación cruzada"><figcaption>Validación cruzada: {{ e.validacion_cruzada.n }} hojas (cada una evaluada por el modelo que no la vio).</figcaption></figure>
+    </div>
+    <div class="tabla-scroll"><table class="viz-table mia-tabla">
+      <thead><tr><th>Clase</th><th class="num">n (prueba)</th><th class="num">Sensibilidad</th><th class="num">Especificidad</th><th class="num">Precisión</th><th class="num">F1</th><th class="num">Sensibilidad (validación cruzada)</th></tr></thead>
+      <tbody>{% for c in e.bloqueado.por_clase %}<tr><td><b>{{ c.corto }}</b> {{ c.nombre }}</td><td class="num">{{ c.n }}</td><td class="num">{{ c.sensibilidad|floatformat:1 }} %</td><td class="num">{{ c.especificidad|floatformat:1 }} %</td><td class="num">{{ c.precision|floatformat:1 }} %</td><td class="num">{{ c.f1|floatformat:1 }} %</td>
+        <td class="num">{% for v in e.validacion_cruzada.por_clase %}{% if v.clase == c.clase %}{{ v.sensibilidad|floatformat:1 }} %{% endif %}{% endfor %}</td></tr>{% endfor %}</tbody>
+      <tfoot><tr><td>Promedio (macro)</td><td class="num">{{ e.bloqueado.n }}</td><td class="num">{{ e.bloqueado.sensibilidad_macro|floatformat:1 }} %</td><td class="num">{{ e.bloqueado.especificidad_macro|floatformat:1 }} %</td><td></td><td class="num">{{ e.bloqueado.f1_macro|floatformat:1 }} %</td><td class="num">{{ e.validacion_cruzada.sensibilidad_macro|floatformat:1 }} %</td></tr></tfoot>
+    </table></div>
+    <p class="mia-nota"><b>Sensibilidad</b> = proporción de hojas de una clase que el modelo reconoce (VP / (VP + FN)). <b>Especificidad</b> = proporción de hojas de otras clases que no confunde con ella (VN / (VN + FP)). <b>Detector de hojas</b>: precisión {{ e.detector.precision|floatformat:1 }} %, recall {{ e.detector.recall|floatformat:1 }} %, mAP50 {{ e.detector.map50|floatformat:1 }} %, mAP50-95 {{ e.detector.map50_95|floatformat:1 }} %.</p>
+  </section>
+
+  <!-- 6. Prueba con imágenes nuevas -->
+  {% if e.prueba_imagenes_nuevas %}
+  <section class="plan-section" id="prueba">
+    <div class="section-heading"><div><span class="eyebrow">6 · PRUEBA CON IMÁGENES NUEVAS</span><h2>Diagnóstico real sobre fotos no usadas en el entrenamiento</h2></div>
+      <span class="timeline-note">{{ e.aciertos_prueba }} de {{ e.prueba_imagenes_nuevas|length }} aciertos</span></div>
+    <p class="mia-nota">Imágenes de la partición bloqueada (verificado contra la tabla de particiones del entrenamiento), procesadas por el modelo instalado en la aplicación con <code>python manage.py probar_v4</code>. Los errores se muestran tal como salieron: el modelo no tiene resultados precargados.</p>
+    <div class="tabla-scroll"><table class="viz-table mia-tabla">
+      <thead><tr><th>Imagen</th><th>Clase real</th><th>Diagnóstico del modelo</th><th class="num">Confianza</th><th>Nivel</th><th class="num">Tiempo</th><th>Resultado</th></tr></thead>
+      <tbody>{% for p in e.prueba_imagenes_nuevas %}<tr><td class="mono">{{ p.imagen }}</td><td>{{ p.real }}</td><td>{{ p.diagnostico }}</td><td class="num">{{ p.confianza|floatformat:1 }} %</td><td>{{ p.nivel }}</td><td class="num">{{ p.ms|miles }} ms</td><td>{% if p.acierto %}<span class="pn-tag pn-tag-ok">Acierto</span>{% else %}<span class="pn-tag pn-tag-diagnostico">Error</span>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endif %}
+  {% else %}
+  <div class="plan-alerta plan-alerta-warn"><b>!</b><p>No se ha generado la evidencia del modelo. Ejecute <code>python manage.py generar_evidencia_ia</code> con la carpeta de entrenamiento disponible.</p></div>
+  {% endif %}
+
+  <!-- 7. Coherencia con los objetivos -->
+  <section class="plan-section" id="objetivos">
+    <div class="section-heading"><div><span class="eyebrow">7 · ALCANCE</span><h2>Deficiencias que diagnostica el modelo</h2></div></div>
+    <div class="viz-card mia-card">
+      <p>El modelo clasifica <b>8 deficiencias</b> y la hoja sana: <b>nitrógeno, fósforo y potasio</b> (macronutrientes primarios del objetivo específico) y, como indica la expresión «entre otras», <b>calcio, magnesio, hierro, manganeso y boro</b>, que son las clases disponibles en el dataset público CoLeaf-DB.</p>
+      <p>El <b>azufre</b> y el <b>zinc</b> <u>no</u> son diagnosticados por la IA (no existen imágenes etiquetadas). Aparecen únicamente como referencia técnica de Cenicafé en la guía de síntomas y en la interpretación del análisis de suelo.</p>
+    </div>
+  </section>
+
+  <!-- 8. Integración -->
+  <section class="plan-section" id="integracion">
+    <div class="section-heading"><div><span class="eyebrow">8 · INTEGRACIÓN</span><h2>Interfaz, servidor, IA y base de datos</h2></div></div>
+    <div class="mia-arq">
+      <div><span class="eyebrow">INTERFAZ WEB-MÓVIL</span><strong>HTML, CSS, JavaScript</strong><small>Diseño adaptable · cámara del teléfono · instalable (PWA)</small></div>
+      <i aria-hidden="true">→</i>
+      <div><span class="eyebrow">SERVIDOR</span><strong>Django 5 (Python)</strong><small>Validación, sesiones, plan de manejo y nutrición</small></div>
+      <i aria-hidden="true">→</i>
+      <div><span class="eyebrow">INTELIGENCIA ARTIFICIAL</span><strong>PyTorch · Ultralytics</strong><small>{% if v4 %}IA v4 activa{% else %}EfficientNet activo{% endif %} · inferencia local, sin nube</small></div>
+      <i aria-hidden="true">→</i>
+      <div><span class="eyebrow">BASE DE DATOS</span><strong>{{ bd.motor|upper }} · {{ bd.archivo }}</strong><small>{% if bd.tamano_kb %}{{ bd.tamano_kb|miles }} KB en disco{% endif %} · persistente</small></div>
+    </div>
+    <div class="tabla-scroll"><table class="viz-table mia-tabla">
+      <thead><tr><th>Información almacenada (esta cuenta)</th><th class="num">Registros</th></tr></thead>
+      <tbody>{% for nombre, n in registros %}<tr><td>{{ nombre }}</td><td class="num"><b>{{ n|miles }}</b></td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="mia-nota">Los datos se guardan en el archivo de base de datos <code>{{ bd.archivo }}</code> y permanecen al cerrar y volver a ejecutar la aplicación.{% if ultimo %} Último diagnóstico registrado: n.º {{ ultimo.pk }}, {{ ultimo.creado_en|date:"d/m/Y H:i" }}.{% endif %}</p>
+  </section>
+
+  <!-- 9. Fuentes -->
+  <section class="plan-section" id="fuentes">
+    <div class="section-heading"><div><span class="eyebrow">9 · FUENTES</span><h2>Origen de las recomendaciones y valores mostrados</h2></div></div>
+    <div class="tabla-scroll"><table class="viz-table mia-tabla">
+      <thead><tr><th>Información</th><th>Fuente</th></tr></thead>
+      <tbody>
+        <tr><td>Diagnóstico de la hoja</td><td>Modelo de IA descrito en esta página (salida probabilística, no una dosis).</td></tr>
+        <tr><td>Dosis de N, P₂O₅, K₂O, MgO y S en producción según el análisis de suelo</td><td>Cenicafé: Boletín Técnico 32 (Tablas 15–19), Manual del cafetero 2013 (Tablas 6–8), Nutrición del café 2022 (Tabla 63).</td></tr>
+        <tr><td>Gramos por planta en levante y zoca</td><td>Cenicafé: BT32 (Tablas 6–11), Nutrición del café 2022 (Tabla 60), Avance Técnico 423.</td></tr>
+        <tr><td>Corrección de deficiencias y síntomas</td><td>Cenicafé: Avance Técnico 478 (2017).</td></tr>
+        <tr><td>Encalado</td><td>Cenicafé: BT32 (Tablas 2, 12 y 20), Avance Técnico 466, Revista Cenicafé 71(1) y 73(1).</td></tr>
+        <tr><td>Frecuencia y épocas de aplicación</td><td>Cenicafé: Avance Técnico 424 y Nutrición del café 2022 («Épocas de fertilización»), con la lluvia de la finca (Open-Meteo).</td></tr>
+        <tr><td>Composición de fertilizantes</td><td>Cenicafé: Manual del cafetero 2013 (Tabla 16), Avance Técnico 424 (Tabla 6).</td></tr>
+        <tr><td>Costos</td><td>DANE, SIPSA-I (datos.gov.co); los productos sin precio oficial se indican y el usuario puede escribir el precio local.</td></tr>
+        <tr><td>Severidad</td><td>Frecuencia de síntomas observada en el lote (Cenicafé, Nutrición del café 2022, Tabla 56).</td></tr>
+      </tbody>
+    </table></div>
+    <p class="mia-nota">Las sugerencias de fertilización son <b>recomendaciones orientativas</b>: una fotografía por sí sola no permite establecer una dosis agronómica exacta. La dosis se ajusta con el análisis de suelo y debe confirmarse con un ingeniero agrónomo.</p>
+  </section>
+
+  <!-- 10. Limitaciones -->
+  <section class="plan-section" id="limitaciones">
+    <div class="section-heading"><div><span class="eyebrow">10 · LIMITACIONES</span><h2>Alcance conocido del modelo</h2></div></div>
+    <ul class="plan-lista">
+      <li>Magnesio y manganeso son las clases con menor sensibilidad: su clorosis se confunde con la de potasio, hierro y nitrógeno.</li>
+      <li>Las imágenes de deficiencias provienen de hojas fotografiadas sobre fondo claro; no existen fotos públicas de campo etiquetadas con deficiencia, por lo que el desempeño en plantas en campo no está verificado.</li>
+      <li>El modelo no identifica enfermedades (roya, minador, broca); una hoja enferma puede clasificarse con confianza baja.</li>
+      <li>La partición de prueba es pequeña (123 hojas con deficiencia): los intervalos de confianza son de ± 8 puntos aproximadamente.</li>
+    </ul>
+  </section>
+</section>
+{% endblock %}

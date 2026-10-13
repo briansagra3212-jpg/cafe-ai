@@ -1,0 +1,64 @@
+/* ==========================================================================
+   MODELO DE IA · evidencia técnica y trazabilidad de cada diagnóstico
+   ========================================================================== */
+.mia-kpis{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:1px;margin:0 0 16px;background:var(--line);border:1px solid var(--line)}
+.mia-kpi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;background:var(--paper)}
+.mia-kpi span{font:500 11px var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.mia-kpi strong{font:400 26px/1.1 var(--font-sans);color:var(--ink)}
+.mia-kpi small{color:var(--muted);font-size:12px}
+.mia-kpi-main strong{color:var(--blue)}
+.mia-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.mia-card{padding:16px 18px}
+.mia-card h3{margin:6px 0 8px;font:600 16px var(--font-sans)}
+.mia-card p,.mia-card li{font-size:13px;line-height:1.6}
+.mia-card ol{padding-left:18px;margin:8px 0}
+.mia-nota{color:var(--muted);font-size:12px;line-height:1.6}
+.mia-nota code,.traza code{font:11px var(--font-mono);background:var(--layer-02);padding:1px 4px}
+.mia-clases{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0}
+.mia-clases li{display:flex;gap:6px;align-items:baseline;padding:4px 8px;border:1px solid var(--line);font-size:12px}
+.mia-clases b{color:var(--blue);font-family:var(--font-mono)}
+.mia-flujo{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:0 0 10px;padding:0;counter-reset:x}
+.mia-flujo li{position:relative;display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);background:var(--paper);font-size:12px}
+.mia-flujo li b{display:grid;place-items:center;width:24px;height:24px;background:var(--blue);color:#fff;font:600 12px var(--font-mono)}
+.mia-flujo li strong{font-size:13px}
+.mia-flujo li span{color:var(--muted);line-height:1.5}
+.mia-flujo li code{margin-top:auto;color:var(--blue);font:10px var(--font-mono)}
+.mia-figura{margin:0 0 14px;padding:10px}
+.mia-figura img{display:block;width:100%;height:auto}
+.mia-figura figcaption{margin-top:6px;color:var(--muted);font-size:12px}
+.mia-tabla{width:100%;margin:0 0 8px}
+.mia-tabla tfoot td{font-weight:600;border-top:2px solid var(--line)}
+.mia-param{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:0 0 14px;background:var(--line);border:1px solid var(--line)}
+.mia-param div{padding:10px 12px;background:var(--paper)}
+.mia-param dt{font:500 10px var(--font-mono);color:var(--muted);text-transform:uppercase}
+.mia-param dd{margin:4px 0 0;font-size:13px}
+.mia-arq{display:flex;align-items:stretch;gap:6px;margin:0 0 14px}
+.mia-arq>div{flex:1;display:flex;flex-direction:column;gap:3px;padding:12px;border:1px solid var(--line);border-top:3px solid var(--blue);background:var(--paper)}
+.mia-arq strong{font-size:14px}
+.mia-arq small{color:var(--muted);font-size:11px;line-height:1.4}
+.mia-arq>i{align-self:center;color:var(--blue);font-style:normal;font-size:18px}
+
+/* Trazabilidad del diagnóstico */
+.traza{margin-top:40px}
+.traza-flujo{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px;padding:0}
+.traza-flujo li{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--line);background:var(--paper)}
+.traza-flujo b{display:grid;place-items:center;flex:none;width:22px;height:22px;background:var(--blue);color:#fff;font:600 11px var(--font-mono)}
+.traza-flujo strong{display:block;font-size:13px}
+.traza-flujo span{color:var(--muted);font-size:12px;line-height:1.45}
+.traza-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+.traza-datos{margin:0;padding:0 16px 8px}
+.traza-datos div{padding:7px 0;border-bottom:1px solid var(--line)}
+.traza-datos dt{font:500 10px var(--font-mono);color:var(--muted);text-transform:uppercase}
+.traza-datos dd{margin:3px 0 0;font-size:12px;word-break:break-all}
+
+@media (max-width:1000px){
+  .mia-flujo{grid-template-columns:repeat(3,1fr)}
+  .mia-kpis{grid-template-columns:1fr 1fr}
+}
+@media (max-width:760px){
+  .mia-grid-2,.traza-grid{grid-template-columns:1fr}
+  .mia-flujo,.traza-flujo{grid-template-columns:1fr}
+  .mia-param{grid-template-columns:1fr 1fr}
+  .mia-arq{flex-direction:column}
+  .mia-arq>i{transform:rotate(90deg)}
+}

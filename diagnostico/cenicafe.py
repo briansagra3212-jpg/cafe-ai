@@ -360,13 +360,13 @@ def fuente_de_cal(mg, p, produccion=False):
     if produccion:
         if pv is not None and pv <= 10:
             return "cal_agricola", ("Mg alto y P ≤ 10 mg/kg: Cenicafé sugiere roca fosfórica acidulada o escorias Thomas "
-                                    "(≥ 10 % de P₂O₅ asimilable). Cotízala; el plan costea cal agrícola.")
+                                    "(≥ 10 % de P₂O₅ asimilable). Debe cotizarse aparte; el plan costea cal agrícola.")
         if pv is not None and pv <= 20:
             return "cal_agricola", ("Mg alto y P entre 10 y 20 mg/kg: Cenicafé sugiere roca fosfórica de baja concentración "
-                                    "(< 10 % de P₂O₅). Cotízala; el plan costea cal agrícola.")
+                                    "(< 10 % de P₂O₅). Debe cotizarse aparte; el plan costea cal agrícola.")
     elif pv is not None and pv <= P_UMBRAL_FUENTE:
         return "cal_agricola", ("Mg alto y P ≤ 30 mg/kg: Cenicafé sugiere una enmienda con fósforo (roca fosfórica, Calfos "
-                                "o escorias Thomas). Cotízala; el plan costea cal agrícola.")
+                                "o escorias Thomas). Debe cotizarse aparte; el plan costea cal agrícola.")
     return "cal_agricola", "Mg y P altos: cal agrícola (carbonato de calcio)."
 
 
@@ -489,7 +489,7 @@ FRECUENCIA_SINTOMAS = [
     ("ocasional", "Ocasionales · en algunas plantas", "Deficiencia latente",
      "Nutrición deficiente: la producción relativa es baja aunque casi no se vean síntomas."),
     ("rara", "Rara vez · casos aislados", "Sin deficiencia general",
-     "Con síntomas raros Cenicafé considera la nutrición correcta: revisa esa planta (raíz, plagas, daño)."),
+     "Con síntomas raros Cenicafé considera la nutrición correcta: se recomienda revisar esa planta (raíz, plagas, daño)."),
 ]
 SIN_EVALUAR = "Sin evaluar en campo"
 

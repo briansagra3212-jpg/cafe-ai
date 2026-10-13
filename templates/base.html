@@ -44,7 +44,9 @@
   <link rel="stylesheet" href="{% static 'css/neuro.css' %}">
   <link rel="stylesheet" href="{% static 'css/nutricion.css' %}">
   <link rel="stylesheet" href="{% static 'css/ciclo.css' %}">
+  <link rel="stylesheet" href="{% static 'css/modelo.css' %}">
   <link rel="stylesheet" href="{% static 'css/movil.css' %}">
+  <link rel="stylesheet" href="{% static 'css/compacto.css' %}">
   {% block head_extra %}{% endblock %}
   <script src="{% static 'js/upload.js' %}" defer></script>
   <script src="{% static 'js/neuro.js' %}" defer></script>
@@ -92,6 +94,8 @@
       <a class="side-link {% if ruta and 'finca' in ruta or ruta == 'suelo_nuevo' or ruta == 'suelo_editar' %}is-active{% endif %}" href="{% url 'fincas' %}" data-tip="Mis fincas"><svg class="icon"><use href="#i-farm"/></svg><span>Mis fincas</span></a>
       <a class="side-link {% if ruta == 'plan_nutricional' or ruta == 'nutricion' %}is-active{% endif %}" href="{% url 'nutricion' %}" data-tip="Plan nutricional"><svg class="icon"><use href="#i-nutri"/></svg><span>Plan nutricional</span></a>
       <a class="side-link {% if ruta == 'guia_ciclo' %}is-active{% endif %}" href="{% url 'guia_ciclo' %}" data-tip="Guía desde el inicio"><svg class="icon"><use href="#i-sprout"/></svg><span>Guía desde el inicio</span></a>
+      <span class="side-group">Sistema</span>
+      <a class="side-link {% if ruta == 'modelo_ia' %}is-active{% endif %}" href="{% url 'modelo_ia' %}" data-tip="Modelo de IA"><svg class="icon"><use href="#i-neuron"/></svg><span>Modelo de IA</span></a>
     </nav>
     <div class="side-foot">
       <div class="side-status" data-tip="Motor IA operativo"><span class="pulse-dot"></span><span>Motor IA · operativo</span></div>

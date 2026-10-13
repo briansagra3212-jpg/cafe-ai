@@ -324,10 +324,10 @@ def generar_plan(datos):
                                          [ancho * w for w in (0.36, 0.14, 0.2, 0.14, 0.16)], pie=bool(mezcla)),
                                    Spacer(1, 10)]))
         h += [P("Cómo aplicar", h2),
-              P("- Mezcla los productos el mismo día, sobre una lona limpia y seca."),
-              P("- Esparce al voleo en el plato del árbol, sin quitar la hojarasca; en plantas jóvenes, cerca del tallo sin tocarlo."),
-              P("- Aplica con el suelo húmedo en los primeros 5-10 cm y lluvia probable en los próximos dos meses."),
-              P("- Usa guantes y tapabocas. Lava las herramientas al terminar."),
+              P("- Mezclar los productos el mismo día, sobre una lona limpia y seca."),
+              P("- Esparcir al voleo en el plato del árbol, sin quitar la hojarasca; en plantas jóvenes, cerca del tallo sin tocarlo."),
+              P("- Aplicar con el suelo húmedo en los primeros 5-10 cm y lluvia probable en los próximos dos meses."),
+              P("- Usar guantes y tapabocas. Lavar las herramientas al terminar."),
               Spacer(1, 16),
               tabla([["Aplicado el", "Responsable", "Lotes completados", "Observaciones"], ["", "", "", ""]],
                     [ancho * w for w in (0.18, 0.24, 0.24, 0.34)])]
@@ -344,7 +344,7 @@ def generar_plan(datos):
     h.append(Spacer(1, 10))
     h.append(P("Plan orientativo calculado con los criterios técnicos de Cenicafé / FNC (Boletín Técnico 32, Manual del cafetero "
                "2013, Nutrición del café 2022, Avances Técnicos 423, 424, 466 y 478). Confírmalo con un ingeniero agrónomo y "
-               "repite el análisis de suelo cada 2 años.", peque))
+               "repetir el análisis de suelo cada 2 años.", peque))
 
     def pie(canvas, doc):
         canvas.saveState()

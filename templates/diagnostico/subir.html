@@ -5,8 +5,8 @@
 <section class="upload-page upload-layout">
   <div class="upload-main">
     <a class="back-link" href="{% url 'historial' %}">← Volver a mis diagnósticos</a>
-    <div class="page-heading"><span class="eyebrow">NUEVO ANÁLISIS</span><h1>Fotografía de la hoja</h1><p>Prepara una imagen limpia para que el modelo pueda concentrarse en el síntoma.</p></div>
-    <div class="capture-guide"><span class="guide-number">01</span><div><strong>Arranca la hoja de la planta</strong><p>Elige una hoja representativa y sepárala antes de tomar la foto.</p></div><span class="guide-number">02</span><div><strong>Fotografía solo la hoja</strong><p>Colócala completa, plana y centrada sobre un fondo neutro. Evita manos, ramas y varias hojas.</p></div></div>
+    <div class="page-heading"><span class="eyebrow">NUEVO ANÁLISIS</span><h1>Fotografía de la hoja</h1><p>La imagen debe mostrar con claridad la hoja y sus síntomas.</p></div>
+    <div class="capture-guide"><span class="guide-number">01</span><div><strong>Separar la hoja de la planta</strong><p>Elegir una hoja representativa y separarla antes de tomar la foto.</p></div><span class="guide-number">02</span><div><strong>Fotografiar solo la hoja</strong><p>Ubicarla completa, plana y centrada sobre un fondo neutro, sin manos, ramas ni otras hojas.</p></div></div>
     <form class="upload-panel" method="post" enctype="multipart/form-data" data-analisis>
       {% csrf_token %}{{ form.non_field_errors }}
       <fieldset class="finca-picker">
@@ -31,15 +31,15 @@
           <a class="finca-option finca-option-add" href="{% url 'finca_nueva' %}?next=subir"><span class="finca-avatar finca-avatar-add">+</span><span class="finca-option-copy"><strong>Agregar finca</strong><small>Con mapa y foto</small></span></a>
         </div>
         <input type="hidden" name="lote" value="{{ lote_actual }}" data-lote-input>
-        <p class="lote-inline" data-lote-inline hidden><span class="lote-inline-tag">OPCIONAL</span> <span data-lote-inline-texto>Si quieres, toca un lote en el plano para asociar la hoja.</span> <button type="button" class="lote-quitar" data-lote-quitar hidden>Quitar lote</button></p>
+        <p class="lote-inline" data-lote-inline hidden><span class="lote-inline-tag">OPCIONAL</span> <span data-lote-inline-texto>Opcional: toque un lote en el plano para asociar la hoja.</span> <button type="button" class="lote-quitar" data-lote-quitar hidden>Quitar lote</button></p>
         {{ form.lote.errors }}
         {% else %}
         <input type="hidden" name="finca" value="">
         <div class="finca-empty" data-finca-empty {% if sin_finca %}hidden{% endif %}>
           <img src="{% static 'img/finca-logo.svg' %}" alt="" class="finca-empty-logo">
           <div>
-            <strong>Aún no tienes fincas registradas</strong>
-            <p>Registra tu finca para ubicar el terreno en el mapa y seguir la salud de cada lote, o continúa con un diagnóstico independiente.</p>
+            <strong>Aún no hay fincas registradas</strong>
+            <p>Registre una finca para ubicar el terreno en el mapa y seguir la salud de cada lote, o continúa con un diagnóstico independiente.</p>
             <div class="finca-empty-actions">
               <a class="button" href="{% url 'finca_nueva' %}?next=subir">+ Agregar finca</a>
               <a class="button button-outline" href="?sin_finca=1" data-skip-finca>Seguir sin finca</a>
@@ -55,7 +55,7 @@
         <label for="id_titulo"><span class="step-tag">PASO 2</span> Título de referencia</label>{{ form.titulo }}{{ form.titulo.errors }}
         <fieldset class="model-picker modelo-picker">
           <legend><span class="step-tag">PASO 3</span> ¿Cómo tomaste la foto?</legend>
-          <p class="model-picker-intro">Con esto elegimos el modelo que mejor lee tu imagen.</p>
+          <p class="model-picker-intro">Con esta información se selecciona el modelo adecuado para la imagen.</p>
           <div class="modelo-options">
             <label class="modelo-card">
               {% if v4 %}<input type="radio" name="modelo" value="v4_hoja" {% if form.modelo.value == 'v4_hoja' or form.modelo.value == 'aislada' or not form.modelo.value %}checked{% endif %}>{% else %}<input type="radio" name="modelo" value="aislada" {% if form.modelo.value == 'aislada' or not form.modelo.value %}checked{% endif %}>{% endif %}
@@ -169,17 +169,17 @@
               <span class="modelo-radio" aria-hidden="true"></span>
             </label>
           </div>
-          <p class="field-hint">¿No estás seguro? Si en la foto se ven ramas u otras hojas, elige «Hoja en la planta».{% if v4 %} Con varias hojas de la misma mata el diagnóstico es más confiable.{% endif %}</p>
+          <p class="field-hint">¿En caso de duda: si en la foto se ven ramas u otras hojas, seleccione «Hoja en la planta».{% if v4 %} Con varias hojas de la misma mata el diagnóstico es más confiable.{% endif %}</p>
           {% if form.modelo.errors %}<span class="error">{{ form.modelo.errors }}</span>{% endif %}
         </fieldset>
         <label><span class="step-tag">PASO 4</span> Imagen de la hoja</label>
-        <div class="dropzone" data-dropzone><div class="drop-icon" aria-hidden="true">🍃</div><strong class="solo-escritorio">Arrastra la imagen aquí</strong><strong class="solo-movil">Toma o elige la foto de la hoja</strong>
+        <div class="dropzone" data-dropzone><div class="drop-icon" aria-hidden="true">🍃</div><strong class="solo-escritorio">Arrastre la imagen aquí</strong><strong class="solo-movil">Tome o seleccione la foto de la hoja</strong>
           <div class="dropzone-botones">
             <label class="button boton-camara"><input type="file" accept="image/*" capture="environment" data-camara-para="#id_foto" hidden>📷 Tomar foto</label>
             <label class="button button-outline" for="id_foto"><span class="solo-escritorio">Elegir desde el equipo</span><span class="solo-movil">Elegir de la galería</span></label>
           </div>{{ form.foto }}<p>JPG, PNG o WebP · Las fotos grandes se reducen solas antes de enviarse</p></div>
         <div class="preview" data-preview hidden><img data-preview-image alt="Hoja seleccionada"><strong data-file-name></strong></div>
-        {{ form.foto.errors }}<p class="field-hint">La imagen se guardará localmente en tu historial y no se compartirá con otros usuarios.</p><button class="button" type="submit">Analizar hoja →</button>
+        {{ form.foto.errors }}<p class="field-hint">La imagen se guarda en el historial de la cuenta y no se comparte con otros usuarios.</p><button class="button" type="submit">Analizar hoja →</button>
       </div>
     </form>
   </div>
@@ -199,7 +199,7 @@
       <div class="finca-placeholder" data-mini-placeholder {% if fincas and finca_actual %}hidden{% endif %}>
         <img src="{% static 'img/finca-logo.svg' %}" alt="">
         <strong>{% if fincas %}Diagnóstico sin finca{% else %}Tu finca aparecerá aquí{% endif %}</strong>
-        <p>{% if fincas %}Elige una finca para ver el plano de sus lotes mientras trabajas.{% else %}Al registrar una finca verás el plano de sus lotes mientras analizas cada hoja.{% endif %}</p>
+        <p>{% if fincas %}Seleccione una finca para ver el plano de sus lotes.{% else %}Al registrar una finca verás el plano de sus lotes mientras analizas cada hoja.{% endif %}</p>
       </div>
     </div>
   </aside>
@@ -216,13 +216,13 @@
       <li data-paso>Revisando nervaduras y manchas</li>
       <li data-paso>Calculando la deficiencia</li>
       <li data-paso data-paso-resultado>Midiendo la probabilidad de cada deficiencia</li>
-      <li data-paso>Preparando tu plan de manejo</li>
+      <li data-paso>Preparando el plan de manejo</li>
     </ol>
     <div class="neuro-resultados" data-overlay-resultados hidden></div>
     <div class="neuro-progress"><i data-overlay-progreso></i></div>
     <div class="neuro-error" data-overlay-error hidden role="alert">
       <strong data-overlay-error-titulo>No pudimos completar el análisis</strong>
-      <p data-overlay-error-texto>Revisa la foto e inténtalo de nuevo.</p>
+      <p data-overlay-error-texto>Revise la foto e intente de nuevo.</p>
       <button type="button" class="button button-small" data-overlay-reintentar>Probar con otra foto</button>
     </div>
   </div>

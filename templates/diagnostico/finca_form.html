@@ -5,7 +5,7 @@
 {% block content %}
 <section class="narrow">
   <a class="back-link" href="{% if request.GET.next == 'subir' %}{% url 'subir' %}{% else %}{% url 'fincas' %}{% endif %}">← {% if request.GET.next == 'subir' %}Volver al análisis{% else %}Volver a mis fincas{% endif %}</a>
-  <div class="page-heading"><span class="eyebrow">{% if finca %}EDITAR FINCA{% else %}NUEVA FINCA{% endif %}</span><h1>{% if finca %}{{ finca.nombre }}{% else %}Registra tu finca{% endif %}</h1><p>Escribe la dirección y ubicaremos el terreno aproximado sobre el mapa satelital.</p></div>
+  <div class="page-heading"><span class="eyebrow">{% if finca %}EDITAR FINCA{% else %}NUEVA FINCA{% endif %}</span><h1>{% if finca %}{{ finca.nombre }}{% else %}Registro de finca{% endif %}</h1><p>Escriba la dirección y el sistema ubicará el terreno aproximado sobre el mapa satelital.</p></div>
   <form class="finca-editor" method="post" enctype="multipart/form-data">
     {% csrf_token %}{{ form.non_field_errors }}{{ form.latitud }}{{ form.longitud }}
     <div class="upload-panel finca-editor-form">
@@ -27,9 +27,9 @@
         <div class="geo-input">{{ form.ubicacion }}<button class="geo-gps" type="button" data-geo-gps title="Usar mi ubicación actual" aria-label="Usar mi ubicación actual">◎</button><button class="button button-small" type="button" data-geo-search>Ubicar</button></div>
         <div class="geo-results" data-geo-results hidden></div>
       </div>
-      <p class="field-hint geo-status" data-geo-status>{% if finca.tiene_mapa %}Ubicación guardada. Arrastra el marcador o haz clic en el mapa para moverla.{% else %}Escribe dirección, vereda o finca con su municipio (ej. «Cra 4 # 6-50, Pitalito» o «vereda Bruselas, Pitalito»). También puedes pegar coordenadas o un enlace de Google Maps.{% endif %}</p>
+      <p class="field-hint geo-status" data-geo-status>{% if finca.tiene_mapa %}Ubicación guardada. Arrastre el marcador o haga clic en el mapa para moverla.{% else %}Escriba la dirección, vereda o finca con su municipio (ej. «Cra 4 # 6-50, Pitalito» o «vereda Bruselas, Pitalito»). También se pueden pegar coordenadas o un enlace de Google Maps.{% endif %}</p>
       <fieldset class="terreno-panel">
-        <legend><span class="step-tag">TERRENO</span> Ajusta el terreno a tu medida</legend>
+        <legend><span class="step-tag">TERRENO</span> Ajuste del terreno</legend>
         {{ form.rotacion }}{{ form.proporcion }}
         <p class="terreno-guia">Ajústalo directamente en el mapa, como una imagen en Word: <b>esquinas</b> para el tamaño, <b>bordes</b> para estirar un lado, <b>⟳</b> para rotar y el <b>punto azul</b> para mover.</p>
         <div class="terreno-lectura">
@@ -79,7 +79,7 @@
         <div class="map-card-head"><span class="eyebrow">VISTA DEL TERRENO</span><span class="mono-label" data-terrain-summary>—</span></div>
         <div class="map-frame">
           <div class="map-canvas" data-finca-map data-mode="edit" data-geocoder="{% url 'geocodificar' %}" data-plano="{{ plano_json }}"></div>
-          <span class="map-empty-note">Escribe una dirección para ver el terreno</span>
+          <span class="map-empty-note">Escriba una dirección para ver el terreno</span>
           <div class="map-toolbar" role="toolbar" aria-label="Herramientas del terreno">
             <button type="button" data-rotar="-15" title="Rotar 15° a la izquierda">⟲</button>
             <button type="button" data-rotar="15" title="Rotar 15° a la derecha">⟳</button>
@@ -88,13 +88,13 @@
             <button type="button" data-terreno-reset title="Restablecer forma y rotación">↺</button>
           </div>
         </div>
-        <ul class="plano-leyenda"><li><i class="estado-sano"></i>Sano</li><li><i class="estado-enfermo"></i>Enfermo</li><li><i class="estado-curado"></i>Curado</li><li class="plano-ayuda">Cambia el estado en la lista de lotes</li></ul>
+        <ul class="plano-leyenda"><li><i class="estado-sano"></i>Sano</li><li><i class="estado-enfermo"></i>Enfermo</li><li><i class="estado-curado"></i>Curado</li><li class="plano-ayuda">Cambie el estado en la lista de lotes</li></ul>
         <p class="map-card-note">La cuadrícula es una aproximación visual del terreno; no reemplaza un levantamiento topográfico.</p>
       </div>
     </aside>
   </form>
   {% if finca %}
-  <dialog class="confirm-dialog" id="delete-finca"><div class="modal-icon">!</div><h2>¿Eliminar {{ finca.nombre }}?</h2><p>Los diagnósticos se conservarán en tu historial, pero quedarán sin finca asociada.</p><div class="modal-actions"><button class="button button-outline" type="button" data-close-modal>Cancelar</button><form method="post" action="{% url 'finca_eliminar' finca.pk %}">{% csrf_token %}<button class="button button-danger" type="submit">Sí, eliminar</button></form></div></dialog>
+  <dialog class="confirm-dialog" id="delete-finca"><div class="modal-icon">!</div><h2>¿Eliminar {{ finca.nombre }}?</h2><p>Los diagnósticos se conservarán en el historial, pero quedarán sin finca asociada.</p><div class="modal-actions"><button class="button button-outline" type="button" data-close-modal>Cancelar</button><form method="post" action="{% url 'finca_eliminar' finca.pk %}">{% csrf_token %}<button class="button button-danger" type="submit">Sí, eliminar</button></form></div></dialog>
   {% endif %}
 </section>
 {% endblock %}
