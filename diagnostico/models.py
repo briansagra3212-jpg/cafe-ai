@@ -141,15 +141,16 @@ class DiagnosticoHoja(models.Model):
     deficiencia = models.CharField(max_length=40)
     plan_accion = models.TextField()
     causa_probable = models.TextField(default="Se recomienda confirmar la causa con un análisis de suelo y tejido.")
-    tiempo_recuperacion = models.CharField(max_length=80, default="4 a 8 semanas")
+    tiempo_recuperacion = models.CharField(max_length=80, blank=True, default="")  # Cenicafé no publica tiempos
     cronograma = models.JSONField(default=list)
     estado = models.CharField(max_length=20, choices=ESTADOS, default=EN_PROCESO)
     tratamiento_no_suficiente = models.BooleanField(default=False)
     creado_en = models.DateTimeField(auto_now_add=True)
     confianza = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     segunda_opcion = models.CharField(max_length=80, blank=True)
-    severidad = models.CharField(max_length=20, default="Moderada")
-    nivel_riesgo = models.CharField(max_length=20, default="Medio")
+    # Severidad según la frecuencia de síntomas en el lote (LIB2022 Tabla 56); la responde el productor en campo.
+    severidad = models.CharField(max_length=40, default="Sin evaluar en campo")
+    nivel_riesgo = models.CharField(max_length=20, blank=True, default="")  # en desuso: salía de la confianza
     iniciado_en = models.DateTimeField(default=timezone.now)
     proxima_revision = models.DateField(null=True, blank=True)
     notas = models.TextField(blank=True)

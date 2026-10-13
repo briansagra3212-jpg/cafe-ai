@@ -26,6 +26,26 @@ La primera vez se crea solo el archivo `.secret_key` (clave de firma de sesiones
 
 > `runserver` es para uso local. Para publicar en internet lee [Despliegue seguro](#despliegue-seguro-en-producción).
 
+## Usar desde el celular
+
+1. En el computador, doble clic en `iniciar_para_celular.bat`: muestra la dirección (por ejemplo `http://192.168.1.3:8000`).
+2. Conecta el celular a la **misma red Wi-Fi** y abre esa dirección en el navegador. La primera vez Windows puede pedir
+   permiso en el firewall: permítelo en redes privadas.
+3. En «Nueva hoja», el botón **Tomar foto** abre la cámara trasera; las fotos grandes se reducen a 2.560 px antes de
+   enviarse (suben rápido con datos móviles y nunca superan el límite de 8 MB).
+
+**Sin internet:** el diagnóstico funciona, porque la IA corre en el computador, no en la nube. Basta con que el celular
+y el computador estén en la misma red (un router o el punto de acceso del propio computador, sin internet). Chart.js y
+Leaflet van incluidos en `static/vendor`. Lo único que necesita internet es el mapa satelital, el clima (Open-Meteo) y los
+precios del DANE; si no hay, la app lo avisa y usa las épocas de Cenicafé (AT424).
+
+**Instalarla como aplicación:** el navegador ofrece «Agregar a la pantalla de inicio» (manifiesto e íconos incluidos).
+El modo aplicación completo con service worker (abre aunque se caiga la red y muestra la página «sin conexión») exige
+HTTPS o `localhost`: en la red local por `http://` funciona igual pero como página web.
+
+**Foto sin hoja:** si el detector de v4 no encuentra ninguna hoja (o con EfficientNet la foto no tiene ningún tono de
+hoja), no se inventa un diagnóstico: aparece el aviso «No se detectó una hoja» y se puede probar con otra foto.
+
 ## Modelo de IA v4
 
 Desde octubre de 2026 el diagnóstico usa por defecto el sistema v4 entrenado en `C:\cafe_ai\v4` (ver su `RESULTADOS.md`):
@@ -121,7 +141,7 @@ Salen del **DANE · SIPSA-I** (precios de insumos agropecuarios, publicados en d
 | Usuario malicioso | Subir un archivo que no es imagen (web shell, SVG con script, bomba de descompresión) | Validación del contenido real con Pillow, límites, nombre aleatorio |
 | Página de terceros | Forzar acciones con tu sesión (CSRF), incrustar la app (clickjacking) | Token CSRF, `SameSite`, `X-Frame-Options: DENY` |
 | Inyección de contenido | XSS desde nombres, notas o fotos | Escape automático de plantillas, CSP con nonce, sin `\|safe` |
-| Cadena de suministro | Script de CDN o modelo `.pth` alterado | SRI en CDN, SHA-256 y `weights_only=True` en modelos |
+| Cadena de suministro | Librería JS o modelo `.pth` alterado | Chart.js y Leaflet incluidos en `static/vendor` (verificados con su SHA-384 oficial), SHA-256 y `weights_only=True` en modelos |
 
 ### Controles implementados
 
@@ -146,7 +166,7 @@ Salen del **DANE · SIPSA-I** (precios de insumos agropecuarios, publicados en d
 
 **Navegador**
 - `Content-Security-Policy` con **nonce** por petición: sin `unsafe-eval` ni `unsafe-inline` en scripts; `object-src 'none'`, `frame-ancestors 'none'`, `form-action 'self'`, `connect-src 'self'`.
-- Scripts y hojas de estilo de CDN (Chart.js, Leaflet) con **integridad SRI** (SHA-384).
+- Chart.js y Leaflet se sirven desde `static/vendor` (copias idénticas a las oficiales, verificadas con su SHA-384): sin scripts de terceros y la app funciona sin internet.
 - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy` (sin cámara, micrófono ni geolocalización) y `Cache-Control: no-store` en páginas con sesión.
 - CSRF activo en todos los formularios y en las llamadas `fetch`.
 

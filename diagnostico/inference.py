@@ -33,7 +33,7 @@ DISPLAY_LABELS = {
 }
 PLANS = {
     "boron-B": "Confirma con un análisis de suelo: Cenicafé corrige el boro sólo si el suelo es bajo (menos de 0,2 mg/kg) o los síntomas se repiten, con 2 a 3 kg de B por hectárea al año en dos aplicaciones (en levante, 0,2 a 0,4 g por planta). El margen entre deficiencia y toxicidad es estrecho: no repitas sin análisis. Mantén materia orgánica y humedad en el suelo.",
-    "calcium-Ca": "Verifica pH y calcio intercambiable con un análisis de suelo. Cenicafé corrige el calcio con cal según el pH y el calcio (nunca sin análisis); si el pH ya es adecuado, con dosis bajas de cal o yeso agrícola. Evita desbalances por exceso de potasio o magnesio.",
+    "calcium-Ca": "Verifica pH y calcio intercambiable con un análisis de suelo. Cenicafé corrige el calcio con cal según el pH y el calcio (nunca sin análisis); si el pH ya es adecuado, con sulfato de calcio (yeso agrícola). Evita desbalances por exceso de potasio o magnesio.",
     "healthy": "No se observa una deficiencia nutricional clara. Continúa con monitoreo y repite el análisis de suelo cada 2 años; no fertilices sin confirmar una carencia ni te saltes el plan de mantenimiento.",
     "iron-Fe": "Revisa primero el pH (la deficiencia aparece con pH cercano a 7,0 o por exceso de cal), el drenaje y el uso de glifosato. Cenicafé no recomienda aplicar hierro foliar por su baja eficiencia; si el pH es alto, los fertilizantes acidificantes como el sulfato de amonio ayudan.",
     "magnesium-Mg": "Confirma con un análisis de suelo. Si el suelo es ácido, corrige con caliza dolomítica; si no, aplica kieserita u óxido de magnesio según la tabla de Cenicafé (hasta 60 kg de MgO por hectárea al año). Reduce el potasio, que compite con el magnesio.",
@@ -53,16 +53,15 @@ CAUSES = {
     "phosphorus-P": "Poco fósforo disponible, suelos ácidos con mucho hierro y aluminio, planes de fertilización sin fósforo, o raíces dañadas por plagas y enfermedades.",
     "potassium-K": "Poco potasio en el suelo, desbalance con calcio y magnesio, lavado en suelos arenosos, acidez o dosis altas de nitrógeno.",
 }
-RECOVERY = {"healthy": "No aplica", "boron-B": "4 a 8 semanas", "calcium-Ca": "4 a 8 semanas", "iron-Fe": "3 a 6 semanas", "magnesium-Mg": "3 a 6 semanas", "manganese-Mn": "4 a 8 semanas", "nitrogen-N": "2 a 5 semanas", "phosphorus-P": "4 a 8 semanas", "potassium-K": "3 a 6 semanas"}
 NUTRIENT_INFO = {
-    "boron-B": {"simbolo": "B", "nombre": "Boro", "numero": 5, "tipo": "Micronutriente", "movilidad": "Inmóvil", "zona": "Brotes y hojas nuevas", "funcion": "Formación de pared celular, floración y cuajado del fruto."},
-    "calcium-Ca": {"simbolo": "Ca", "nombre": "Calcio", "numero": 20, "tipo": "Macronutriente secundario", "movilidad": "Inmóvil", "zona": "Hojas nuevas y ápices", "funcion": "Estructura de la pared celular y desarrollo de raíces."},
-    "iron-Fe": {"simbolo": "Fe", "nombre": "Hierro", "numero": 26, "tipo": "Micronutriente", "movilidad": "Inmóvil", "zona": "Hojas jóvenes, clorosis entre nervaduras", "funcion": "Síntesis de clorofila y transporte de electrones."},
-    "magnesium-Mg": {"simbolo": "Mg", "nombre": "Magnesio", "numero": 12, "tipo": "Macronutriente secundario", "movilidad": "Móvil", "zona": "Hojas viejas, clorosis internerval", "funcion": "Átomo central de la clorofila; activa enzimas de la fotosíntesis."},
-    "manganese-Mn": {"simbolo": "Mn", "nombre": "Manganeso", "numero": 25, "tipo": "Micronutriente", "movilidad": "Inmóvil", "zona": "Hojas jóvenes, moteado", "funcion": "Fotólisis del agua y activación enzimática."},
-    "nitrogen-N": {"simbolo": "N", "nombre": "Nitrógeno", "numero": 7, "tipo": "Macronutriente primario", "movilidad": "Móvil", "zona": "Hojas viejas, amarillamiento general", "funcion": "Proteínas, clorofila y crecimiento vegetativo."},
-    "phosphorus-P": {"simbolo": "P", "nombre": "Fósforo", "numero": 15, "tipo": "Macronutriente primario", "movilidad": "Móvil", "zona": "Hojas viejas, tonos bronceados", "funcion": "Energía celular (ATP), raíces y floración."},
-    "potassium-K": {"simbolo": "K", "nombre": "Potasio", "numero": 19, "tipo": "Macronutriente primario", "movilidad": "Móvil", "zona": "Bordes de hojas viejas, necrosis marginal", "funcion": "Regulación hídrica, llenado y calidad del grano."},
+    "boron-B": {"simbolo": "B", "nombre": "Boro", "numero": 5, "tipo": "Micronutriente", "movilidad": "Inmóvil", "zona": "Brotes con manchas café; yemas terminales muertas", "funcion": "Formación de pared celular, floración y cuajado del fruto."},
+    "calcium-Ca": {"simbolo": "Ca", "nombre": "Calcio", "numero": 20, "tipo": "Macronutriente secundario", "movilidad": "Inmóvil", "zona": "Bordes de las hojas nuevas; se curvan hacia abajo", "funcion": "Estructura de la pared celular y desarrollo de raíces."},
+    "iron-Fe": {"simbolo": "Fe", "nombre": "Hierro", "numero": 26, "tipo": "Micronutriente", "movilidad": "Inmóvil", "zona": "Hojas nuevas casi blancas con red fina de nervaduras verdes", "funcion": "Síntesis de clorofila y transporte de electrones."},
+    "magnesium-Mg": {"simbolo": "Mg", "nombre": "Magnesio", "numero": 12, "tipo": "Macronutriente secundario", "movilidad": "Móvil", "zona": "Hojas viejas, clorosis entre nervaduras verdes", "funcion": "Átomo central de la clorofila; activa enzimas de la fotosíntesis."},
+    "manganese-Mn": {"simbolo": "Mn", "nombre": "Manganeso", "numero": 25, "tipo": "Micronutriente", "movilidad": "Inmóvil", "zona": "Hojas nuevas más grandes, verde claro parejo", "funcion": "Fotólisis del agua y activación enzimática."},
+    "nitrogen-N": {"simbolo": "N", "nombre": "Nitrógeno", "numero": 7, "tipo": "Macronutriente primario", "movilidad": "Móvil", "zona": "Hojas viejas, amarillamiento parejo", "funcion": "Proteínas, clorofila y crecimiento vegetativo."},
+    "phosphorus-P": {"simbolo": "P", "nombre": "Fósforo", "numero": 15, "tipo": "Macronutriente primario", "movilidad": "Móvil", "zona": "Hojas viejas, amarillamiento desigual con manchas rojizas", "funcion": "Energía celular (ATP), raíces y floración."},
+    "potassium-K": {"simbolo": "K", "nombre": "Potasio", "numero": 19, "tipo": "Macronutriente primario", "movilidad": "Móvil", "zona": "Punta y bordes de hojas viejas con necrosis", "funcion": "Regulación hídrica, llenado y calidad del grano."},
 }
 
 
@@ -145,6 +144,27 @@ def analyze_image(image):
     }
 
 
+class SinHojaError(Exception):
+    """La foto no tiene una hoja que analizar: se le pide otra al usuario en lugar de inventar un diagnóstico."""
+
+
+MENSAJE_SIN_HOJA = {
+    "hoja": "No se detectó una hoja en la foto. Toma la foto de una sola hoja completa, centrada, con buena luz y sobre un "
+            "fondo claro, y vuelve a intentarlo.",
+    "planta": "No se detectaron hojas en la foto. Acércate a la rama para que las hojas se vean completas y nítidas, con "
+              "buena luz, y vuelve a intentarlo.",
+}
+# EfficientNet no tiene detector: sólo se rechazan fotos SIN ningún tono de hoja (blanco, gris, cielo, piel...).
+# El umbral es bajo a propósito: las hojas con deficiencia de hierro o manganeso son muy pálidas (≈ 2 % en CoLeaf).
+TONO_HOJA_MINIMO = 1.0
+
+
+def tono_de_hoja(analisis):
+    """% de la foto con tonos de hoja (sano + clorosis + necrosis) según `analyze_image`."""
+    c = analisis.get("composicion", {})
+    return analisis.get("cobertura_hoja", 0) * (c.get("sano", 0) + c.get("clorosis", 0) + c.get("necrosis", 0)) / 100
+
+
 def v4_disponible():
     """True si están los pesos de v4 y las librerías ultralytics y opencv."""
     carpeta = settings.MODEL_V4_DIR
@@ -169,9 +189,10 @@ def motor_v4():
 
 
 def _severidad_y_riesgo(label, confidence):
-    severity = "Inicial" if confidence >= 85 else "Moderada" if confidence >= 65 else "Avanzada"
-    risk = "Bajo" if label == "healthy" else "Medio" if confidence >= 70 else "Alto"
-    return severity, risk
+    """La severidad NO sale de la confianza del modelo: Cenicafé la juzga en campo por la frecuencia de los síntomas en el
+    lote (LIB2022 Tabla 56). Queda «sin evaluar» hasta que el productor responde la verificación de campo."""
+    from .cenicafe import SIN_EVALUAR
+    return ("No aplica" if label == "healthy" else SIN_EVALUAR), ""
 
 
 def _classify_v4(image_file, model_key):
@@ -179,6 +200,8 @@ def _classify_v4(image_file, model_key):
     from PIL import ImageOps
     image = ImageOps.exif_transpose(Image.open(image_file)).convert("RGB")
     resultado = motor_v4().analizar(np.asarray(image), V4_MODOS[model_key])
+    if resultado.get("sin_hoja"):
+        raise SinHojaError(MENSAJE_SIN_HOJA[V4_MODOS[model_key]])
     probs = resultado["probs"]
     orden = sorted(probs, key=probs.get, reverse=True)
     label, second_label = orden[0], orden[1]
@@ -190,7 +213,7 @@ def _classify_v4(image_file, model_key):
         "deficiencia": DISPLAY_LABELS.get(label, label),
         "plan_accion": PLANS[label],
         "causa_probable": CAUSES[label],
-        "tiempo_recuperacion": RECOVERY[label],
+        "tiempo_recuperacion": "",
         "cronograma": build_timeline(label),
         "confianza": confidence,
         "segunda_opcion": DISPLAY_LABELS.get(second_label, second_label),
@@ -220,7 +243,11 @@ def classify_leaf(image_file, model_key="aislada"):
     if model_key in V4_MODOS:
         return _classify_v4(image_file, model_key)
     spec = MODEL_SPECS.get(model_key, MODEL_SPECS["aislada"])
-    image = Image.open(image_file).convert("RGB")
+    from PIL import ImageOps
+    image = ImageOps.exif_transpose(Image.open(image_file)).convert("RGB")
+    analisis = analyze_image(image)
+    if tono_de_hoja(analisis) < TONO_HOJA_MINIMO:
+        raise SinHojaError(MENSAJE_SIN_HOJA["planta" if model_key == "campo" else "hoja"])
     preprocess = transforms.Compose([
         transforms.Resize((spec["size"], spec["size"])),
         transforms.ToTensor(),
@@ -243,14 +270,14 @@ def classify_leaf(image_file, model_key="aislada"):
         "deficiencia": DISPLAY_LABELS.get(label, label),
         "plan_accion": PLANS[label],
         "causa_probable": CAUSES[label],
-        "tiempo_recuperacion": RECOVERY[label],
+        "tiempo_recuperacion": "",
         "cronograma": build_timeline(label),
         "confianza": confidence,
         "segunda_opcion": DISPLAY_LABELS.get(second_label, second_label),
         "severidad": severity,
         "nivel_riesgo": risk,
         "probabilidades": {labels[i]: round(float(p) * 100, 3) for i, p in enumerate(probabilities.tolist())},
-        "analisis_imagen": analyze_image(image),
+        "analisis_imagen": analisis,
         "tiempo_inferencia_ms": elapsed_ms,
     }
 

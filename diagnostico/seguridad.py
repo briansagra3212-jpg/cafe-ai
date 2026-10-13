@@ -20,17 +20,15 @@ registro = logging.getLogger("seguridad")
 # ---------------------------------------------------------------------------
 # Cabeceras de seguridad
 # ---------------------------------------------------------------------------
-CDN = "https://cdnjs.cloudflare.com"
-
-
 def politica_csp(nonce):
-    """Content-Security-Policy: sólo scripts propios, con nonce o de cdnjs (con integridad SRI en las plantillas)."""
+    """Content-Security-Policy: sólo scripts propios (Chart.js y Leaflet van incluidos en static/vendor) o con nonce."""
     return "; ".join([
         "default-src 'self'",
-        f"script-src 'self' 'nonce-{nonce}' {CDN}",
-        f"style-src 'self' 'unsafe-inline' {CDN} https://fonts.googleapis.com",
-        "font-src 'self' https://fonts.gstatic.com data:",
-        f"img-src 'self' data: blob: {CDN} https://server.arcgisonline.com",
+        f"script-src 'self' 'nonce-{nonce}'",
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self' data:",                      # IBM Plex va incluida en static/vendor/fonts
+        # Mosaicos del mapa: satélite de Esri y la vista «Mapa» de OpenStreetMap
+        "img-src 'self' data: blob: https://server.arcgisonline.com https://*.tile.openstreetmap.org",
         "connect-src 'self'",
         "object-src 'none'",
         "base-uri 'self'",
@@ -50,7 +48,8 @@ class CabecerasSeguridad:
         respuesta = self.get_response(request)
         if not respuesta.get("Content-Security-Policy") and not request.path.startswith("/admin/"):
             respuesta["Content-Security-Policy"] = politica_csp(request.csp_nonce)
-        respuesta.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+        # La cámara se permite al propio sitio: el teléfono la usa para fotografiar las hojas.
+        respuesta.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=(), payment=(), usb=()")
         if getattr(request, "user", None) is not None and request.user.is_authenticated and "Cache-Control" not in respuesta:
             respuesta["Cache-Control"] = "no-store"  # nada de datos del usuario en cachés compartidas ni «atrás» tras cerrar sesión
         return respuesta

@@ -173,7 +173,11 @@
           {% if form.modelo.errors %}<span class="error">{{ form.modelo.errors }}</span>{% endif %}
         </fieldset>
         <label><span class="step-tag">PASO 4</span> Imagen de la hoja</label>
-        <div class="dropzone" data-dropzone><div class="drop-icon" aria-hidden="true">🍃</div><strong>Arrastra la imagen aquí</strong><span>o</span><label class="button button-outline" for="id_foto">Elegir desde el equipo</label>{{ form.foto }}<p>JPG, PNG o WebP · También puedes usar la cámara del teléfono</p></div>
+        <div class="dropzone" data-dropzone><div class="drop-icon" aria-hidden="true">🍃</div><strong class="solo-escritorio">Arrastra la imagen aquí</strong><strong class="solo-movil">Toma o elige la foto de la hoja</strong>
+          <div class="dropzone-botones">
+            <label class="button boton-camara"><input type="file" accept="image/*" capture="environment" data-camara-para="#id_foto" hidden>📷 Tomar foto</label>
+            <label class="button button-outline" for="id_foto"><span class="solo-escritorio">Elegir desde el equipo</span><span class="solo-movil">Elegir de la galería</span></label>
+          </div>{{ form.foto }}<p>JPG, PNG o WebP · Las fotos grandes se reducen solas antes de enviarse</p></div>
         <div class="preview" data-preview hidden><img data-preview-image alt="Hoja seleccionada"><strong data-file-name></strong></div>
         {{ form.foto.errors }}<p class="field-hint">La imagen se guardará localmente en tu historial y no se compartirá con otros usuarios.</p><button class="button" type="submit">Analizar hoja →</button>
       </div>
@@ -216,7 +220,11 @@
     </ol>
     <div class="neuro-resultados" data-overlay-resultados hidden></div>
     <div class="neuro-progress"><i data-overlay-progreso></i></div>
-    <p class="neuro-error" data-overlay-error hidden>No pudimos completar el análisis. Revisa la foto e inténtalo de nuevo.</p>
+    <div class="neuro-error" data-overlay-error hidden role="alert">
+      <strong data-overlay-error-titulo>No pudimos completar el análisis</strong>
+      <p data-overlay-error-texto>Revisa la foto e inténtalo de nuevo.</p>
+      <button type="button" class="button button-small" data-overlay-reintentar>Probar con otra foto</button>
+    </div>
   </div>
 </div>
 {% endblock %}

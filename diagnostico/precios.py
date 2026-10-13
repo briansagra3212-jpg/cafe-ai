@@ -35,8 +35,9 @@ MAX_DESCOMPRIMIDO = 600 * 1024 * 1024  # 600 MB descomprimido
 VIGENCIA_DIAS = 30           # a partir de aquí se intenta actualizar de nuevo
 REINTENTO_HORAS = 6          # espera entre intentos automáticos fallidos
 
-# Estimados (COP/kg) calculados con la mediana nacional de SIPSA-I 2025, oct–dic. Productos que el DANE no reporta
-# (kieserita, sulfato de potasio, bórax, nitrato de amonio, yeso) conservan el valor de referencia del proyecto.
+# Estimados (COP/kg) calculados con la mediana nacional de SIPSA-I 2025, oct–dic. Los productos que el DANE no reporta
+# (kieserita, sulfato de potasio, bórax, Nitrón, óxido de magnesio, yeso) NO tienen precio oficial: se muestran como
+# «sin fuente oficial» para que el productor escriba el de su almacén.
 ESTIMADOS = {"urea": 2720, "dap": 4200, "kcl": 2240, "sulfato_amonio": 1595, "dolomita": 340, "cal_agricola": 360,
               "compuesto_cafe": 3000, "compuesto_25_4_24": 2680, "roca_fosforica": 641}
 PERIODO_ESTIMADO = "SIPSA-I 2025 (oct–dic)"
@@ -52,7 +53,10 @@ PATRONES = {
     "compuesto_cafe": (r"17-6-18-2", r"", (25, 50)),
     "compuesto_25_4_24": (r"25-4-24", r"", (25, 50)),
     "roca_fosforica": (r"ROCA FOSF|FOSFORITA", r"", (25, 50)),
-    "sulfato_magnesio": (r"SULFATO DE MAGNESIO", r"", (25, 50)),
+    "kieserita": (r"KIESERITA|SULFATO DE MAGNESIO", r"SOLUBLE|HEPTAHIDRAT|FOLIAR", (25, 50)),
+    "oxido_magnesio": (r".XIDO DE MAGNESIO", r"", (25, 50)),
+    "borax": (r"B.RAX", r"", (25, 50)),
+    "sop": (r"SULFATO DE POTASIO", r"SOLUBLE", (25, 50)),
 }
 MESES = {"ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6, "jul": 7, "ago": 8, "sep": 9, "oct": 10, "nov": 11, "dic": 12}
 
@@ -168,7 +172,7 @@ def vigentes():
         return guardado
     from .models import PrecioReferencia
     filas = {p.codigo: p for p in PrecioReferencia.objects.all()}
-    precios, origen = dict(ESTIMADOS), {c: "estimado" for c in ESTIMADOS}
+    precios, origen = dict(ESTIMADOS), {c: "estimado" for c in ESTIMADOS}  # los demás: «sin_fuente»
     for codigo, p in filas.items():
         precios[codigo], origen[codigo] = p.precio_kg, "dane"
     actualizado = max((p.actualizado_en for p in filas.values()), default=None)

@@ -13,7 +13,7 @@
   </div>
 
   {% if plan.confirmar_primero %}
-  <div class="plan-alerta plan-alerta-warn"><b>!</b><p><strong>Confianza baja ({{ diagnostico.confianza }} %).</strong> Antes de aplicar al suelo, responde la verificación de campo y toma una muestra de tejido foliar. El calendario ya retrasa la fertilización edáfica dos semanas.</p></div>
+  <div class="plan-alerta plan-alerta-warn"><b>!</b><p><strong>Confianza baja ({{ diagnostico.confianza }} %{% if diagnostico.es_v4 %}, nivel calibrado del modelo v4{% endif %}).</strong> Antes de aplicar al suelo, responde la verificación de campo y toma una muestra de tejido foliar. El calendario ya retrasa la fertilización edáfica dos semanas.</p></div>
   {% endif %}
   {% if plan.nota_suelo %}<div class="plan-alerta"><b>i</b><p>{{ plan.nota_suelo }}</p></div>{% endif %}
   {% if not plan.contexto.tiene_finca %}<div class="plan-alerta"><b>i</b><p>Las cantidades están calculadas para <strong>1 hectárea de referencia</strong>. Asocia el diagnóstico a una finca y lote para obtener cantidades exactas.</p></div>{% endif %}
@@ -65,7 +65,7 @@
     <div class="viz-card">
       <header class="viz-head"><div><span class="eyebrow">MEZCLAS</span><h3>Compatibilidad</h3></div></header>
       {% if plan.incompatibilidades %}<ul class="plan-lista plan-lista-warn">{% for i in plan.incompatibilidades %}<li>{{ i }}</li>{% endfor %}</ul>
-      {% else %}<p class="plan-vacio">Los productos recomendados no tienen incompatibilidades conocidas entre sí. Haz siempre una prueba de mezcla en un balde antes de llenar el tanque.</p>{% endif %}
+      {% else %}<p class="plan-vacio">Los productos recomendados no tienen incompatibilidades conocidas entre sí. Mézclalos en seco el mismo día de aplicarlos; el óxido de magnesio va por aparte.</p>{% endif %}
     </div>
   </div>
   <p class="plan-aviso">{{ plan.aviso }}</p>
@@ -85,6 +85,15 @@
     </div>
     <form class="viz-card verificacion-form" method="post">{% csrf_token %}<input type="hidden" name="accion" value="verificacion">
       <header class="viz-head"><div><span class="eyebrow">OBSERVA LA PLANTA</span><h3>Síntomas en campo</h3></div></header>
+      {% if plan.severidad.opciones %}
+      <fieldset class="pregunta pregunta-frecuencia">
+        <legend>¿Qué tan frecuentes son estos síntomas en el lote? <small>Define la severidad según Cenicafé (LIB2022 Tabla 56).</small></legend>
+        <div class="pregunta-opts">
+          {% for o in plan.severidad.opciones %}<label><input type="radio" name="frecuencia" value="{{ o.id }}" {% if plan.severidad.frecuencia == o.id %}checked{% endif %}> {{ o.texto }} <small>→ {{ o.severidad|lower }}</small></label>{% endfor %}
+          <label><input type="radio" name="frecuencia" value="" {% if not plan.severidad.frecuencia %}checked{% endif %}> No sé aún</label>
+        </div>
+      </fieldset>
+      {% endif %}
       {% for q in plan.diferencial.preguntas %}
       <fieldset class="pregunta">
         <legend>{{ q.texto }}</legend>
@@ -95,7 +104,7 @@
         </div>
       </fieldset>
       {% empty %}<p class="plan-vacio">No hay preguntas para este diagnóstico.</p>{% endfor %}
-      {% if plan.diferencial.preguntas %}<button class="button button-small" type="submit">Guardar verificación</button>{% endif %}
+      {% if plan.diferencial.preguntas or plan.severidad.opciones %}<button class="button button-small" type="submit">Guardar verificación</button>{% endif %}
     </form>
   </div>
 </section>

@@ -1,0 +1,72 @@
+/* ==========================================================================
+   MÓVIL · cámara del teléfono, avisos de foto, objetivos táctiles y modo aplicación (PWA)
+   ========================================================================== */
+
+/* Textos y botones que sólo tienen sentido en táctil o en escritorio */
+.solo-movil{display:none}
+@media (pointer:coarse){
+  .solo-movil{display:inline}
+  strong.solo-movil{display:block}
+  .solo-escritorio{display:none}
+}
+/* «Tomar foto» abre la cámara trasera: sólo en dispositivos táctiles (en escritorio abriría el explorador de archivos). */
+.boton-camara{display:none}
+@media (pointer:coarse){.boton-camara{display:inline-flex}}
+.boton-camara input{display:none}
+
+.dropzone-botones{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.dropzone label.button:not(.button-outline),label.button.boton-camara:not(.button-outline){color:#fff}
+
+/* Panel: que ninguna tarjeta empuje el ancho de la página en pantallas angostas */
+.dashboard-grid>*,.metric-grid>*{min-width:0}
+.chart-axis{flex-wrap:wrap;gap:4px 12px}
+.dropzone .button span{color:inherit;font-size:inherit}
+
+/* Aviso cuando la foto no tiene una hoja (seguimiento) */
+.aviso-foto{display:flex;gap:12px;align-items:flex-start;margin:16px 0 0;padding:12px 16px;border:1px solid var(--line);
+  border-left:4px solid #f1c21b;background:var(--paper)}
+.aviso-foto>b{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:#f1c21b;color:#161616;
+  font:700 12px var(--font-mono)}
+.aviso-foto p{margin:0;font-size:13px;line-height:1.55}
+
+/* Pantalla de análisis: caja de error con botón para volver a intentar */
+.neuro-error{margin:16px 0 0;padding:14px;border:1px solid rgba(255,131,137,.4);border-left:4px solid #ff8389;
+  background:rgba(250,77,86,.08);color:#f4f4f4;font-size:13px}
+.neuro-error strong{display:block;margin-bottom:4px;color:#ffb3b8;font:600 15px var(--font-sans)}
+.neuro-error p{margin:0 0 12px;color:#c6c6c6;line-height:1.5}
+
+/* Foto del diagnóstico: centrada en escritorio y a todo el ancho en el teléfono (las cajas de v4 siguen a la imagen) */
+.photo-frame:has(.v4-photo){display:grid;place-items:center}
+
+/* ---------- Teléfono ---------- */
+@media (max-width:760px){
+  .photo-frame:has(.v4-photo){aspect-ratio:auto;background:transparent}
+  .v4-photo{display:block;width:100%}
+  .v4-photo img{width:100%;height:auto}
+  /* iOS hace zoom en campos con letra menor de 16 px */
+  input[type=text],input[type=number],input[type=search],input[type=date],input[type=email],input[type=password],select,textarea{font-size:16px!important}
+  .dropzone{padding:24px 14px}
+  .dropzone-botones{width:100%}
+  .dropzone-botones .button{flex:1 1 160px;justify-content:center}
+  .followup-upload{flex-wrap:wrap;align-items:stretch}
+  .followup-upload>*{flex:1 1 100%}
+  .neuro-overlay{padding:12px;align-items:end}
+  .neuro-overlay-panel{max-height:92vh;overflow:auto}
+}
+@media (pointer:coarse){
+  .button,button.button,.side-link,.estado-opt,.pregunta-opts label,.pn-segmentado span{min-height:44px}
+  .button{display:inline-flex;align-items:center;justify-content:center}
+}
+
+/* ---------- Instalada como aplicación (pantalla completa) ---------- */
+@media (display-mode:standalone){
+  body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}
+  .mobile-bar{padding-top:max(8px,env(safe-area-inset-top))}
+}
+.sin-conexion{position:fixed;left:50%;bottom:16px;z-index:300;transform:translateX(-50%);padding:10px 16px;background:#161616;color:#f4f4f4;
+  font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.sin-conexion[hidden]{display:none}
+
+/* Mapa sin internet: aviso en lugar de mosaicos que fallan */
+.mapa-sin-internet{max-width:240px;padding:8px 10px;background:rgba(22,22,22,.86);color:#f4f4f4;font:12px/1.4 var(--font-sans)}
+.sin-mosaicos{background:repeating-linear-gradient(45deg,var(--layer-02) 0 10px,var(--paper) 10px 20px)}

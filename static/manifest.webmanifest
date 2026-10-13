@@ -1,0 +1,21 @@
+{
+  "name": "Café AI · Diagnóstico nutricional",
+  "short_name": "Café AI",
+  "description": "Diagnóstico de deficiencias nutricionales en hojas de café con IA y plan de nutrición según Cenicafé.",
+  "lang": "es-CO",
+  "start_url": "/panel/?origen=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#161616",
+  "theme_color": "#161616",
+  "icons": [
+    {"src": "/static/img/app/icono-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/img/app/icono-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/static/img/app/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Nueva hoja", "short_name": "Analizar", "url": "/subir/", "icons": [{"src": "/static/img/app/icono-192.png", "sizes": "192x192"}]},
+    {"name": "Plan nutricional", "url": "/nutricion/", "icons": [{"src": "/static/img/app/icono-192.png", "sizes": "192x192"}]}
+  ]
+}

@@ -46,29 +46,21 @@ COMPLEMENTOS = {
     "manganese-Mn": "Manganeso: evita que el pH supere 5,5; si el área es grande, baja el pH con sulfato de amonio o flor de azufre.",
 }
 
-# Composición de los fertilizantes que puede usar el formulador (fracción de cada nutriente).
-COMPOSICION = {
-    "urea": {"N": 0.46},
-    "nitrato_amonio": {"N": 0.26},
-    "sulfato_amonio": {"N": 0.21, "S": 0.24},
-    "dap": {"N": 0.18, "P2O5": 0.46},
-    "roca_fosforica": {"P2O5": 0.14},  # 28 % total, ~50 % disponible el primer año
-    "kcl": {"K2O": 0.60},
-    "sop": {"K2O": 0.50, "S": 0.17},
-    "kieserita": {"MgO": 0.25, "S": 0.20},
-    "sulfato_magnesio": {"MgO": 0.16, "S": 0.13},
-    "borax": {"B": 0.11},
-    "compuesto_cafe": {"N": 0.17, "P2O5": 0.06, "K2O": 0.18, "MgO": 0.02, "S": 0.02, "B": 0.002},
-    "compuesto_25_4_24": {"N": 0.25, "P2O5": 0.04, "K2O": 0.24},
-}
+# Fertilizantes que puede usar el formulador, con la composición de Cenicafé (MC2013 Tabla 16, AT424 Tabla 6).
+# No se incluyen: la roca fosfórica (Cenicafé la trata como enmienda de liberación lenta, BT32 Tabla 21) ni el óxido de
+# magnesio (se aplica por aparte, no en la mezcla física; AT423).
+FORMULABLES = ["urea", "nitron", "sulfato_amonio", "dap", "kcl", "sop", "kieserita", "borax", "compuesto_cafe",
+               "compuesto_25_4_24"]
+COMPOSICION = {c: cenicafe.COMPOSICION_FERTILIZANTES[c] for c in FORMULABLES}
 COMPUESTOS = {
     "compuesto_cafe": {"nombre": "Fórmula café 17-6-18-2", "grado": "17-6-18-2 (MgO)", "precio_kg": 3500, "bulto": 50},
     "compuesto_25_4_24": {"nombre": "Fórmula 25-4-24", "grado": "25-4-24", "precio_kg": 3700, "bulto": 50},
 }
 FORMULA_TRADICIONAL = "compuesto_cafe"
-# Cómo se reparte cada producto entre las fracciones del año (Cenicafé: lo poco, en una sola dosis).
-UNA_VEZ = {"dap", "roca_fosforica", "borax"}
-DOS_VECES = {"kieserita", "sulfato_magnesio"}
+# Reparto entre fracciones (AT424): la urea en todas, el DAP en una sola aplicación y el KCl y la kieserita en dos.
+# El boro va en dos aplicaciones (AT478).
+UNA_VEZ = {"dap"}
+DOS_VECES = {"kcl", "sop", "kieserita", "borax"}
 
 
 def catalogo():
@@ -78,7 +70,6 @@ def catalogo():
         base = COMPUESTOS.get(codigo) or PRODUCTOS[codigo]
         datos[codigo] = {"codigo": codigo, "nombre": base["nombre"], "grado": base["grado"],
                          "precio_kg": precios_oficiales.precio_referencia(codigo, base["precio_kg"]), "bulto": base["bulto"], "composicion": COMPOSICION[codigo]}
-    datos["roca_fosforica"]["grado"] = "28 % P₂O₅ total (≈ 14 % disponible el 1.er año)"
     return datos
 
 
@@ -347,8 +338,6 @@ def _fecha_encalado_juvenil(finca, lote, base, inicio, fin, hoy, enmiendas):
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 MESES_LARGO = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
                "noviembre", "diciembre"]
-# Patrón bimodal típico de la zona cafetera central (mm/mes) cuando no hay coordenadas o conexión.
-LLUVIA_REFERENCIA = [160, 170, 240, 290, 280, 180, 140, 150, 220, 320, 290, 200]
 USER_AGENT = "CafeAI-nutricion/1.0"
 
 
@@ -361,17 +350,19 @@ def _get_json(url, timeout=8):
 def clima_historico(lat, lon):
     """Lluvia media mensual de los últimos 5 años completos en las coordenadas de la finca."""
     if lat is None or lon is None:
-        return {"fuente": "referencia", "lluvia": LLUVIA_REFERENCIA, "periodo": "patrón típico zona cafetera"}
+        return {"fuente": "sin_datos", "lluvia": None, "periodo": None, "motivo": "sin_coordenadas"}
     clave = f"clima:{float(lat):.2f}:{float(lon):.2f}"
     guardado = cache.get(clave)
     if guardado:
         return guardado
+    if cache.get(clave + ":fallo"):  # el servicio falló hace poco: no hacer esperar otra vez al usuario
+        return {"fuente": "sin_datos", "lluvia": None, "periodo": None, "motivo": "sin_conexion"}
     fin = date(timezone.localdate().year - 1, 12, 31)
     inicio = date(fin.year - 4, 1, 1)
     params = {"latitude": f"{float(lat):.4f}", "longitude": f"{float(lon):.4f}", "start_date": inicio.isoformat(),
               "end_date": fin.isoformat(), "daily": "precipitation_sum", "timezone": "auto"}
     try:
-        datos = _get_json("https://archive-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode(params), timeout=10)
+        datos = _get_json("https://archive-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode(params), timeout=8)
         totales = [[0.0] * 12 for _ in range(fin.year - inicio.year + 1)]
         for dia, mm in zip(datos["daily"]["time"], datos["daily"]["precipitation_sum"]):
             totales[int(dia[:4]) - inicio.year][int(dia[5:7]) - 1] += mm or 0
@@ -380,9 +371,9 @@ def clima_historico(lat, lon):
                      "elevacion": datos.get("elevation")}
         cache.set(clave, resultado, 60 * 60 * 24 * 30)
         return resultado
-    except Exception:  # sin conexión o servicio caído: patrón de referencia
-        return {"fuente": "referencia", "lluvia": LLUVIA_REFERENCIA, "periodo": "patrón típico zona cafetera",
-                "error": True}
+    except Exception:  # sin conexión o servicio caído: no se inventa la lluvia; se usan las épocas de AT424
+        cache.set(clave + ":fallo", True, 60 * 10)
+        return {"fuente": "sin_datos", "lluvia": None, "periodo": None, "motivo": "sin_conexion"}
 
 
 def pronostico(lat, lon):
@@ -391,10 +382,16 @@ def pronostico(lat, lon):
     guardado = cache.get(clave)
     if guardado:
         return guardado
+    if cache.get(clave + ":fallo"):
+        raise OSError("el servicio de pronóstico no respondió hace poco")
     params = {"latitude": f"{float(lat):.4f}", "longitude": f"{float(lon):.4f}", "past_days": 3, "forecast_days": 7,
               "daily": "precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min",
               "timezone": "auto"}
-    datos = _get_json("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(params))
+    try:
+        datos = _get_json("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(params))
+    except Exception:
+        cache.set(clave + ":fallo", True, 60 * 5)  # sin conexión: no reintentar en cada carga de la página
+        raise
     d = datos["daily"]
     dias = [{"fecha": f, "lluvia": round(d["precipitation_sum"][i] or 0, 1),
              "prob": d["precipitation_probability_max"][i], "tmax": d["temperature_2m_max"][i],
@@ -434,8 +431,22 @@ def ventana_aplicacion(dias, hoy=None):
     return {"dias": salida, "mejor": mejor}
 
 
+def fechas_zona_centro(fracciones, inicio):
+    """Sin datos de lluvia de la finca: épocas de ejemplo de Cenicafé para la zona centro (AT424)."""
+    fechas = []
+    for mes, dia in cenicafe.EPOCAS_ZONA_CENTRO[3 if fracciones >= 3 else 2]:
+        f = date(inicio.year, mes, dia)
+        if f < inicio:
+            f = date(inicio.year + 1, mes, dia)
+        ventana = {4: "entre marzo y abril", 9: "entre agosto y septiembre", 12: "en diciembre"}[mes]
+        fechas.append({"fecha": f, "mes": f.month - 1, "motivo": f"Época de Cenicafé para la zona centro: {ventana} (AT424)"})
+    return sorted(fechas, key=lambda f: f["fecha"])
+
+
 def programar_fechas(lluvia, fracciones, inicio):
-    """Elige los meses de aplicación: al establecerse cada temporada de lluvias, separados >= 2 meses."""
+    """Elige los meses de aplicación según la lluvia de la finca (LIB2022 «Épocas de fertilización»):
+    zona bimodal → al iniciar cada periodo de mayor humedad; zona unimodal → la primera con la entrada de las aguas y la
+    última dos meses antes de que terminen las lluvias. Separadas al menos 2 meses."""
     humedo, umbral = meses_humedos(lluvia)
     temporadas = []
     for m in range(12):
@@ -447,6 +458,8 @@ def programar_fechas(lluvia, fracciones, inicio):
     if not temporadas:  # lluvia pareja todo el año
         temporadas = [{"inicio": inicio.month - 1, "largo": 12, "total": sum(lluvia)}]
     temporadas.sort(key=lambda t: -t["total"])
+    if len(temporadas) == 1 and temporadas[0]["largo"] < 12 and fracciones >= 2:
+        return _fechas_unimodal(temporadas[0], fracciones, inicio), humedo, umbral
 
     candidatos = []  # (mes, motivo, temporada)
     for t in temporadas:
@@ -535,6 +548,40 @@ def cuando(dias):
     return f"hace {-dias} días"
 
 
+def _proxima(mes, inicio):
+    f = date(inicio.year, mes + 1, 15)
+    return f if f >= inicio else date(inicio.year + 1, mes + 1, 15)
+
+
+def _fechas_unimodal(t, fracciones, inicio):
+    """Zona unimodal (LIB2022): 1.ª con la entrada de las aguas, última 2 meses antes del fin; intermedias repartidas."""
+    primero = t["inicio"]
+    tramo = t["largo"] - 1 - cenicafe.UNIMODAL_MESES_ANTES_DEL_FIN  # meses entre la entrada y la última aplicación
+    ultimo = (primero + max(tramo, 0)) % 12
+    corta = tramo < fracciones - 1  # no caben las fracciones antes de los 2 meses finales: van seguidas desde la entrada
+    if corta:
+        meses = [(primero + k) % 12 for k in range(fracciones)]
+    else:
+        meses = []
+        for k in range(fracciones):
+            m = (primero + round(tramo * k / (fracciones - 1))) % 12
+            while m in meses:  # siempre una fecha distinta por fracción
+                m = (m + 1) % 12
+            meses.append(m)
+    fechas = []
+    for k, m in enumerate(meses):
+        if k == 0:
+            motivo = "Entrada de las aguas (zona unimodal)"
+        elif corta:
+            motivo = f"Temporada de lluvias corta: aplicación seguida en {MESES_LARGO[m]}"
+        elif m == ultimo:
+            motivo = "Dos meses antes del fin de las lluvias (zona unimodal)"
+        else:
+            motivo = f"Dentro de la temporada de lluvias ({MESES_LARGO[m]})"
+        fechas.append({"fecha": _proxima(m, inicio), "mes": m, "motivo": motivo})
+    return sorted(fechas, key=lambda f: f["fecha"])
+
+
 def meses_humedos(lluvia):
     """Meses 'húmedos' del patrón de lluvia y el umbral (mm) que los define."""
     media = sum(lluvia) / 12
@@ -566,9 +613,10 @@ def calcular(plan, clima=None):
     base = finca.fecha_siembra
     alertas = []
 
-    clima = clima or {"fuente": "referencia", "lluvia": LLUVIA_REFERENCIA, "periodo": "patrón típico zona cafetera"}
-    lluvia_anual = sum(clima["lluvia"])
-    humedo, umbral = meses_humedos(clima["lluvia"])
+    clima = clima or {"fuente": "sin_datos", "lluvia": None, "periodo": None, "motivo": "sin_coordenadas"}
+    con_lluvia = bool(clima.get("lluvia"))
+    lluvia_anual = sum(clima["lluvia"]) if con_lluvia else None
+    humedo, umbral = meses_humedos(clima["lluvia"]) if con_lluvia else ([False] * 12, None)
 
     if juvenil:
         rotulo = "la siembra" if etapa == "levante" else "el zoqueo"
@@ -655,11 +703,7 @@ def calcular(plan, clima=None):
                             receta[c] = receta.get(c, 0) + kg
             avisos = []
         else:
-            permitidos = list(productos)
-            ph = (suelo or {}).get("valores", {}).get("ph")
-            if ph is not None and ph >= 5.5 and "roca_fosforica" in permitidos:
-                permitidos.remove("roca_fosforica")  # la roca fosfórica sólo se disuelve en suelos ácidos
-            receta, avisos = formular(dosis, permitidos, precios)
+            receta, avisos = formular(dosis, list(productos), precios)
             reparto = {n: {c: kg * _reparto(c, plan.fracciones)[n - 1] for c, kg in receta.items()}
                        for n in range(1, plan.fracciones + 1)}
         for a in avisos:
@@ -715,8 +759,13 @@ def calcular(plan, clima=None):
                            "motivo": f"Mes {n_mes} después de {'la siembra' if etapa == 'levante' else 'el zoqueo'} (edad del cultivo)"})
         if not fechas:
             alertas.append("En este ciclo no hay fertilizaciones por edad programadas según Cenicafé.")
-    else:
+    elif con_lluvia:
         fechas, humedo, umbral = programar_fechas(clima["lluvia"], plan.fracciones, inicio)
+    else:
+        fechas = fechas_zona_centro(plan.fracciones, inicio)
+        alertas.append("No hay datos de lluvia de la finca" + (" (agrega su ubicación)" if clima.get("motivo") == "sin_coordenadas"
+                       else " (no respondió el servicio de clima)") + ": las fechas siguen las épocas de ejemplo de Cenicafé para la zona centro del "
+                       "país (AT424). Ajústalas a la entrada de las lluvias en tu zona.")
     registradas = list(plan.aplicaciones_plan.filter(fecha__gte=inicio).values_list("fraccion", "lote_id"))
     fracciones = []
     for n, f in enumerate(fechas, start=1):
@@ -783,8 +832,8 @@ def calcular(plan, clima=None):
         marcas = [f"F{fr['n']}" for fr in fracciones if fr["mes"] == m and fr["fecha"].year == anio]
         if encalado and encalado["fecha"].month - 1 == m and encalado["fecha"].year == anio:
             marcas.insert(0, "Cal")
-        meses.append({"mes": MESES[m], "anio": anio, "lluvia": clima["lluvia"][m], "humedo": humedo[m],
-                      "seco": clima["lluvia"][m] < 60, "marcas": marcas})
+        meses.append({"mes": MESES[m], "anio": anio, "lluvia": clima["lluvia"][m] if con_lluvia else None,
+                      "humedo": humedo[m], "marcas": marcas})
 
     # Balance de la finca (promedio ponderado por área) y comparación con la fórmula tradicional
     area_total = sum(r["area"] for r in resultado_lotes) or 1
@@ -850,18 +899,19 @@ def calcular(plan, clima=None):
     if sin_suelo and not juvenil:
         alertas.append(f"{sin_suelo} lote{'s' if sin_suelo > 1 else ''} sin análisis de suelo: se usan las dosis altas del criterio base de "
                        "Cenicafé (más riesgo económico y ambiental que con análisis).")
-    if not juvenil:
+    if not juvenil and con_lluvia:
         recomendadas = cenicafe.fracciones_recomendadas(lluvia_anual)
         if recomendadas != plan.fracciones:
             alertas.append(f"Con ≈ {round(lluvia_anual):,} mm de lluvia al año ({cenicafe.categoria_lluvia(lluvia_anual)}) Cenicafé sugiere "
                            f"{recomendadas} aplicaciones por año; el plan usa {plan.fracciones}. Puedes cambiarlo en «Ajustes».".replace(",", "."))
-        if lluvia_anual > 3500:
+        if lluvia_anual > cenicafe.LLUVIA_MUY_ALTA_MM:
             alertas.append("Lluvia muy alta (> 3.500 mm): Cenicafé indica que podrías aumentar los nutrientes ≈ 25 % por lavado y que no "
-                           "fertilices en los meses de mayor lluvia.")
+                           "fertilices en los meses de mayor lluvia (LIB2022).")
     hechas = sum(fr["hechos"] for fr in fracciones)
     return {
         "finca": finca, "plan": plan, "lotes": resultado_lotes, "inicio": inicio, "fin": fin, "recetas": recetas, "fracciones": fracciones,
-        "encalado": encalado, "clima": clima, "meses": meses, "umbral": round(umbral), "balance": balance,
+        "encalado": encalado, "clima": clima, "meses": meses, "umbral": round(umbral) if umbral else None,
+        "con_lluvia": con_lluvia, "balance": balance,
         "tradicional": tradicional, "compras": lista, "economia": economia, "alertas": alertas,
         "sin_suelo": sin_suelo, "con_suelo": len(resultado_lotes) - sin_suelo, "con_diagnostico": sum(1 for r in resultado_lotes if r["diagnosticos"]),
         "avance": round(hechas * 100 / max(len(fracciones) * len(lotes), 1)),
@@ -870,7 +920,8 @@ def calcular(plan, clima=None):
         "dosis_promedio": {n: _r(v) for n, v in dosis_prom.items()},
         "precios_info": precios_oficiales.vigentes(),
         "etapa": etapa, "juvenil": juvenil, "edad_meses": edad, "base": base if juvenil else None,
-        "lluvia_anual": round(lluvia_anual), "fracciones_recomendadas": cenicafe.fracciones_recomendadas(lluvia_anual),
+        "lluvia_anual": round(lluvia_anual) if con_lluvia else None,
+        "fracciones_recomendadas": cenicafe.fracciones_recomendadas(lluvia_anual) if con_lluvia else None,
     }
 
 

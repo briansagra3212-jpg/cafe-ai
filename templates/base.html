@@ -3,8 +3,16 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="view-transition" content="same-origin">
+  <meta name="theme-color" content="#161616">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Café AI">
+  <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/app/icono-192.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/app/apple-touch-icon.png' %}">
   <title>{% block title %}Diagnóstico Nutricional del Café{% endblock %}</title>
   <script nonce="{{ csp_nonce }}">
     /* Tema y estado de la navegación antes del primer pintado: sin parpadeos. */
@@ -16,6 +24,15 @@
         if (localStorage.getItem('cafe-ai-nav') === 'collapsed') root.dataset.nav = 'collapsed';
       } catch (e) {}
       root.classList.add('js');
+      /* Transiciones entre páginas: si Chrome las cancela (cambia el tamaño de la pantalla al ocultarse la barra del
+         navegador en el celular) no deben quedar errores sin atender en la consola. */
+      function silenciar(e) {
+        var t = e.viewTransition;
+        if (!t) return;
+        [t.ready, t.finished, t.updateCallbackDone].forEach(function (p) { if (p) p.catch(function () {}); });
+      }
+      window.addEventListener('pagereveal', silenciar);
+      window.addEventListener('pageswap', silenciar);
     })();
   </script>
   <link rel="stylesheet" href="{% static 'css/styles.css' %}">
@@ -27,6 +44,7 @@
   <link rel="stylesheet" href="{% static 'css/neuro.css' %}">
   <link rel="stylesheet" href="{% static 'css/nutricion.css' %}">
   <link rel="stylesheet" href="{% static 'css/ciclo.css' %}">
+  <link rel="stylesheet" href="{% static 'css/movil.css' %}">
   {% block head_extra %}{% endblock %}
   <script src="{% static 'js/upload.js' %}" defer></script>
   <script src="{% static 'js/neuro.js' %}" defer></script>

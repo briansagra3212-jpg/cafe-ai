@@ -19,7 +19,7 @@
   /* ---------- Calendario climático ---------- */
   const contenedor = document.querySelector('[data-clima-chart]');
   function dibujarClima() {
-    if (!contenedor) return;
+    if (!contenedor || !datos.meses.length || datos.meses[0].lluvia == null) return;
     contenedor.innerHTML = '';
     const W = Math.max(contenedor.clientWidth, 320), H = 250;
     const m = { l: 44, r: 12, t: 40, b: 30 };
@@ -29,10 +29,6 @@
     const max = Math.ceil((Math.max(...valores, datos.umbral) * 1.08) / paso) * paso;
     const y = (v) => m.t + ph * (1 - v / max);
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
-    const defs = el('defs', {}, svg);
-    const patron = el('pattern', { id: 'cc-rayas', width: 5, height: 5, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-    el('rect', { width: 5, height: 5, style: 'fill:var(--pn-seco)' }, patron);
-    el('line', { x1: 0, y1: 0, x2: 0, y2: 5, style: 'stroke:var(--line-strong);stroke-width:1.4' }, patron);
 
     for (let v = 0; v <= max; v += paso) {
       el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: 'cc-grid' }, svg);
@@ -42,8 +38,6 @@
     const tu = el('text', { x: m.l - 8, y: m.t - 24, 'text-anchor': 'end', 'font-size': 10 }, svg);
     tu.textContent = 'mm/mes';
     el('line', { x1: m.l, x2: W - m.r, y1: y(datos.umbral), y2: y(datos.umbral), class: 'cc-umbral' }, svg);
-    const tUmbral = el('text', { x: W - m.r, y: y(datos.umbral) - 5, 'text-anchor': 'end', 'font-size': 10 }, svg);
-    tUmbral.textContent = `húmedo ≥ ${datos.umbral} mm`;
 
     const banda = pw / 12, ancho = Math.min(banda * 0.62, 44);
     const tip = document.createElement('div');
@@ -53,13 +47,12 @@
       const g = el('g', { class: 'cc-grupo' }, svg);
       const x = m.l + i * banda + (banda - ancho) / 2;
       const top = y(mes.lluvia), base = y(0), r = Math.min(4, ancho / 2, base - top);
-      const color = mes.seco ? 'url(#cc-rayas)' : mes.humedo ? 'var(--pn-lluvia)' : 'var(--pn-lluvia-suave)';
+      const color = mes.humedo ? 'var(--pn-lluvia)' : 'var(--pn-lluvia-suave)';
       const barra = el('path', {
         class: 'cc-barra',
         d: `M${x},${base} V${top + r} Q${x},${top} ${x + r},${top} H${x + ancho - r} Q${x + ancho},${top} ${x + ancho},${top + r} V${base} Z`,
         style: `fill:${color};${REDUCIDO ? '' : `transform-box:fill-box;transform-origin:bottom;animation:cc-crecer 800ms cubic-bezier(.4,.14,.3,1) ${i * 45}ms backwards`}`,
       }, g);
-      if (mes.seco) barra.setAttribute('stroke', 'var(--line-strong)');
       const etiqueta = el('text', { x: x + ancho / 2, y: H - m.b + 16, 'text-anchor': 'middle', 'font-size': 10 }, svg);
       etiqueta.textContent = mes.mes;
       if (i === 0 || mes.mes === 'ene') {
@@ -79,7 +72,7 @@
       });
       const zona = el('rect', { x: m.l + i * banda, y: m.t - 34, width: banda, height: ph + 34, fill: 'transparent' }, g);
       zona.addEventListener('pointerenter', () => {
-        const estado = mes.seco ? 'seco: no fertilizar' : mes.humedo ? 'húmedo' : 'transición';
+        const estado = mes.humedo ? 'de los más lluviosos' : 'menos lluvioso';
         const marcas = mes.marcas.length ? ` · ${mes.marcas.map((x) => (x === 'Cal' ? 'encalado' : `fracción ${x.slice(1)}`)).join(', ')}` : '';
         tip.innerHTML = `<b>${MESES_LARGO[mes.mes]} ${mes.anio}</b><br>${miles(mes.lluvia)} mm · ${estado}${marcas}`;
         tip.style.left = `${((x + ancho / 2) / W) * 100}%`;
@@ -88,6 +81,10 @@
       });
       zona.addEventListener('pointerleave', () => tip.classList.remove('is-on'));
     });
+    // Etiqueta del umbral al final, encima de las barras y con halo del color del fondo para que siempre se lea.
+    const tUmbral = el('text', { x: W - m.r - 2, y: y(datos.umbral) - 6, 'text-anchor': 'end', 'font-size': 10,
+      style: 'paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round' }, svg);
+    tUmbral.textContent = `más lluvioso ≥ ${datos.umbral} mm`;
     contenedor.prepend(svg);
   }
   dibujarClima();
@@ -104,6 +101,7 @@
     const LARGO = { lun: 'lunes', mar: 'martes', 'mié': 'miércoles', jue: 'jueves', vie: 'viernes', 'sáb': 'sábado', dom: 'domingo' };
     fetch(url, { headers: { 'X-Requested-With': 'fetch' } })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((v) => (v.error ? Promise.reject(v.error) : v))
       .then((v) => {
         cont.innerHTML = '';
         const maxLluvia = Math.max(30, ...v.dias.map((d) => d.lluvia));

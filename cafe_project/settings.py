@@ -153,13 +153,28 @@ DATA_UPLOAD_MAX_NUMBER_FIELDS = 500
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "formatters": {"simple": {"format": "%(asctime)s %(levelname)s %(message)s"}},
+    "formatters": {"simple": {"format": "%(asctime)s %(levelname)s %(message)s"},
+                   "servidor": {"()": "django.utils.log.ServerFormatter", "format": "[{server_time}] {message}", "style": "{"}},
+    # «Broken pipe» = el navegador cerró la conexión antes de recibir la respuesta (cambió rápido de página): no es un error.
+    "filters": {"sin_broken_pipe": {"()": "django.utils.log.CallbackFilter",
+                                    "callback": lambda registro: "Broken pipe" not in registro.getMessage()}},
     "handlers": {
-        "archivo": {"class": "logging.handlers.RotatingFileHandler", "filename": BASE_DIR / "logs" / "seguridad.log",
+        "servidor": {"class": "logging.StreamHandler", "formatter": "servidor", "filters": ["sin_broken_pipe"]},
+        # Al correr las pruebas no se escribe en los registros reales (simulan fallos y ataques a propósito).
+        "archivo": {"class": "logging.NullHandler"} if PRUEBAS else
+                   {"class": "logging.handlers.RotatingFileHandler", "filename": BASE_DIR / "logs" / "seguridad.log",
                     "maxBytes": 1_000_000, "backupCount": 5, "formatter": "simple", "encoding": "utf-8"},
         "consola": {"class": "logging.StreamHandler", "formatter": "simple"},
+        # Errores 500 con su traza completa (con DEBUG=False Django no los muestra en ningún lado).
+        "errores": {"class": "logging.NullHandler"} if PRUEBAS else
+                   {"class": "logging.handlers.RotatingFileHandler", "filename": BASE_DIR / "logs" / "errores.log",
+                    "maxBytes": 1_000_000, "backupCount": 3, "formatter": "simple", "encoding": "utf-8"},
     },
-    "loggers": {"seguridad": {"handlers": ["archivo"] + ([] if PRUEBAS else ["consola"]), "level": "INFO", "propagate": False}},
+    "loggers": {
+        "seguridad": {"handlers": ["archivo"] + ([] if PRUEBAS else ["consola"]), "level": "INFO", "propagate": False},
+        "django.request": {"handlers": ["errores"] + ([] if PRUEBAS else ["consola"]), "level": "ERROR", "propagate": False},
+        "django.server": {"handlers": ["servidor"], "level": "INFO", "propagate": False},
+    },
 }
 
 # Intenta traer los precios oficiales del DANE cuando están vencidos y hay conexión (no se usa al correr pruebas).

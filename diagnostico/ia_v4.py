@@ -184,11 +184,14 @@ class MotorV4:
             H, W = img.shape[:2]
             cajas, puntajes = self.detectar(img)
             par = [(b, s) for b, s in zip(cajas, puntajes) if min(b[2] - b[0], b[3] - b[1]) >= self.min_hoja]
+            # Sin ninguna hoja detectada NO se clasifica: diagnosticar la foto completa daría un resultado para
+            # cualquier imagen (una pared, una mano). El aplicativo le pide al usuario otra foto.
+            if not par:
+                return {"sin_hoja": True, "modo": modo, "ancho": W, "alto": H, "hojas": [], "probs": {},
+                        "tiempo_ms": round((time.perf_counter() - inicio) * 1000),
+                        "dispositivo": "GPU" if self.dispositivo not in ("cpu", None) else "CPU", "tta": self.tta}
             if modo == "hoja" or (modo == "auto" and len(par) <= 1):
-                if par:
-                    par = [max(par, key=lambda t: (t[0][2] - t[0][0]) * (t[0][3] - t[0][1]))]
-                else:  # sin detección: se usa la imagen completa
-                    par = [(np.array([0, 0, W, H], dtype=float), 1.0)]
+                par = [max(par, key=lambda t: (t[0][2] - t[0][0]) * (t[0][3] - t[0][1]))]
                 usado = "hoja"
             else:
                 usado = "planta"

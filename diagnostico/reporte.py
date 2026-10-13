@@ -35,6 +35,7 @@ def generar(diagnostico):
     from reportlab.lib.units import cm
     from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+    agronomia.textos_vigentes(diagnostico)
     plan = agronomia.plan(diagnostico, inicio=agronomia.inicio_de(diagnostico))
     num = agronomia.fmt
     estilos = getSampleStyleSheet()
@@ -84,9 +85,9 @@ def generar(diagnostico):
     historia.append(P("1. Resultado del análisis", h2))
     metricas = prediction_metrics(diagnostico.probabilidades or {})
     historia.append(tabla([
-        ["Diagnóstico", "Confianza", "Severidad", "Riesgo", "Certeza del modelo", "Recuperación"],
-        [f"<b>{diagnostico.deficiencia}</b>", f"{num(float(diagnostico.confianza))} %", diagnostico.severidad, diagnostico.nivel_riesgo,
-         f"{num(metricas['certeza'])} %" if metricas else "-", diagnostico.tiempo_recuperacion],
+        ["Diagnóstico", "Confianza", "Severidad (Cenicafé)", "Prioridad", "Certeza del modelo", "Otra posibilidad"],
+        [f"<b>{diagnostico.deficiencia}</b>", f"{num(float(diagnostico.confianza))} %", plan["severidad"]["nivel"],
+         plan["prioridad"]["nivel"], f"{num(metricas['certeza'])} %" if metricas else "-", diagnostico.segunda_opcion or "-"],
     ], [ancho * w for w in (0.26, 0.13, 0.13, 0.12, 0.18, 0.18)]))
     probs = sorted((diagnostico.probabilidades or {}).items(), key=lambda kv: kv[1], reverse=True)[:4]
     if probs:
@@ -286,10 +287,12 @@ def generar_plan(datos):
                                  f"{_pesos(rec['costo_ha'])}/ha"), Spacer(1, 3),
                                tabla(filas, [ancho * w for w in (0.36, 0.3, 0.16, 0.18)]), Spacer(1, 6)]))
 
-    h.append(P("4. Calendario según la lluvia", h2))
+    h.append(P("4. Calendario" + (" según la lluvia de la finca" if datos.get("con_lluvia") else
+                                   " (sin datos de lluvia: épocas de Cenicafé para la zona centro, AT424)"), h2))
     meses = datos["meses"]
-    h.append(tabla([["Mes"] + [m["mes"] for m in meses], ["mm"] + [str(m["lluvia"]) for m in meses],
-                    ["Plan"] + [" ".join(m["marcas"]) or ("seco" if m["seco"] else "") for m in meses]],
+    h.append(tabla([["Mes"] + [m["mes"] for m in meses],
+                    ["mm"] + [str(m["lluvia"]) if m["lluvia"] is not None else "-" for m in meses],
+                    ["Plan"] + [" ".join(m["marcas"]) for m in meses]],
                    [ancho * 0.1] + [ancho * 0.075] * 12))
 
     h.append(P("5. Lista de compras del ciclo", h2))

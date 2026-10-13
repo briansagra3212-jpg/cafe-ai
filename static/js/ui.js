@@ -34,8 +34,12 @@
       guardar('cafe-ai-theme', root.dataset.theme);
       sincronizarTema();
     };
-    // Transición de tema con la View Transitions API cuando existe.
-    if (document.startViewTransition && !REDUCIDO) document.startViewTransition(cambiar); else cambiar();
+    // Transición de tema con la View Transitions API cuando existe. Si el navegador la cancela (p. ej. cambia el tamaño
+    // de la pantalla en el celular) no debe quedar un error en la consola: el tema cambia igual.
+    if (document.startViewTransition && !REDUCIDO) {
+      const t = document.startViewTransition(cambiar);
+      [t.ready, t.finished, t.updateCallbackDone].forEach((p) => p?.catch(() => {}));
+    } else cambiar();
   });
   sincronizarTema();
 
@@ -159,6 +163,21 @@
     });
   }
 
+  /* ---------- Aplicación instalable (PWA) y aviso sin conexión ----------
+     El service worker sólo funciona con HTTPS o en el propio computador (localhost); en la red local por http
+     el navegador no lo permite y la aplicación sigue funcionando igual, sin instalarse. */
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+  const aviso = document.createElement('div');
+  aviso.className = 'sin-conexion';
+  aviso.setAttribute('role', 'status');
+  aviso.hidden = navigator.onLine !== false;
+  aviso.textContent = 'Sin conexión de red: los mapas, el clima y los precios no se actualizan.';
+  document.body.appendChild(aviso);
+  window.addEventListener('offline', () => { aviso.hidden = false; });
+  window.addEventListener('online', () => { aviso.hidden = true; });
+
   /* ---------- Pantalla de análisis al enviar una hoja ----------
      La foto se envía en segundo plano mientras corre una animación de 5 a 8 s (aleatoria).
      Los últimos pasos muestran el resultado real devuelto por el servidor; luego se abre el diagnóstico.
@@ -168,8 +187,17 @@
   const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
   const pct = (v) => `${Number(v).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %`;
 
+  overlay?.querySelector('[data-overlay-reintentar]')?.addEventListener('click', () => {
+    overlay.classList.remove('is-open');
+    setTimeout(() => { overlay.hidden = true; }, 250);
+    overlay.querySelectorAll('[data-paso]').forEach((p) => p.classList.remove('is-done', 'is-current'));
+    const foto = formulario?.querySelector('input[type=file][name=foto]');
+    if (foto) { foto.value = ''; foto.dispatchEvent(new Event('change')); }
+    formulario?.querySelector('[data-dropzone]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
   formulario?.addEventListener('submit', async (ev) => {
-    const foto = formulario.querySelector('input[type=file]');
+    const foto = formulario.querySelector('input[type=file][name=foto]');
     if (!overlay || !window.fetch || !foto?.files?.length || !formulario.checkValidity()) return;
     ev.preventDefault();
     const $ = (sel) => overlay.querySelector(sel);
@@ -181,9 +209,15 @@
     requestAnimationFrame(() => overlay.classList.add('is-open'));
     window.Neuro?.iniciar(overlay);
 
+    $('[data-overlay-error]').hidden = true;
+    $('[data-overlay-resultados]').hidden = true;
     const envio = fetch(formulario.action || window.location.href, {
       method: 'POST', body: new FormData(formulario), headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin',
-    }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+    }).then(async (r) => {
+      const datos = await r.json().catch(() => ({}));
+      if (!r.ok || datos.ok === false) throw Object.assign(new Error('respuesta'), { estado: r.ok ? 422 : r.status, datos });
+      return datos;
+    });
     envio.catch(() => {}); // se maneja al llegar al paso del resultado
 
     const pasos = [...overlay.querySelectorAll('[data-paso]')];
@@ -205,10 +239,19 @@
         try {
           resultado = await envio; // si el servidor tarda más, la animación espera aquí
         } catch (e) {
-          // Errores de validación o de red: envío tradicional para mostrar el formulario con sus mensajes.
+          // Sin hoja en la foto, foto inválida o sin conexión: se explica aquí mismo y se deja probar otra foto.
+          const d = e.datos || {};
+          const [tituloError, texto] = d.sin_hoja ? ['No se detectó una hoja', d.mensaje]
+            : e.estado === 403 ? ['Tu sesión expiró', 'Recarga la página e inicia sesión de nuevo.']
+              : e.estado ? ['Revisa la foto', d.mensaje || 'No se pudo analizar esta imagen. Prueba con otra foto.']
+                : ['Sin conexión con el aplicativo', 'Revisa que el teléfono esté conectado a la misma red (Wi-Fi) que el computador donde corre Café AI e inténtalo de nuevo.'];
+          pasos.forEach((p) => p.classList.remove('is-current'));
+          titulo.textContent = tituloError;
+          $('[data-overlay-error-titulo]').textContent = tituloError;
+          $('[data-overlay-error-texto]').textContent = texto;
           $('[data-overlay-error]').hidden = false;
-          await esperar(1400);
-          HTMLFormElement.prototype.submit.call(formulario);
+          barra.style.width = '0%';
+          $('[data-overlay-reintentar]').focus();
           return;
         }
         const principal = resultado.principales?.[0];

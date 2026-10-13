@@ -27,6 +27,8 @@ class DiagnosticoHojaForm(forms.ModelForm):
             "titulo": forms.TextInput(attrs={"placeholder": "Ej. Lote norte - hoja 01"}),
             "foto": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
         }
+        error_messages = {"foto": {"invalid_image": "El archivo no es una imagen válida. Usa una foto JPG, PNG o WebP.",
+                                   "required": "Toma o elige la foto de la hoja."}}
 
     def clean_foto(self):
         return validar_imagen(self.cleaned_data["foto"])
@@ -45,6 +47,8 @@ class SeguimientoFotoForm(forms.ModelForm):
         model = SeguimientoFoto
         fields = ["foto", "nota"]
         widgets = {"foto": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"})}
+        error_messages = {"foto": {"invalid_image": "El archivo no es una imagen válida. Usa una foto JPG, PNG o WebP.",
+                                   "required": "Toma o elige la foto de seguimiento."}}
 
     def clean_foto(self):
         return validar_imagen(self.cleaned_data["foto"])

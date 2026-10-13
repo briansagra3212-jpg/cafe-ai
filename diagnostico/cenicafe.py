@@ -445,10 +445,63 @@ def fracciones_recomendadas(mm_anuales):
     return 3 if mm_anuales >= 2500 else 2
 
 
+# Lluvia muy alta (> 3.500 mm en años normales): se puede subir ≈ 25 % la cantidad de nutrientes por lavado y no se
+# fertiliza en los meses de mayor lluvia (LIB2022 «Épocas de fertilización»).
+LLUVIA_MUY_ALTA_MM, AUMENTO_LLUVIA_MUY_ALTA = 3500, 0.25
+# Sin datos de lluvia de la finca: épocas de ejemplo para la zona centro del país (AT424): 1.ª entre marzo y abril,
+# 2.ª entre agosto y septiembre y 3.ª en diciembre. (mes, día) en la mitad de cada ventana.
+EPOCAS_ZONA_CENTRO = {2: [(4, 1), (9, 1)], 3: [(4, 1), (9, 1), (12, 15)]}
+# Zona unimodal: la primera adición con la entrada de las aguas y la última dos meses antes de que terminen (LIB2022).
+UNIMODAL_MESES_ANTES_DEL_FIN = 2
+
 # Regla de oportunidad: suelo húmedo en los primeros 5–10 cm y alta probabilidad de que lo siga estando 2 meses.
 SEPARACION_CAL_NITROGENO_SEMANAS = 4   # AT466 sugiere encalar ≈ 2 meses antes o después de fertilizar
+# La efectividad de la fertilización se revisa con el diagnóstico visual de las plantas (AT478) y con un nuevo análisis
+# de suelo 3 a 4 meses después de fertilizar (BT32). Cenicafé no publica tiempos de recuperación de las hojas.
 MUESTREO = {"submuestras_ha": (5, 6), "profundidad_cm": 20, "peso_kg": 1.0, "meses_tras_fertilizar": (3, 4),
             "envio_dias": (4, 5), "costo_cop_2008": 40000}
+# ---------------------------------------------------------------------------
+# 9. Composición de los fertilizantes (fracción del nutriente) · MC2013 Tabla 16 · AT424 Tabla 6 · AT478
+#    Sólo productos que Cenicafé lista para café. El sulfato de magnesio que cita AT478 es la kieserita (25 % MgO).
+# ---------------------------------------------------------------------------
+COMPOSICION_FERTILIZANTES = {
+    "urea": {"N": 0.46},
+    "nitron": {"N": 0.26},                                  # Nitrón (nitrato de amonio cálcico)
+    "sulfato_amonio": {"N": 0.21, "S": 0.24},
+    "dap": {"N": 0.18, "P2O5": 0.46},
+    "map": {"N": 0.11, "P2O5": 0.53},
+    "kcl": {"K2O": 0.60},
+    "sop": {"K2O": 0.50, "S": 0.17},                        # sulfato de potasio
+    "kieserita": {"MgO": 0.25, "S": 0.20},
+    "oxido_magnesio": {"MgO": 0.88},
+    "borax": {"B": 0.11},                                   # AT478: bórax 11 % B, borato 48 15 % B, Solubor 20 % B
+    "compuesto_cafe": {"N": 0.17, "P2O5": 0.06, "K2O": 0.18, "MgO": 0.02, "S": 0.02, "B": 0.002},   # 17-6-18-2
+    "compuesto_25_4_24": {"N": 0.25, "P2O5": 0.04, "K2O": 0.24},
+}
+
+# ---------------------------------------------------------------------------
+# 10. Severidad de una deficiencia: se juzga en CAMPO por la frecuencia de los síntomas en el lote, no en una foto.
+#     LIB2022 Tabla 56 · MC2013 · AT478 Tabla 1 (Sadeghian, 2013)
+# ---------------------------------------------------------------------------
+FRECUENCIA_SINTOMAS = [
+    ("muy_frecuente", "Muy frecuentes · en muchas plantas del lote", "Deficiencia severa",
+     "Nutrición muy deficiente: la producción relativa es muy baja."),
+    ("ocasional", "Ocasionales · en algunas plantas", "Deficiencia latente",
+     "Nutrición deficiente: la producción relativa es baja aunque casi no se vean síntomas."),
+    ("rara", "Rara vez · casos aislados", "Sin deficiencia general",
+     "Con síntomas raros Cenicafé considera la nutrición correcta: revisa esa planta (raíz, plagas, daño)."),
+]
+SIN_EVALUAR = "Sin evaluar en campo"
+
+
+def severidad_por_frecuencia(frecuencia):
+    """(severidad, explicación) según LIB2022 Tabla 56; (SIN_EVALUAR, None) si no se ha respondido."""
+    for clave, _, severidad, texto in FRECUENCIA_SINTOMAS:
+        if clave == frecuencia:
+            return severidad, texto
+    return SIN_EVALUAR, None
+
+
 # Análisis foliar (MC2013 Tabla 25): rangos normales
 FOLIAR_NORMAL = [("Nitrógeno (N)", "2,30 – 2,80 %"), ("Fósforo (P)", "0,10 – 0,18 %"), ("Potasio (K)", "1,50 – 2,00 %"),
                  ("Calcio (Ca)", "0,50 – 1,30 %"), ("Magnesio (Mg)", "0,30 – 0,40 %"), ("Azufre (S)", "0,17 – 0,22 %"),

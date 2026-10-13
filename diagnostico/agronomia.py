@@ -1,6 +1,6 @@
 """Motor de recomendaciones agronómicas para deficiencias nutricionales en café.
 
-Convierte un diagnóstico (clase + confianza + severidad) y el contexto de la finca (área del lote, densidad,
+Convierte un diagnóstico (clase + confianza + verificación de campo) y el contexto de la finca (área del lote, densidad,
 etapa, sombra, análisis de suelo) en un plan de manejo cuantificado:
   - opciones de corrección (al suelo, enmienda) con productos alternativos,
   - dosis por hectárea, total del lote y gramos por planta,
@@ -31,35 +31,30 @@ def fmt(valor):
 
 
 # ---------------------------------------------------------------------------
-# Catálogo de productos (precios de referencia en COP por kg, sin flete).
+# Catálogo de productos que Cenicafé lista para café (MC2013 Tabla 16, AT424 Tabla 6, AT478).
 # ley = fracción del nutriente declarado en "nutriente" (como óxido cuando aplica).
-# Composición según Cenicafé (MC2013 Tabla 16, AT423, AT478).
+# precio_kg = respaldo sólo si no hay precio del DANE ni del usuario (ver precios.py: se marca «sin fuente oficial»).
 # ---------------------------------------------------------------------------
+_C = cenicafe.COMPOSICION_FERTILIZANTES
 PRODUCTOS = {
-    "urea": {"nombre": "Urea", "grado": "46 % N", "nutriente": "N", "ley": 0.46, "precio_kg": 3000, "bulto": 50},
-    "nitrato_amonio": {"nombre": "Nitrato de amonio", "grado": "26 % N", "nutriente": "N", "ley": 0.26, "precio_kg": 2800, "bulto": 50},
-    "sulfato_amonio": {"nombre": "Sulfato de amonio", "grado": "21 % N + 24 % S", "nutriente": "N", "ley": 0.21, "precio_kg": 2600, "bulto": 50},
-    "dap": {"nombre": "DAP (fosfato diamónico)", "grado": "18-46-0", "nutriente": "P₂O₅", "ley": 0.46, "precio_kg": 3800, "bulto": 50},
-    "roca_fosforica": {"nombre": "Roca fosfórica", "grado": "28 % P₂O₅ total", "nutriente": "P₂O₅", "ley": 0.28, "precio_kg": 1200, "bulto": 50},
-    "kcl": {"nombre": "Cloruro de potasio (KCl)", "grado": "60 % K₂O", "nutriente": "K₂O", "ley": 0.60, "precio_kg": 3200, "bulto": 50},
-    "sop": {"nombre": "Sulfato de potasio", "grado": "50 % K₂O + 17 % S", "nutriente": "K₂O", "ley": 0.50, "precio_kg": 6000, "bulto": 50},
-    "kieserita": {"nombre": "Kieserita", "grado": "25 % MgO + 20 % S", "nutriente": "MgO", "ley": 0.25, "precio_kg": 2800, "bulto": 50},
+    "urea": {"nombre": "Urea", "grado": "46 % N", "nutriente": "N", "ley": _C["urea"]["N"], "precio_kg": 3000, "bulto": 50},
+    "nitron": {"nombre": "Nitrón (nitrato de amonio cálcico)", "grado": "26 % N", "nutriente": "N", "ley": _C["nitron"]["N"], "precio_kg": 2800, "bulto": 50},
+    "sulfato_amonio": {"nombre": "Sulfato de amonio", "grado": "21 % N + 24 % S", "nutriente": "N", "ley": _C["sulfato_amonio"]["N"], "precio_kg": 2600, "bulto": 50},
+    "dap": {"nombre": "DAP (fosfato diamónico)", "grado": "18-46-0", "nutriente": "P₂O₅", "ley": _C["dap"]["P2O5"], "precio_kg": 3800, "bulto": 50},
+    "roca_fosforica": {"nombre": "Roca fosfórica", "grado": "28 % P₂O₅ total, liberación lenta", "nutriente": "P₂O₅", "ley": 0.28, "precio_kg": 1200, "bulto": 50},
+    "kcl": {"nombre": "Cloruro de potasio (KCl)", "grado": "60 % K₂O", "nutriente": "K₂O", "ley": _C["kcl"]["K2O"], "precio_kg": 3200, "bulto": 50},
+    "sop": {"nombre": "Sulfato de potasio", "grado": "50 % K₂O + 17 % S", "nutriente": "K₂O", "ley": _C["sop"]["K2O"], "precio_kg": 6000, "bulto": 50},
+    "kieserita": {"nombre": "Kieserita (sulfato de magnesio)", "grado": "25 % MgO + 20 % S", "nutriente": "MgO", "ley": _C["kieserita"]["MgO"], "precio_kg": 2800, "bulto": 50},
+    "oxido_magnesio": {"nombre": "Óxido de magnesio", "grado": "88 % MgO · se aplica aparte", "nutriente": "MgO", "ley": _C["oxido_magnesio"]["MgO"], "precio_kg": 4500, "bulto": 25},
+    "borax": {"nombre": "Bórax", "grado": "11 % B", "nutriente": "B", "ley": _C["borax"]["B"], "precio_kg": 9000, "bulto": 25},
     "dolomita": {"nombre": "Cal dolomita", "grado": "≈ 30 % CaO + 18 % MgO", "nutriente": "enmienda", "ley": 1, "precio_kg": 600, "bulto": 50},
     "cal_agricola": {"nombre": "Cal agrícola (CaCO₃)", "grado": "≈ 50 % CaO", "nutriente": "enmienda", "ley": 1, "precio_kg": 550, "bulto": 50},
     "yeso": {"nombre": "Yeso agrícola (sulfato de calcio)", "grado": "20–30 % CaO + 15 % S", "nutriente": "enmienda", "ley": 1, "precio_kg": 700, "bulto": 50},
-    "sulfato_magnesio": {"nombre": "Sulfato de magnesio", "grado": "16 % MgO", "nutriente": "MgO", "ley": 0.16, "precio_kg": 2400, "bulto": 25},
-    "nitrato_calcio": {"nombre": "Nitrato de calcio", "grado": "26 % CaO + 15,5 % N", "nutriente": "CaO", "ley": 0.26, "precio_kg": 4500, "bulto": 25},
-    "borax": {"nombre": "Bórax", "grado": "11 % B", "nutriente": "B", "ley": 0.11, "precio_kg": 9000, "bulto": 25},
-    "acido_borico": {"nombre": "Ácido bórico", "grado": "17 % B", "nutriente": "B", "ley": 0.17, "precio_kg": 14000, "bulto": 25},
-    "fe_edta": {"nombre": "Quelato de hierro (Fe-EDTA)", "grado": "13 % Fe", "nutriente": "Fe", "ley": 0.13, "precio_kg": 38000, "bulto": 1},
-    "fe_eddha": {"nombre": "Quelato de hierro (Fe-EDDHA)", "grado": "6 % Fe", "nutriente": "Fe", "ley": 0.06, "precio_kg": 60000, "bulto": 5},
-    "sulfato_ferroso": {"nombre": "Sulfato ferroso", "grado": "19 % Fe", "nutriente": "Fe", "ley": 0.19, "precio_kg": 5000, "bulto": 25},
-    "sulfato_manganeso": {"nombre": "Sulfato de manganeso", "grado": "31 % Mn", "nutriente": "Mn", "ley": 0.31, "precio_kg": 9000, "bulto": 25},
 }
 
 # Incompatibilidades de mezcla (BT32 §3.8.7, AT466, MC2013).
 INCOMPATIBLES = [
-    ({"urea", "sulfato_amonio", "nitrato_amonio", "dap"}, {"dolomita", "cal_agricola"},
+    ({"urea", "sulfato_amonio", "nitron", "dap"}, {"dolomita", "cal_agricola"},
      "No mezcles la cal con fertilizantes nitrogenados ni fosfóricos: se pierde nitrógeno por volatilización y el fósforo "
      "se vuelve insoluble. Sepáralos al menos 4 semanas (Cenicafé sugiere encalar unos 2 meses antes o después de fertilizar)."),
 ]
@@ -75,8 +70,8 @@ INCOMPATIBLES = [
 TRATAMIENTOS = {
     "nitrogen-N": {
         "nutriente": "N", "fuentes": ["AT478", "BT32", "MC2013"],
-        "levante": {"g_planta": 30, "fracciones": 3, "intervalo": 120, "productos": ["urea", "nitrato_amonio", "sulfato_amonio"]},
-        "produccion": {"fracciones": 2, "intervalo": 180, "productos": ["urea", "nitrato_amonio", "sulfato_amonio"]},
+        "levante": {"g_planta": 30, "fracciones": 3, "intervalo": 120, "productos": ["urea", "nitron", "sulfato_amonio"]},
+        "produccion": {"fracciones": 2, "intervalo": 180, "productos": ["urea", "nitron", "sulfato_amonio"]},
         "como": "Aplica al voleo en el plato del árbol, sin quitar la hojarasca, con el suelo húmedo en los primeros 5–10 cm y "
                 "lluvia probable en los dos meses siguientes. En plantas jóvenes ponlo cerca del tallo sin tocarlo. "
                 "La dosis sale de la materia orgánica del suelo: a menos materia orgánica, más nitrógeno.",
@@ -98,8 +93,8 @@ TRATAMIENTOS = {
     },
     "magnesium-Mg": {
         "nutriente": "MgO", "fuentes": ["AT478", "BT32", "LIB2022"],
-        "levante": {"g_planta": 5, "fracciones": 2, "intervalo": 120, "productos": ["kieserita", "sulfato_magnesio"]},
-        "produccion": {"fracciones": 2, "intervalo": 180, "productos": ["kieserita", "sulfato_magnesio"]},
+        "levante": {"g_planta": 5, "fracciones": 2, "intervalo": 120, "productos": ["kieserita", "oxido_magnesio"]},
+        "produccion": {"fracciones": 2, "intervalo": 180, "productos": ["kieserita", "oxido_magnesio"]},
         "como": "Al suelo, en el plato. Si el pH es menor de 5,0, la caliza dolomítica corrige la acidez y aporta magnesio a la vez. "
                 "Reduce el potasio: compite con el magnesio. La kieserita se puede mezclar con urea, DAP y KCl; el óxido de "
                 "magnesio (88 % MgO), más fino, se aplica por aparte.",
@@ -161,16 +156,17 @@ PRECAUCIONES = {
 # ---------------------------------------------------------------------------
 # Diagnóstico diferencial: preguntas de campo y respuesta esperada por deficiencia.
 # ---------------------------------------------------------------------------
+# Síntomas de cada deficiencia según AT478 (Cenicafé, 2017).
 PREGUNTAS = {
-    "viejas": "¿Los síntomas aparecen primero en las hojas viejas (bajeras)?",
+    "viejas": "¿Los síntomas aparecen primero en las hojas viejas (bajeras o de la zona productiva)?",
     "nuevas": "¿Los síntomas aparecen en hojas nuevas o brotes?",
-    "general": "¿Toda la hoja se pone amarilla de forma pareja, incluidas las nervaduras?",
-    "intervenal": "¿El amarillamiento es entre nervaduras, con las nervaduras verdes?",
-    "bordes": "¿Hay quemazón o necrosis en bordes y puntas de la hoja?",
-    "deformes": "¿Hay hojas nuevas deformes, pequeñas, o brotes muertos?",
-    "bronce": "¿Se ven tonos bronceados o rojizos en hojas viejas?",
-    "moteado": "¿Hay un moteado fino o puntos cloróticos en hojas jóvenes?",
-    "humedo": "¿El suelo se encharca o se encaló recientemente?",
+    "general": "¿La hoja se pone amarilla de forma pareja, incluidas las nervaduras?",
+    "intervenal": "¿El amarillamiento es entre nervaduras, que siguen verdes?",
+    "bordes": "¿Hay necrosis (tejido seco) en la punta y los bordes de la hoja?",
+    "deformes": "¿Hay hojas nuevas curvadas hacia abajo, con bordes ondulados, o brotes y yemas muertos?",
+    "bronce": "¿Hay manchas rojizas en hojas viejas con amarillamiento desigual?",
+    "grandes": "¿Las hojas nuevas salen más grandes de lo normal, verde claro parejo y con nervaduras algo más oscuras?",
+    "humedo": "¿El suelo se encharca, se encaló en exceso o se usa glifosato cerca de la planta?",
 }
 ESPERADO = {
     "nitrogen-N": {"viejas": True, "general": True, "intervenal": False, "nuevas": False},
@@ -179,14 +175,23 @@ ESPERADO = {
     "magnesium-Mg": {"viejas": True, "intervenal": True, "bordes": False},
     "calcium-Ca": {"nuevas": True, "deformes": True, "viejas": False},
     "boron-B": {"nuevas": True, "deformes": True, "viejas": False},
-    "iron-Fe": {"nuevas": True, "intervenal": True, "humedo": True, "moteado": False},
-    "manganese-Mn": {"nuevas": True, "moteado": True, "intervenal": True},
+    "iron-Fe": {"nuevas": True, "intervenal": True, "humedo": True, "grandes": False},
+    "manganese-Mn": {"nuevas": True, "grandes": True, "intervenal": False},
     "healthy": {"general": False, "bordes": False, "deformes": False, "intervenal": False},
 }
 
 # Rangos del análisis de suelo para café (0–20 cm): ver cenicafe.RANGOS_SUELO (Cenicafé, LIB2022 Tabla 54).
 RANGOS_SUELO = cenicafe.RANGOS_SUELO
 DENSIDAD_REFERENCIA = 5000
+
+
+def textos_vigentes(diagnostico):
+    """Reemplaza en memoria la causa y el plan guardados por los textos actuales revisados contra AT478."""
+    from .inference import CAUSES, PLANS
+    clave = clave_de(diagnostico.deficiencia)
+    if clave in CAUSES:
+        diagnostico.causa_probable, diagnostico.plan_accion = CAUSES[clave], PLANS[clave]
+    return diagnostico
 
 
 def clave_de(deficiencia):
@@ -468,7 +473,7 @@ def _paso(inicio, dias, accion, tipo):
 def calendario(clave, diagnostico, opciones, inicio=None):
     inicio = inicio or timezone.localdate()
     pasos = []
-    confirmar = float(diagnostico.confianza or 0) < 65
+    confirmar = confianza_baja(diagnostico)
     pasos.append(_paso(inicio, 0, "Verifica los síntomas en campo (preguntas del diagnóstico diferencial) y toma una foto "
                                   "de referencia con la misma luz." + (" La confianza es baja: toma muestra de suelo y "
                                   "tejido antes de aplicar al suelo." if confirmar else ""), "control"))
@@ -494,20 +499,17 @@ def calendario(clave, diagnostico, opciones, inicio=None):
             pasos.append(_paso(inicio, primera + n * op["intervalo"],
                                f"Fracción {n + 1}/{op['fracciones']} al suelo: {fmt(principal['kg_area'])} kg de {principal['nombre']} "
                                f"({fmt(principal['g_planta'])} g por planta).", "edafica"))
-    _, maximo = _semanas(diagnostico.tiempo_recuperacion)
-    pasos.append(_paso(inicio, 21, "Toma una foto de seguimiento de hojas nuevas: la IA la compara con el diagnóstico inicial.", "control"))
-    if maximo:
-        pasos.append(_paso(inicio, maximo * 7, "Evalúa la efectividad. Si no hay mejora, marca el tratamiento como "
-                                               "insuficiente y revisa suelo, drenaje y raíces.", "control"))
-    pasos.append(_paso(inicio, 120, "Toma una muestra de suelo (3–4 meses después de la última fertilización) y, si la deficiencia persiste, una de tejido foliar para ajustar el plan.", "control"))
+    pasos.append(_paso(inicio, 30, "Toma una foto de seguimiento de las hojas nuevas (recordatorio del sistema): la IA la compara con "
+                                   "el diagnóstico inicial. Cenicafé evalúa la fertilización con el diagnóstico visual de las plantas.",
+                       "control"))
+    # Cenicafé (BT32): la muestra de suelo se toma 3 a 4 meses después de la última fertilización.
+    ultima = max((p["dia"] for p in pasos if p["tipo"] in ("edafica", "enmienda")), default=0)
+    m1, m2 = cenicafe.MUESTREO["meses_tras_fertilizar"]
+    pasos.append(_paso(inicio, ultima + m1 * 30, f"Toma una muestra de suelo ({m1}–{m2} meses después de la última fertilización, "
+                                                 "Cenicafé) y, si la deficiencia persiste, una de tejido foliar para ajustar el plan.",
+                       "control"))
     pasos.sort(key=lambda p: p["dia"])
     return pasos
-
-
-def _semanas(texto):
-    import re
-    numeros = [int(n) for n in re.findall(r"\d+", texto or "")]
-    return (numeros[0], numeros[-1]) if numeros else (0, 0)
 
 
 # ---------------------------------------------------------------------------
@@ -561,14 +563,49 @@ def diferencial(diagnostico):
 # Prioridad
 # ---------------------------------------------------------------------------
 
+def severidad(diagnostico):
+    """Severidad de Cenicafé (LIB2022 Tabla 56): según la frecuencia de los síntomas en el lote que reporta el productor."""
+    frecuencia = (diagnostico.verificacion or {}).get("frecuencia", "")
+    opciones = [{"id": c, "texto": etiqueta, "severidad": sev} for c, etiqueta, sev, _ in cenicafe.FRECUENCIA_SINTOMAS]
+    if clave_de(diagnostico.deficiencia) == "healthy":
+        return {"nivel": "No aplica", "texto": None, "evaluada": True, "frecuencia": frecuencia, "opciones": []}
+    nivel, texto = cenicafe.severidad_por_frecuencia(frecuencia)
+    return {"nivel": nivel, "texto": texto, "evaluada": nivel != cenicafe.SIN_EVALUAR, "frecuencia": frecuencia,
+            "opciones": opciones}
+
+
+def confianza_alta(diagnostico):
+    """v4 usa su nivel calibrado (alta ≥ 99,9 %); EfficientNet conserva el umbral de 85 %."""
+    if getattr(diagnostico, "es_v4", False):
+        return diagnostico.nivel_confianza == "alta"
+    return float(diagnostico.confianza or 0) >= 85
+
+
+def confianza_baja(diagnostico):
+    """v4: nivel calibrado «baja» (< 95 %); EfficientNet: menos de 65 %."""
+    if getattr(diagnostico, "es_v4", False):
+        return diagnostico.nivel_confianza == "baja"
+    return float(diagnostico.confianza or 0) < 65
+
+
 def prioridad(diagnostico, clave, suelo=None):
+    """Orden de atención del sistema (no es una cifra de Cenicafé): suma criterios que se muestran como razones."""
     if clave == "healthy":
         return {"nivel": "Baja", "puntaje": 10, "razones": ["No se detecta deficiencia."]}
     puntos, razones = 0, []
-    sev = {"Inicial": 15, "Moderada": 30, "Avanzada": 45}.get(diagnostico.severidad, 30)
-    puntos += sev
-    razones.append(f"Severidad {diagnostico.severidad.lower()}")
-    if float(diagnostico.confianza or 0) >= 85:
+    sev = severidad(diagnostico)["nivel"]
+    if sev == "Deficiencia severa":
+        puntos += 40
+        razones.append("Síntomas muy frecuentes en el lote (deficiencia severa, Cenicafé)")
+    elif sev == "Deficiencia latente":
+        puntos += 25
+        razones.append("Síntomas ocasionales en el lote (deficiencia latente, Cenicafé)")
+    elif sev == "Sin deficiencia general":
+        razones.append("Síntomas aislados en el lote")
+    else:
+        puntos += 15
+        razones.append("Frecuencia en el lote sin evaluar")
+    if confianza_alta(diagnostico):
         puntos += 15
         razones.append("Diagnóstico con confianza alta")
     if diagnostico.lote and diagnostico.lote.estado == "enfermo":
@@ -617,16 +654,20 @@ def efectividad(diagnostico):
     inicial, ultimo = serie[0], serie[-1]
     dp = (ultimo["prob"] or 0) - (inicial["prob"] or 0)
     ds = (ultimo["sano"] or 0) - (inicial["sano"] or 0) if inicial["sano"] is not None and ultimo["sano"] is not None else 0
-    semanas = (timezone.now() - diagnostico.iniciado_en).days / 7
-    _, maximo = _semanas(diagnostico.tiempo_recuperacion)
+    meses = (timezone.now() - diagnostico.iniciado_en).days / 30
+    limite = cenicafe.MUESTREO["meses_tras_fertilizar"][1]
+    # Umbrales del sistema sobre las mediciones de las fotos (probabilidad de la clase y % de tejido sano).
     if ultimo["deficiencia"] == "Planta saludable" or dp <= -20 or ds >= 10:
-        estado, texto = "mejora", "El follaje nuevo muestra recuperación. Mantén el plan y completa las fracciones pendientes."
+        estado, texto = "mejora", "Las fotos muestran menos síntomas. Mantén el plan y completa las fracciones pendientes."
     elif dp >= 10 or ds <= -10:
-        estado, texto = "empeora", "Los síntomas avanzan. Revisa si la aplicación se hizo, el drenaje y el pH; considera análisis de tejido."
+        estado, texto = "empeora", ("Las fotos muestran más síntomas. Revisa si la aplicación se hizo, el drenaje y el pH; "
+                                    "considera un análisis de tejido.")
     else:
-        estado, texto = "estable", "Aún sin cambios claros. Las hojas nuevas tardan 3–6 semanas en reflejar la corrección."
-    if estado != "mejora" and maximo and semanas > maximo:
-        texto += f" Ya pasaron {round(semanas)} semanas (más que el tiempo esperado): marca el tratamiento como insuficiente."
+        estado, texto = "estable", ("Aún sin cambios claros entre las fotos. Compara hojas que brotaron después de la aplicación: "
+                                    "las que ya tenían síntomas no vuelven a verse sanas.")
+    if estado != "mejora" and meses > limite:
+        texto += (f" Ya pasaron más de {limite} meses: Cenicafé evalúa con un análisis de suelo 3–4 meses después de fertilizar; "
+                  "si no hubo mejora, marca el tratamiento como insuficiente.")
     return {"serie": serie, "veredicto": {"estado": estado, "texto": texto,
                                           "delta_prob": round(dp, 1), "delta_sano": round(ds, 1)}}
 
@@ -677,7 +718,8 @@ def plan(diagnostico, inicio=None):
         "precauciones": PRECAUCIONES.get(clave, []) + PRECAUCIONES_GENERALES,
         "incompatibilidades": _incompatibilidades(opciones),
         "calendario": calendario(clave, diagnostico, opciones, inicio),
-        "confirmar_primero": float(diagnostico.confianza or 0) < 65,
+        "confirmar_primero": confianza_baja(diagnostico),
+        "severidad": severidad(diagnostico),
         "aviso": AVISO_LEGAL,
     }
 

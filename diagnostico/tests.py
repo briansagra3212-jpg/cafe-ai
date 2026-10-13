@@ -422,3 +422,112 @@ class MisPreciosTest(TestCase):
         self.assertEqual(self.plan.precios.get("urea"), 9999)
         r = self.client.get(reverse("plan_nutricional", args=[self.finca.pk]))
         self.assertContains(r, "Los precios los controlas tú")
+
+
+class AuditoriaCenicafeTest(TestCase):
+    """Nada inventado: cada dato que muestra la app sale de un documento de Cenicafé o se rotula como criterio del sistema."""
+
+    def setUp(self):
+        self.usuario = User.objects.create_user("auditor", password="clave-segura-123")
+        self.finca = Finca.objects.create(usuario=self.usuario, nombre="La Auditoría", area_ha=2, lotes=2, densidad=7500,
+                                          etapa="produccion")
+        self.finca.sincronizar_lotes()
+
+    def diagnostico(self, deficiencia, **extra):
+        from .models import DiagnosticoHoja
+        return DiagnosticoHoja.objects.create(usuario=self.usuario, finca=self.finca, titulo="prueba", foto="hojas/x.jpg",
+                                              deficiencia=deficiencia, confianza=40, **extra)
+
+    def test_composicion_de_fertilizantes_mc2013_tabla_16(self):
+        c = cenicafe.COMPOSICION_FERTILIZANTES
+        self.assertEqual(c["nitron"]["N"], 0.26)                 # Nitrón 26 % N
+        self.assertEqual(c["oxido_magnesio"]["MgO"], 0.88)       # óxido de magnesio 88 % MgO
+        self.assertEqual(c["kieserita"], {"MgO": 0.25, "S": 0.20})
+        self.assertEqual(c["sop"], {"K2O": 0.50, "S": 0.17})
+        self.assertEqual(c["compuesto_cafe"], {"N": 0.17, "P2O5": 0.06, "K2O": 0.18, "MgO": 0.02, "S": 0.02, "B": 0.002})
+        self.assertNotIn("sulfato_magnesio", agronomia.PRODUCTOS)  # el «sulfato de magnesio 16 %» no está en Cenicafé
+        self.assertEqual(agronomia.PRODUCTOS["nitron"]["ley"], 0.26)
+        self.assertEqual(nutricion.COMPOSICION, {k: c[k] for k in nutricion.FORMULABLES})
+        self.assertNotIn("roca_fosforica", nutricion.COMPOSICION)
+
+    def test_severidad_sale_del_campo_y_no_de_la_confianza(self):
+        d = self.diagnostico("Deficiencia de magnesio")
+        self.assertEqual(agronomia.severidad(d)["nivel"], cenicafe.SIN_EVALUAR)  # confianza 40 % no implica «avanzada»
+        for frecuencia, esperada in (("muy_frecuente", "Deficiencia severa"), ("ocasional", "Deficiencia latente"),
+                                     ("rara", "Sin deficiencia general")):
+            d.verificacion = {"frecuencia": frecuencia}
+            self.assertEqual(agronomia.severidad(d)["nivel"], esperada)   # LIB2022 Tabla 56
+        self.assertEqual(agronomia.severidad(self.diagnostico("Planta saludable"))["nivel"], "No aplica")
+
+    def test_inferencia_no_inventa_severidad_riesgo_ni_recuperacion(self):
+        from . import inference
+        sev, riesgo = inference._severidad_y_riesgo("magnesium-Mg", 40.0)
+        self.assertEqual((sev, riesgo), (cenicafe.SIN_EVALUAR, ""))
+        self.assertFalse(hasattr(inference, "RECOVERY"))
+
+    def test_verificacion_guarda_frecuencia_y_severidad(self):
+        self.client.login(username="auditor", password="clave-segura-123")
+        d = self.diagnostico("Deficiencia de potasio")
+        self.client.post(reverse("detalle", args=[d.pk]), {"accion": "verificacion", "frecuencia": "muy_frecuente", "q_viejas": "si"})
+        d.refresh_from_db()
+        self.assertEqual(d.severidad, "Deficiencia severa")
+        self.assertEqual(d.verificacion, {"viejas": "si", "frecuencia": "muy_frecuente"})
+        r = self.client.get(reverse("detalle", args=[d.pk]))
+        self.assertContains(r, "Severidad (Cenicafé)")
+        self.assertNotContains(r, "Recuperación estimada")
+        self.assertNotContains(r, "chart-proyeccion")
+
+    def test_sintomas_de_at478(self):
+        from .inference import NUTRIENT_INFO
+        self.assertIn("más grandes", NUTRIENT_INFO["manganese-Mn"]["zona"])   # Mn: hojas nuevas más grandes, verde claro
+        self.assertIn("rojizas", NUTRIENT_INFO["phosphorus-P"]["zona"])       # P: manchas rojizas en hojas viejas
+        self.assertIn("Bordes de las hojas nuevas", NUTRIENT_INFO["calcium-Ca"]["zona"])
+        moviles = {k for k, v in NUTRIENT_INFO.items() if v["movilidad"] == "Móvil"}
+        self.assertEqual(moviles, {"nitrogen-N", "phosphorus-P", "potassium-K", "magnesium-Mg"})  # AT478
+        self.assertNotIn("moteado", agronomia.PREGUNTAS)
+        self.assertTrue(agronomia.ESPERADO["manganese-Mn"]["grandes"])
+
+    def test_calendario_muestra_suelo_3_a_4_meses_despues_de_fertilizar(self):
+        d = self.diagnostico("Deficiencia de potasio")
+        pasos = agronomia.plan(d)["calendario"]
+        ultima = max(p["dia"] for p in pasos if p["tipo"] == "edafica")
+        muestreo = next(p for p in pasos if "después de la última fertilización" in p["accion"])
+        self.assertEqual(muestreo["dia"] - ultima, 90)
+
+    def test_epocas_sin_datos_de_lluvia_son_las_de_at424(self):
+        inicio = date(2026, 10, 13)
+        self.assertEqual([(f["fecha"].month, f["fecha"].day) for f in nutricion.fechas_zona_centro(2, inicio)], [(4, 1), (9, 1)])
+        self.assertEqual(sorted(f["fecha"].month for f in nutricion.fechas_zona_centro(3, inicio)), [4, 9, 12])
+        plan = PlanNutricional.objects.create(finca=self.finca, inicio=inicio)
+        datos = nutricion.calcular(plan, {"fuente": "sin_datos", "lluvia": None, "periodo": None, "motivo": "sin_coordenadas"})
+        self.assertFalse(datos["con_lluvia"])
+        self.assertTrue(all(m["lluvia"] is None for m in datos["meses"]))
+        self.assertEqual(len(datos["fracciones"]), plan.fracciones)
+
+    def test_zona_unimodal_ultima_dos_meses_antes_del_fin(self):
+        lluvia = [20, 20, 30, 200, 250, 260, 240, 210, 180, 40, 20, 20]   # lluvias de abril a septiembre
+        fechas, _, _ = nutricion.programar_fechas(lluvia, 2, date(2026, 10, 13))
+        self.assertEqual([f["fecha"].month for f in fechas], [4, 7])     # entrada (abril) y 2 meses antes de septiembre
+        for fr in (2, 3):  # temporada corta: siempre una fecha por fracción
+            fechas, _, _ = nutricion.programar_fechas([20, 20, 30, 250, 250, 40, 40, 30, 20, 20, 20, 20], fr, date(2026, 10, 13))
+            self.assertEqual(len(fechas), fr)
+
+    def test_reparto_de_at424(self):
+        # 3 aplicaciones: urea en las tres, DAP en una, KCl y kieserita en dos (AT424)
+        self.assertEqual(nutricion._reparto("urea", 3), [1 / 3] * 3)
+        self.assertEqual(nutricion._reparto("dap", 3), [1.0, 0.0, 0.0])
+        self.assertEqual(nutricion._reparto("kcl", 3), [0.5, 0.5, 0.0])
+        self.assertEqual(nutricion._reparto("kieserita", 3), [0.5, 0.5, 0.0])
+
+    def test_precios_sin_fuente_se_rotulan(self):
+        self.client.login(username="auditor", password="clave-segura-123")
+        r = self.client.get(reverse("plan_nutricional", args=[self.finca.pk]))
+        self.assertContains(r, "Sin precio oficial")   # kieserita, bórax, Nitrón… no los reporta el DANE
+
+    def test_panel_no_cuenta_planta_saludable_como_deficiencia(self):
+        self.client.login(username="auditor", password="clave-segura-123")
+        self.diagnostico("Planta saludable")
+        self.diagnostico("Deficiencia de boro")
+        r = self.client.get(reverse("panel"))
+        self.assertEqual([f["deficiencia"] for f in r.context["frecuentes"]], ["Boro"])
+        self.assertNotContains(r, "EN VIVO")

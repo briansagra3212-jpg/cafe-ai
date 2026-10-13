@@ -214,16 +214,15 @@ class CabecerasYCsrfTest(SeguridadBase):
         nonce = csp.split("nonce-")[1].split("'")[0]
         self.assertContains(r, f'nonce="{nonce}"')
 
-    def test_scripts_externos_llevan_integridad(self):
+    def test_sin_scripts_externos(self):
+        """Chart.js y Leaflet se sirven desde static/vendor (copias verificadas con su SHA-384): ningún script de terceros."""
         self.client.login(username="ana", password=CLAVE)
         r = self.client.get(reverse("finca_detalle", args=[self.finca.pk]))
-        encontrados = 0
-        for linea in r.content.decode().splitlines():
-            if "cdnjs.cloudflare.com" in linea:
-                encontrados += 1
-                self.assertIn('integrity="sha384-', linea)
-                self.assertIn("crossorigin", linea)
-        self.assertGreater(encontrados, 0)
+        html = r.content.decode()
+        self.assertNotRegex(html, r'<script[^>]+src="https?://')
+        self.assertIn("vendor/chartjs/chart.umd.min.js", html)
+        self.assertIn("vendor/leaflet/leaflet.min.js", html)
+        self.assertNotIn("cdnjs", r["Content-Security-Policy"])
 
     def test_csrf_obligatorio(self):
         c = Client(enforce_csrf_checks=True)

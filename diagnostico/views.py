@@ -1,7 +1,5 @@
 import hashlib
 import json
-import math
-import re
 
 from django.conf import settings
 from django.contrib.auth import login
@@ -18,16 +16,37 @@ import logging
 
 from django.http import Http404
 
-from . import agronomia, ciclo, geocoding, nutricion, precios
+from . import agronomia, cenicafe, ciclo, geocoding, nutricion, precios
 from .seguridad import ip_cliente, limitar
 from .auth_forms import RegistroForm
 from .forms import AnalisisSueloForm, AplicacionForm, DiagnosticoHojaForm, FincaForm, SeguimientoFotoForm
 from . import inference
-from .inference import DISPLAY_LABELS, NUTRIENT_INFO, classify_leaf, prediction_metrics, resolver_modelo
+from .inference import DISPLAY_LABELS, NUTRIENT_INFO, SinHojaError, classify_leaf, prediction_metrics, resolver_modelo
 from .models import AnalisisSuelo, Aplicacion, DiagnosticoHoja, Finca, Lote, PlanNutricional, SeguimientoFoto
 
 
 seguridad = logging.getLogger("seguridad")
+
+
+def service_worker(request):
+    """/sw.js: en la raíz para que el service worker controle todo el sitio (no sólo /static/)."""
+    ruta = settings.BASE_DIR / "static" / "js" / "sw.js"
+    respuesta = HttpResponse(ruta.read_text(encoding="utf-8"), content_type="application/javascript; charset=utf-8")
+    respuesta["Cache-Control"] = "no-cache"
+    respuesta["Service-Worker-Allowed"] = "/"
+    return respuesta
+
+
+def favicon(request):
+    """/favicon.ico: los navegadores lo piden aunque la página declare otro ícono; evita el 404 en la consola."""
+    respuesta = HttpResponse((settings.BASE_DIR / "static" / "img" / "app" / "icono-192.png").read_bytes(), content_type="image/png")
+    respuesta["Cache-Control"] = "public, max-age=604800"
+    return respuesta
+
+
+def sin_conexion(request):
+    """Página que el service worker muestra cuando el teléfono no alcanza el servidor de Café AI."""
+    return render(request, "offline.html")
 
 
 def registro(request):
@@ -53,11 +72,28 @@ def subir_hoja(request):
               .prefetch_related("lista_lotes"))
     if request.method == "POST":
         form = DiagnosticoHojaForm(request.POST, request.FILES, usuario=request.user)
+        es_fetch = request.headers.get("x-requested-with") == "fetch"
+        resultado = None
         if form.is_valid():
+            modelo = resolver_modelo(form.cleaned_data["modelo"])
+            try:
+                resultado = classify_leaf(request.FILES["foto"], modelo)
+            except SinHojaError as error:
+                # No hay hoja en la foto: se avisa en lugar de inventar un diagnóstico (y en lugar de un error 500).
+                if es_fetch:
+                    return JsonResponse({"ok": False, "sin_hoja": True, "mensaje": str(error)})
+                form.add_error("foto", str(error))
+            except Exception:
+                logging.getLogger("django.request").exception("Fallo al analizar la imagen subida")
+                mensaje = "No se pudo analizar esta imagen. Prueba con otra foto (JPG o PNG) tomada con buena luz."
+                if es_fetch:
+                    return JsonResponse({"ok": False, "error_analisis": True, "mensaje": mensaje})
+                form.add_error("foto", mensaje)
+        if resultado is not None:
             diagnostico = form.save(commit=False)
             diagnostico.usuario = request.user
-            diagnostico.modelo = resolver_modelo(form.cleaned_data["modelo"])
-            for campo, valor in classify_leaf(request.FILES["foto"], diagnostico.modelo).items():
+            diagnostico.modelo = modelo
+            for campo, valor in resultado.items():
                 setattr(diagnostico, campo, valor)
             diagnostico.proxima_revision = timezone.localdate() + timedelta(days=21)
             diagnostico.cronograma = agronomia.plan(diagnostico)["calendario"]
@@ -66,14 +102,16 @@ def subir_hoja(request):
                 # La pantalla de análisis muestra el resultado real antes de ir al diagnóstico.
                 principales = sorted(diagnostico.probabilidades.items(), key=lambda kv: kv[1], reverse=True)[:3]
                 return JsonResponse({
+                    "ok": True,
                     "url": reverse("detalle", args=[diagnostico.pk]),
                     "deficiencia": diagnostico.deficiencia,
                     "confianza": float(diagnostico.confianza),
                     "principales": [{"nombre": DISPLAY_LABELS.get(k, k), "prob": round(v, 1)} for k, v in principales],
                 })
             return redirect("detalle", pk=diagnostico.pk)
-        if request.headers.get("x-requested-with") == "fetch":
-            return JsonResponse({"errores": True}, status=400)
+        if es_fetch:
+            errores = [str(m) for lista in form.errors.values() for m in lista]
+            return JsonResponse({"ok": False, "errores": True, "mensaje": " ".join(errores) or "Revisa los datos del formulario."})
     else:
         seleccion = request.GET.get("finca")
         if seleccion is None and fincas and request.GET.get("sin_finca") != "1":
@@ -131,10 +169,26 @@ def panel(request):
         "en_proceso": registros.filter(estado=DiagnosticoHoja.EN_PROCESO).count(),
         "insuficientes": registros.filter(estado=DiagnosticoHoja.INSUFICIENTE).count(),
         "resueltos": registros.filter(estado=DiagnosticoHoja.RESUELTO).count(),
-        "frecuentes": registros.values("deficiencia").annotate(total=Count("id")).order_by("-total")[:5],
+        "frecuentes": _frecuentes(registros),
         "proximos": registros.filter(proxima_revision__isnull=False, proxima_revision__lte=timezone.localdate() + timedelta(days=7)).order_by("proxima_revision")[:5],
+        "hoy": timezone.localdate(),
+        "v4": inference.v4_disponible(),
     }
     return render(request, "diagnostico/panel.html", context)
+
+
+def _frecuentes(registros):
+    """Deficiencias más diagnosticadas (sin «Planta saludable»), con su porcentaje sobre las deficiencias."""
+    conteo = {}
+    for valor, n in registros.values_list("deficiencia").annotate(n=Count("id")):
+        clave = agronomia.clave_de(valor) or valor   # agrupa etiquetas antiguas en inglés («boron-B») con las actuales
+        if clave != "healthy":
+            conteo[clave] = conteo.get(clave, 0) + n
+    total = sum(conteo.values()) or 1
+    mayor = max(conteo.values(), default=1)
+    filas = sorted(conteo.items(), key=lambda kv: (-kv[1], kv[0]))[:6]
+    return [{"deficiencia": DISPLAY_LABELS.get(c, c).replace("Deficiencia de ", "").capitalize(), "total": n,
+             "pct": round(n * 100 / total), "altura": round(n * 100 / mayor)} for c, n in filas]
 
 
 @login_required
@@ -171,9 +225,15 @@ def detalle(request, pk):
                     seguimiento.confianza = resultado["confianza"]
                     seguimiento.probabilidades = resultado["probabilidades"]
                     seguimiento.analisis_imagen = resultado["analisis_imagen"]
+                except SinHojaError as error:
+                    request.session["seguimiento_mensaje"] = str(error)
+                    return redirect(f"{reverse('detalle', args=[pk])}#seguimiento")
                 except Exception:
                     pass  # la foto se guarda aunque el análisis falle
                 seguimiento.save()
+            else:
+                request.session["seguimiento_mensaje"] = " ".join(str(m) for lista in form.errors.values() for m in lista)
+            return redirect(f"{reverse('detalle', args=[pk])}#seguimiento")
         elif request.POST.get("accion") == "update_notes":
             diagnostico.notas = request.POST.get("notas", "")[:5000]
             diagnostico.save(update_fields=["notas"])
@@ -182,7 +242,11 @@ def detalle(request, pk):
                 clave: request.POST[f"q_{clave}"] for clave in agronomia.PREGUNTAS
                 if request.POST.get(f"q_{clave}") in ("si", "no")
             }
-            diagnostico.save(update_fields=["verificacion"])
+            frecuencia = request.POST.get("frecuencia")
+            if frecuencia in {c for c, *_ in cenicafe.FRECUENCIA_SINTOMAS}:
+                diagnostico.verificacion["frecuencia"] = frecuencia
+            diagnostico.severidad = agronomia.severidad(diagnostico)["nivel"]
+            diagnostico.save(update_fields=["verificacion", "severidad"])
             return redirect(f"{reverse('detalle', args=[pk])}#diferencial")
         elif request.POST.get("accion") == "regenerar_plan":
             hechos = {p.get("accion") for p in diagnostico.cronograma if p.get("completado")}
@@ -210,10 +274,12 @@ def detalle(request, pk):
                 diagnostico.lote.save(update_fields=["estado", "actualizado_en"])
         return redirect("detalle", pk=pk)
     _completar_analitica(diagnostico)
+    agronomia.textos_vigentes(diagnostico)
     plan = agronomia.plan(diagnostico, inicio=agronomia.inicio_de(diagnostico))
     return render(request, "diagnostico/detalle.html", {
         "diagnostico": diagnostico,
         "followup_form": SeguimientoFotoForm(),
+        "seguimiento_mensaje": request.session.pop("seguimiento_mensaje", None),
         "graficas": _datos_graficas(diagnostico),
         "nutriente": _nutriente(diagnostico),
         "plan": plan,
@@ -263,33 +329,6 @@ def _completar_analitica(diagnostico):
     diagnostico.save(update_fields=["probabilidades", "analisis_imagen", "tiempo_inferencia_ms"])
 
 
-def _semanas_recuperacion(texto):
-    numeros = [int(n) for n in re.findall(r"\d+", texto or "")]
-    return (numeros[0], numeros[-1]) if numeros else (0, 0)
-
-
-def _proyeccion(diagnostico):
-    """Curva logística estimada del índice de salud foliar durante la recuperación."""
-    minimo, maximo = _semanas_recuperacion(diagnostico.tiempo_recuperacion)
-    inicio = diagnostico.analisis_imagen.get("composicion", {}).get("sano")
-    if inicio is None:
-        inicio = {"Inicial": 75, "Moderada": 58, "Avanzada": 40}.get(diagnostico.severidad, 58)
-    inicio = max(min(float(inicio), 95), 20)
-    semanas = list(range(0, max(maximo, 4) + 3))
-    if not maximo:
-        plano = [round(inicio, 1)] * len(semanas)
-        return {"semanas": semanas, "rapida": plano, "lenta": plano, "esperada": plano}
-
-    def curva(duracion):
-        base = 1 / (1 + math.exp(3))
-        return [round(inicio + (96 - inicio) * (1 / (1 + math.exp(-6 * (s / duracion - 0.5))) - base) / (1 - 2 * base), 1)
-                if s <= duracion else 96.0 for s in semanas]
-
-    rapida, lenta = curva(minimo), curva(maximo)
-    return {"semanas": semanas, "rapida": rapida, "lenta": lenta,
-            "esperada": [round((a + b) / 2, 1) for a, b in zip(rapida, lenta)]}
-
-
 def _datos_graficas(diagnostico):
     probabilidades = diagnostico.probabilidades or {}
     clases = sorted(
@@ -320,10 +359,11 @@ def _datos_graficas(diagnostico):
         "clases": clases,
         "metricas": prediction_metrics(probabilidades),
         "imagen": diagnostico.analisis_imagen or {},
-        "proyeccion": _proyeccion(diagnostico),
         "historial_finca": historial_finca,
         "resumen_finca": resumen_finca,
         "confianza": float(diagnostico.confianza),
+        # El modelo v4 se calibró con sus propios umbrales (alta ≥ 99,9 %, media ≥ 95 %); EfficientNet usa 85 / 65 %.
+        "umbrales": {"media": 95.0, "alta": 99.9} if diagnostico.es_v4 else {"media": 65.0, "alta": 85.0},
     }
 
 
@@ -603,7 +643,7 @@ def _filas_precios(plan, datos):
         referencia = precios.precio_referencia(codigo, base["precio_kg"])
         propio = plan.precios.get(codigo)
         filas.append({"codigo": codigo, "nombre": base["nombre"], "grado": base["grado"], "referencia": referencia,
-                      "origen": info["origen"].get(codigo, "estimado"), "propio": propio,
+                      "origen": info["origen"].get(codigo, "sin_fuente"), "propio": propio,
                       "efectivo": propio or referencia, "es_cal": codigo in ("cal_agricola", "dolomita"),
                       "habilitado": codigo in datos["productos"] or codigo not in datos["catalogo"]})
     return filas
@@ -650,11 +690,11 @@ def precios_actualizar(request, pk):
 def plan_pronostico(request, pk):
     finca_obj = get_object_or_404(Finca, pk=pk, usuario=request.user)
     if not finca_obj.tiene_mapa:
-        return JsonResponse({"error": "sin_coordenadas"}, status=404)
+        return JsonResponse({"error": "sin_coordenadas"})
     try:
         ventana = nutricion.ventana_aplicacion(nutricion.pronostico(finca_obj.latitud, finca_obj.longitud))
     except Exception:
-        return JsonResponse({"error": "sin_conexion"}, status=503)
+        return JsonResponse({"error": "sin_conexion"})
     return JsonResponse(ventana)
 
 

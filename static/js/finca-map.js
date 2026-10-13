@@ -19,6 +19,30 @@
     }),
   };
 
+  /* Sin internet cada mosaico que falla deja un error en la consola. Se comprueba UNA vez (y se recuerda 5 min en la
+     sesión) si los mosaicos responden; si no, el mapa no los pide y sugiere la vista «Plano», que no necesita internet. */
+  const hayMosaicos = (() => {
+    if (navigator.onLine === false) return Promise.resolve(false);
+    try {
+      const [estado, cuando] = (sessionStorage.getItem('cafe-ai-mosaicos') || '').split(':');
+      if (estado && Date.now() - Number(cuando) < 300000) return Promise.resolve(estado === 'si');
+    } catch (e) { /* almacenamiento bloqueado */ }
+    return new Promise((resolver) => {
+      let listo = false;
+      const fin = (ok) => {
+        if (listo) return;
+        listo = true;
+        try { sessionStorage.setItem('cafe-ai-mosaicos', `${ok ? 'si' : 'no'}:${Date.now()}`); } catch (e) { /* sin almacenamiento */ }
+        resolver(ok);
+      };
+      const prueba = new Image();
+      prueba.onload = () => fin(true);
+      prueba.onerror = () => fin(false);
+      setTimeout(() => fin(false), 6000);
+      prueba.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/0/0/0';
+    });
+  })();
+
   function crearMapa(el, plano) {
     const modo = el.dataset.mode || 'mini';
     const interactivo = modo !== 'mini';
@@ -28,8 +52,22 @@
       boxZoom: false, keyboard: interactivo, touchZoom: interactivo,
     });
     mapa.attributionControl.setPrefix(false);
-    let capaBase = TILES.satelite().addTo(mapa);
+    let capaBase = null;
     let tipo = 'satelite';
+    hayMosaicos.then((ok) => {
+      if (ok) {
+        capaBase = TILES[tipo]().addTo(mapa);
+      } else {
+        el.classList.add('sin-mosaicos');
+        const aviso = L.control({ position: 'bottomleft' });
+        aviso.onAdd = () => {
+          const d = L.DomUtil.create('div', 'mapa-sin-internet');
+          d.textContent = 'Sin internet: el mapa satelital no está disponible. Usa la vista «Plano».';
+          return d;
+        };
+        aviso.addTo(mapa);
+      }
+    });
     const capaTerreno = L.layerGroup().addTo(mapa);
     let marcador = null;
     let manija = null;
@@ -45,6 +83,7 @@
       b.title = 'Cambiar entre satélite y mapa';
       L.DomEvent.disableClickPropagation(b);
       b.addEventListener('click', () => {
+        if (!capaBase) return;  // sin internet no hay mosaicos que cambiar
         mapa.removeLayer(capaBase);
         tipo = tipo === 'satelite' ? 'mapa' : 'satelite';
         capaBase = TILES[tipo]().addTo(mapa);

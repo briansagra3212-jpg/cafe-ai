@@ -52,7 +52,8 @@
     // Medidor semicircular de confianza.
     if (canvas('chart-gauge')) {
       const valor = datos.confianza;
-      const color = valor >= 85 ? t.high : valor >= 65 ? t.mid : t.low;
+      const u = datos.umbrales || { media: 65, alta: 85 };
+      const color = valor >= u.alta ? t.high : valor >= u.media ? t.mid : t.low;
       charts.push(new Chart(canvas('chart-gauge'), {
         type: 'doughnut',
         data: { datasets: [{ data: [valor, 100 - valor], backgroundColor: [color, t.grid], borderWidth: 0, borderRadius: [4, 0] }] },
@@ -133,30 +134,6 @@
           plugins: {
             tooltip: { callbacks: { title: (items) => `Intensidad ${items[0].label}–${Number(items[0].label) + 7}`, label: (c) => ` ${c.dataset.label}: ${pct(c.raw)}` } },
           },
-        },
-      }));
-    }
-
-    // Proyección de recuperación: línea esperada + banda rápida/lenta.
-    const proy = datos.proyeccion;
-    if (proy && canvas('chart-proyeccion')) {
-      charts.push(new Chart(canvas('chart-proyeccion'), {
-        type: 'line',
-        data: {
-          labels: proy.semanas.map((s) => (s === 0 ? 'Hoy' : `S${s}`)),
-          datasets: [
-            { label: 'Respuesta rápida', data: proy.rapida, borderWidth: 0, pointRadius: 0, fill: '+1', backgroundColor: t.primarySoft },
-            { label: 'Respuesta lenta', data: proy.lenta, borderWidth: 0, pointRadius: 0, fill: false },
-            { label: 'Esperada', data: proy.esperada, borderColor: t.primary, borderWidth: 2, pointRadius: (c) => (c.dataIndex === 0 ? 5 : 0), pointBackgroundColor: t.primary, pointHoverRadius: 5, tension: 0.35, fill: false },
-          ],
-        },
-        options: {
-          interaction: { mode: 'index', intersect: false },
-          scales: {
-            x: { grid: { display: false }, border: { color: t.axis }, ticks: { color: t.axis } },
-            y: { min: 0, max: 100, grid: { color: t.grid }, border: { display: false }, ticks: { color: t.axis, stepSize: 25, callback: (v) => `${v}` } },
-          },
-          plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${c.raw}` } } },
         },
       }));
     }

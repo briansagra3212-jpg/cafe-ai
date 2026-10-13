@@ -1,0 +1,26 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161616">
+  <title>Página no encontrada | Café AI</title>
+  <link rel="icon" type="image/png" href="{% static 'img/app/icono-192.png' %}">
+  <style>
+    body{min-height:100vh;display:grid;place-items:center;margin:0;padding:24px;background:#f4f4f4;color:#161616;font-family:'IBM Plex Sans',system-ui,sans-serif}
+    main{max-width:420px}
+    img{width:64px;height:64px;border-radius:14px}
+    h1{margin:16px 0 8px;font-weight:400;font-size:26px}
+    p{color:#525252;line-height:1.55}
+    a{display:inline-block;margin-top:10px;padding:12px 18px;background:#0f62fe;color:#fff;text-decoration:none;font-weight:600}
+  </style>
+</head>
+<body>
+  <main>
+    <img src="{% static 'img/app/icono-192.png' %}" alt="">
+    <h1>No encontramos esta página</h1>
+    <p>El enlace puede estar mal escrito o el registro ya no existe.</p>
+    <a href="/panel/">Ir al panel</a>
+  </main>
+</body>
+</html>

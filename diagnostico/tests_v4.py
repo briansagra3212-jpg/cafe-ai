@@ -88,6 +88,36 @@ class FuncionesPurasTest(unittest.TestCase):
         self.assertEqual(out.shape, (448, 448, 3))
 
 
+class SinDeteccionTest(unittest.TestCase):
+    """Si el detector no encuentra hojas NO se clasifica la foto completa (daría un diagnóstico para cualquier imagen):
+    el motor responde «sin_hoja» y el aplicativo le pide otra foto al usuario, sin error 500."""
+
+    def motor_sin_hojas(self):
+        motor = ia_v4.MotorV4.__new__(ia_v4.MotorV4)
+        motor._lock = __import__("threading").Lock()
+        motor.min_hoja, motor.lado_cls, motor.t_alta, motor.t_media, motor.tta = 40, 448, 0.999, 0.95, False
+        motor.nombres, motor.dispositivo = NOMBRES, "cpu"
+        motor._cargar = lambda: None
+        motor.detectar = lambda img: (np.zeros((0, 4)), np.zeros(0))
+        motor.clasificar = mock.Mock(side_effect=AssertionError("no debe clasificar sin hojas"))
+        return motor
+
+    def test_sin_hojas_no_se_clasifica(self):
+        for modo in ("hoja", "planta", "auto"):
+            r = self.motor_sin_hojas().analizar(np.zeros((300, 400, 3), np.uint8), modo)
+            self.assertTrue(r["sin_hoja"], modo)
+            self.assertEqual(r["hojas"], [])
+
+    def test_inferencia_avisa_sin_hoja(self):
+        motor = self.motor_sin_hojas()
+        b = io.BytesIO()
+        Image.new("RGB", (200, 150), (90, 90, 90)).save(b, "JPEG")
+        with mock.patch.object(inference, "motor_v4", return_value=motor),                 mock.patch.object(inference, "v4_disponible", return_value=True):
+            with self.assertRaises(inference.SinHojaError) as error:
+                inference.classify_leaf(io.BytesIO(b.getvalue()), "v4_planta")
+        self.assertIn("No se detectaron hojas", str(error.exception))
+
+
 class ConfiguracionV4Test(unittest.TestCase):
     def test_rutas_de_la_configuracion(self):
         carpeta = Path(settings.MODEL_V4_DIR)
@@ -165,6 +195,11 @@ class FlujoV4Test(TestCase):
         # el detalle dibuja las cajas y explica el nivel de confianza
         r = self.client.get(reverse("detalle", args=[d.pk]))
         self.assertContains(r, "v4-box")
+        # las posiciones van con punto decimal: con coma (formato es-CO) el navegador ignora el estilo
+        self.assertContains(r, "left:5.0%")
+        # el medidor usa los umbrales del v4, no los de EfficientNet (si no, 97 % saldría "Alta" junto a "confianza media")
+        self.assertContains(r, "Alta ≥ 99,9 %")
+        self.assertNotContains(r, "Alta ≥ 85 %")
         self.assertContains(r, "Confianza")
         self.assertContains(r, "IA V4 · YOLO11 · 2 HOJAS")
         # el reporte PDF se genera

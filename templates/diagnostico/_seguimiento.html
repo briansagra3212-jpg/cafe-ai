@@ -16,6 +16,9 @@
     <img src="{{ item.foto.url }}" alt="Seguimiento del {{ item.creada_en|date:'d M Y' }}">
     <figcaption>{{ item.creada_en|date:'d M Y' }}{% if item.nota %} · {{ item.nota }}{% endif %}
       {% if item.deficiencia %}<span class="followup-ia">IA: {{ item.deficiencia }} · {{ item.confianza|floatformat:1 }} %{% if item.analisis_imagen.composicion %} · {{ item.analisis_imagen.composicion.sano|floatformat:0 }} % sano{% endif %}</span>{% endif %}</figcaption>
-  </figure>{% empty %}<p class="muted">Aún no hay fotos de seguimiento. Sube una 3 semanas después de aplicar: la IA la analiza y calcula si el tratamiento funciona.</p>{% endfor %}</div>
-  <form class="followup-upload" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="accion" value="add_followup">{{ followup_form.foto }}{{ followup_form.nota }}<button class="button button-outline" type="submit">Añadir y analizar foto</button></form>
+  </figure>{% empty %}<p class="muted">Aún no hay fotos de seguimiento. Después de aplicar, fotografía las hojas que brotan: la IA analiza cada foto y compara si los síntomas disminuyen.</p>{% endfor %}</div>
+  {% if seguimiento_mensaje %}<div class="aviso-foto" role="alert"><b>!</b><p>{{ seguimiento_mensaje }}</p></div>{% endif %}
+  <form class="followup-upload" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="accion" value="add_followup">
+    <label class="button button-outline boton-camara"><input type="file" accept="image/*" capture="environment" data-camara-para="#id_foto" hidden>📷 Tomar foto</label>
+    {{ followup_form.foto }}{{ followup_form.nota }}<button class="button button-outline" type="submit">Añadir y analizar foto</button></form>
 </section>

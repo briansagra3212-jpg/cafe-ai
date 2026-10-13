@@ -7,6 +7,9 @@ from .seguridad import LoginSeguro
 urlpatterns = [
     path("login/", LoginSeguro.as_view(), name="login"),
     path("registro/", views.registro, name="registro"),
+    path("sw.js", views.service_worker, name="service_worker"),
+    path("favicon.ico", views.favicon, name="favicon"),
+    path("offline/", views.sin_conexion, name="sin_conexion"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("subir/", views.subir_hoja, name="subir"),
     path("panel/", views.panel, name="panel"),

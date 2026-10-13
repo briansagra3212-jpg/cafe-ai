@@ -13,7 +13,7 @@
       <ul class="pn-fuentes">
         <li class="{% if d.sin_suelo == d.lotes|length %}is-off{% endif %}"><i aria-hidden="true">▤</i><span><b>Suelo</b>{% if d.sin_suelo == d.lotes|length %}Sin análisis: dosis de referencia{% elif d.sin_suelo %}{{ d.con_suelo }} de {{ d.lotes|length }} lotes con análisis{% else %}Análisis en todos los lotes{% endif %}</span></li>
         <li class="{% if not plan.incluir_diagnosticos %}is-off{% endif %}"><i aria-hidden="true">◎</i><span><b>Diagnósticos IA</b>{% if not plan.incluir_diagnosticos %}Desactivados{% elif d.con_diagnostico %}{{ d.con_diagnostico }} lote{{ d.con_diagnostico|pluralize }} con ajuste{% else %}Sin deficiencias activas{% endif %}</span></li>
-        <li class="{% if d.clima.fuente != 'open-meteo' %}is-off{% endif %}"><i aria-hidden="true">☂</i><span><b>Clima</b>{% if d.clima.fuente == 'open-meteo' %}Lluvia real {{ d.clima.periodo }}{% else %}Patrón de referencia{% endif %}</span></li>
+        <li class="{% if d.clima.fuente != 'open-meteo' %}is-off{% endif %}"><i aria-hidden="true">☂</i><span><b>Clima</b>{% if d.con_lluvia %}Lluvia real {{ d.clima.periodo }}{% else %}Sin datos · épocas de Cenicafé (AT424){% endif %}</span></li>
         <li><i aria-hidden="true">◈</i><span><b>Etapa</b>{% if d.juvenil %}{{ finca.get_etapa_display }}{% if d.base %} · {{ d.edad_meses }} meses{% endif %}{% else %}Producción · {{ plan.cargas_ha|floatformat:"-1" }} cargas/ha{% endif %}</span></li>
         <li><i aria-hidden="true">☼</i><span><b>Sombra · densidad</b>{{ finca.get_sombra_display|truncatechars:22 }} · {{ finca.densidad|miles }} pl/ha</span></li>
       </ul>
@@ -62,6 +62,7 @@
         <p class="pn-vacio">Agrega la ubicación de la finca para usar el pronóstico de lluvia. <a href="{% url 'finca_editar' finca.pk %}">Editar finca</a></p>{% endif %}
       </div>
       <ul class="pn-leyenda-dias"><li><i class="e-ideal"></i>Ideal</li><li><i class="e-aceptable"></i>Aceptable</li><li><i class="e-espera"></i>Suelo seco</li><li><i class="e-no"></i>No aplicar</li></ul>
+      <p class="pn-nota">Cenicafé: abona con el suelo húmedo en los primeros 5–10 cm y lluvia probable en los dos meses siguientes. El semáforo usa el pronóstico de Open-Meteo con criterios del sistema: <b>ideal</b> si llovió ≥ 5 mm en los 3 días previos o se esperan 2–15 mm; <b>no aplicar</b> si se esperan ≥ 30 mm en 48 h (riesgo de lavado).</p>
     </article>
   </div>
 
@@ -146,12 +147,17 @@
 
   <!-- 3. Calendario -->
   <section class="plan-section" id="calendario">
-    <div class="section-heading"><div><span class="eyebrow">3 · CALENDARIO CLIMÁTICO</span><h2>Cuándo aplicar, según la lluvia de tu finca</h2></div>
-      <span class="timeline-note">{% if d.clima.fuente == 'open-meteo' %}Lluvia media {{ d.clima.periodo }} · Open-Meteo{% else %}Patrón típico de la zona cafetera{% if finca.tiene_mapa %} (sin conexión){% endif %}{% endif %}</span></div>
+    <div class="section-heading"><div><span class="eyebrow">3 · CALENDARIO</span><h2>{% if d.juvenil %}Cuándo aplicar, según la edad del cultivo{% else %}Cuándo aplicar, según la lluvia de tu finca{% endif %}</h2></div>
+      <span class="timeline-note">{% if d.con_lluvia %}Lluvia media mensual {{ d.clima.periodo }} · Open-Meteo{% else %}Sin datos de lluvia de la finca{% endif %}</span></div>
+    {% if d.con_lluvia %}
     <div class="viz-card pn-clima">
-      <div class="pn-clima-chart" data-clima-chart role="img" aria-label="Lluvia media mensual de los próximos 12 meses con las aplicaciones programadas"></div>
-      <ul class="pn-leyenda pn-leyenda-clima"><li><i class="c-humedo"></i>Mes húmedo (≥ {{ d.umbral }} mm)</li><li><i class="c-normal"></i>Transición</li><li><i class="c-seco"></i>Seco (&lt; 60 mm): no fertilizar</li><li><i class="c-marca"></i>Aplicación</li></ul>
+      <div class="pn-clima-chart" data-clima-chart role="img" aria-label="Lluvia media mensual de los próximos 12 meses en la finca, con las aplicaciones programadas"></div>
+      <ul class="pn-leyenda pn-leyenda-clima"><li><i class="c-humedo"></i>Mes más lluvioso (≥ {{ d.umbral }} mm: 85 % del promedio mensual de tu finca, mínimo 100)</li><li><i class="c-normal"></i>Mes menos lluvioso</li><li><i class="c-marca"></i>Aplicación programada</li></ul>
+      <p class="pn-nota pn-clima-nota">{% if d.juvenil %}En levante y zoca Cenicafé fija las fechas por la edad del cultivo; la lluvia se muestra como referencia.{% else %}Cenicafé (LIB2022): en zonas con dos temporadas de lluvia se abona al iniciar cada periodo húmedo; con una sola, la primera vez con la entrada de las aguas y la última dos meses antes de que terminen. 2 aplicaciones en zonas secas, 3 en las lluviosas (≈ {{ d.lluvia_anual|miles }} mm/año en tu finca).{% endif %}</p>
     </div>
+    {% else %}
+    <div class="plan-alerta"><b>i</b><p>{% if d.clima.motivo == 'sin_coordenadas' %}La finca no tiene ubicación, así que no hay lluvia real que mostrar.{% else %}No fue posible consultar la lluvia histórica de la finca: el servicio de clima (Open-Meteo) no respondió o no hay internet. Se reintenta en unos minutos.{% endif %} Las fechas siguen las épocas de ejemplo de Cenicafé para la zona centro del país (AT424): entre marzo y abril, entre agosto y septiembre y, con tres aplicaciones, en diciembre. {% if d.clima.motivo == 'sin_coordenadas' %}<a class="texto-link" href="{% url 'finca_editar' finca.pk %}">Agregar la ubicación</a>{% endif %}</p></div>
+    {% endif %}
 
     <ol class="pn-timeline">
       {% if d.encalado %}
@@ -213,7 +219,7 @@
   <!-- 5. Compras -->
   <section class="plan-section" id="compras-plan">
     <div class="section-heading"><div><span class="eyebrow">5 · INSUMOS</span><h2>Lista de compras del año</h2></div>
-      <span class="timeline-note">{{ d.economia.costo_total|pesos }} · precios {% if plan.precios %}propios{% else %}{% if d.precios_info.oficial %}oficiales del DANE{% else %}estimados{% endif %}{% endif %}, sin flete</span></div>
+      <span class="timeline-note">{{ d.economia.costo_total|pesos }} · precios {% if plan.precios %}propios y de referencia{% else %}{% if d.precios_info.oficial %}del DANE{% else %}estimados del DANE{% endif %} y de referencia{% endif %}, sin flete · ver <a class="texto-link" href="#precios">Mis precios</a></span></div>
     <div class="viz-card">
       <div class="pn-costos" data-costos></div>
       <div class="tabla-scroll"><table class="viz-table compras-table">
@@ -231,8 +237,9 @@
     {% if precios_mensaje %}<div class="plan-alerta {% if precios_mensaje.ok %}plan-alerta-ok{% else %}plan-alerta-warn{% endif %}"><b>{% if precios_mensaje.ok %}✓{% else %}!{% endif %}</b><p>{{ precios_mensaje.texto }}</p></div>{% endif %}
     {% with pi=d.precios_info %}
     <div class="pn-precios {% if pi.oficial %}es-oficial{% else %}es-estimado{% endif %}">
-      <p>{% if pi.oficial %}<b>Precios oficiales</b> · {{ pi.fuente }} · periodo {{ pi.periodo }} · descargados el {{ pi.actualizado|date:"d/m/Y" }}. Productos que el DANE no reporta (kieserita, sulfato de potasio, bórax…) usan un estimado.
-        {% else %}<b>Precios estimados</b> · referencia {{ pi.periodo }} (mediana nacional del DANE). No hay precios descargados todavía: cuando haya conexión a internet se actualizarán solos o con el botón.{% endif %}
+      <p>{% if pi.oficial %}<b>Precios oficiales</b> · {{ pi.fuente }} · periodo {{ pi.periodo }} · descargados el {{ pi.actualizado|date:"d/m/Y" }}.
+        {% else %}<b>Precios estimados</b> · mediana nacional del DANE, {{ pi.periodo }}. Aún no hay precios descargados: cuando haya conexión a internet se actualizarán solos o con el botón.{% endif %}
+        Los insumos marcados <b>«Sin precio oficial»</b> no los reporta el DANE: el valor es sólo un punto de partida; escribe el de tu almacén.
         Son precios por kg sin flete y varían por municipio; cámbialos en la tabla de abajo.</p>
       <form method="post" action="{% url 'precios_actualizar' finca.pk %}">{% csrf_token %}<button class="button button-outline button-small">Actualizar precios ahora</button></form>
     </div>
@@ -243,7 +250,7 @@
         <tbody>{% for f in filas_precios %}<tr class="{% if f.propio %}es-propio{% endif %}{% if not f.habilitado %} es-apagado{% endif %}">
           <td><b>{{ f.nombre }}</b><small class="pn-sub">{{ f.grado }}{% if not f.habilitado %} · desactivado en Ajustes{% endif %}</small></td>
           <td class="num mono">{{ f.referencia|pesos }}</td>
-          <td><span class="pn-tag {% if f.origen == 'dane' %}pn-tag-ok{% else %}pn-tag-off{% endif %}">{% if f.origen == 'dane' %}DANE{% else %}Estimado{% endif %}</span></td>
+          <td><span class="pn-tag {% if f.origen == 'dane' %}pn-tag-ok{% elif f.origen == 'estimado' %}pn-tag-suelo{% else %}pn-tag-off{% endif %}">{% if f.origen == 'dane' %}DANE{% elif f.origen == 'estimado' %}Estimado DANE{% else %}Sin precio oficial{% endif %}</span></td>
           <td class="num"><span class="pn-input-unidad pn-input-precio"><em>$</em><input type="number" name="precio_{{ f.codigo }}" min="50" max="500000" step="10" value="{{ f.propio|default_if_none:'' }}" placeholder="{{ f.referencia }}" aria-label="Mi precio por kg de {{ f.nombre }}"></span></td>
           <td class="num mono">{{ f.efectivo|pesos }}/kg · {{ f.efectivo|bulto }} por 50 kg</td>
           <td>{% if f.propio %}<button class="button-link" name="accion" value="restablecer:{{ f.codigo }}" formnovalidate>Usar referencia</button>{% endif %}</td></tr>{% endfor %}</tbody>
@@ -262,11 +269,11 @@
       {% csrf_token %}<input type="hidden" name="accion" value="configurar"><input type="hidden" name="volver" value="resumen">
       <div class="pn-config-grid">
         <label class="pn-campo"><span>Producción esperada</span><span class="pn-input-unidad"><input type="number" name="cargas_ha" min="0" max="60" step="0.5" value="{{ plan.cargas_ha|stringformat:'s' }}" {% if finca.etapa == 'levante' %}disabled{% endif %}><em>cargas/ha</em></span>
-          <small>{% if finca.etapa == 'levante' %}La finca está en levante: no se calcula cosecha.{% else %}Sólo sirve para calcular el ingreso y el peso del plan; la dosis la define el análisis de suelo. Carga = 125 kg de café pergamino seco.{% endif %}</small></label>
+          <small>{% if finca.etapa == 'levante' %}La finca está en levante: no se calcula cosecha.{% else %}Dato tuyo: sólo sirve para calcular el ingreso y el peso del plan; la dosis la define el análisis de suelo. Carga = 125 kg de café pergamino seco.{% endif %}</small></label>
         <label class="pn-campo"><span>Precio de la carga</span><span class="pn-input-unidad"><em>$</em><input type="number" name="precio_carga" min="100000" step="10000" value="{{ plan.precio_carga }}"></span><small>Para calcular el peso del plan sobre el ingreso.</small></label>
         <fieldset class="pn-campo"><legend>Fracciones al año</legend>
           <div class="pn-segmentado"><label><input type="radio" name="fracciones" value="2" {% if plan.fracciones == 2 %}checked{% endif %}><span>2</span></label><label><input type="radio" name="fracciones" value="3" {% if plan.fracciones == 3 %}checked{% endif %}><span>3</span></label></div>
-          <small>{% if d.juvenil %}En {{ finca.get_etapa_display|lower }} las fracciones las define la edad del cultivo.{% else %}Cenicafé: 2 en zonas secas o años «El Niño»; 3 en zonas lluviosas. Con ≈ {{ d.lluvia_anual|miles }} mm/año sugiere <b>{{ d.fracciones_recomendadas }}</b>.{% endif %}</small></fieldset>
+          <small>{% if d.juvenil %}En {{ finca.get_etapa_display|lower }} las fracciones las define la edad del cultivo.{% elif d.con_lluvia %}Cenicafé: 2 en zonas secas o años «El Niño»; 3 en zonas lluviosas. Con ≈ {{ d.lluvia_anual|miles }} mm/año sugiere <b>{{ d.fracciones_recomendadas }}</b>.{% else %}Cenicafé: 2 en zonas secas o años «El Niño»; 3 en zonas lluviosas (más de 2.500 mm/año).{% endif %}</small></fieldset>
         <label class="pn-campo pn-switch"><input type="checkbox" name="incluir_diagnosticos" {% if plan.incluir_diagnosticos %}checked{% endif %}><span class="pn-switch-ui" aria-hidden="true"></span><span>Ajustar con los diagnósticos de la IA<small>Sin análisis de suelo, lleva el nutriente de cada deficiencia activa a la dosis de corrección de Cenicafé; el boro sólo entra con deficiencia.</small></span></label>
       </div>
       <details class="pn-productos">
