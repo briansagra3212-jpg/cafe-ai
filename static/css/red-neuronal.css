@@ -1,0 +1,48 @@
+/* ==========================================================================
+   RED NEURONAL · hoja → red de 3 capas → cerebro (inicio de sesión y pantalla de análisis)
+   Línea fina sobre el fondo oscuro; los pulsos recorren la ruta completa con un degradado verde → azul → violeta.
+   ========================================================================== */
+.red-neuronal{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 900ms var(--ease-standard,ease)}
+.red-neuronal.is-lista{opacity:1}
+.rn-svg{display:block;width:100%;height:100%;overflow:visible}
+.auth-intro .red-neuronal{inset:6% 4% auto 4%;height:64%}
+
+.rn-hoja-borde{fill:rgba(66,190,101,.07);stroke:#42be65;stroke-width:1.6;stroke-linejoin:round}
+.rn-hoja-vena{fill:none;stroke:rgba(66,190,101,.62);stroke-width:1.1;stroke-linecap:round}
+.rn-hoja-vena.rn-fina{stroke:rgba(66,190,101,.38);stroke-width:.9}
+.rn-conexiones path{fill:none;stroke-width:.8;opacity:.2}
+.rn-cerebro-silueta{fill:rgba(165,110,255,.06);stroke:#a56eff;stroke-width:1.6;stroke-linejoin:round}
+.rn-cerebro-tallo{fill:none;stroke:rgba(165,110,255,.45);stroke-width:1.4;stroke-linecap:round}
+.rn-surco{fill:none;stroke:#be95ff;stroke-width:1.1;stroke-linecap:round;stroke-opacity:.38;
+  animation:rn-chispa 4.2s ease-in-out infinite;animation-delay:calc(var(--i) * .52s)}
+.rn-neurona{fill:#0b0f16;stroke:currentColor;stroke-width:1.4;
+  animation:rn-latido 4.2s ease-in-out infinite;animation-delay:calc(var(--c) * .5s + var(--i) * .9s)}
+.rn-pulso{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:56 1000;stroke-dashoffset:56;opacity:0;
+  animation:rn-viaje var(--dur) cubic-bezier(.42,.08,.38,1) var(--retraso) infinite}
+.rn-etiquetas text{font:500 10px var(--font-mono,monospace);letter-spacing:.22em;fill:#8d8d8d;opacity:.75}
+
+@keyframes rn-viaje{
+  0%{stroke-dashoffset:56;opacity:0}
+  5%{opacity:1}
+  90%{opacity:1}
+  100%{stroke-dashoffset:-944;opacity:0}
+}
+@keyframes rn-latido{
+  0%,62%,100%{fill:#0b0f16;filter:none}
+  74%{fill:currentColor;filter:drop-shadow(0 0 5px currentColor)}
+}
+@keyframes rn-chispa{
+  0%,55%,100%{stroke-opacity:.34}
+  72%{stroke-opacity:.95}
+}
+
+@media (max-width:760px){.rn-etiquetas{display:none}.auth-intro .red-neuronal{inset:2% 0 auto 0;height:52%}}
+
+/* Pantalla de análisis */
+.neuro-overlay .red-neuronal{inset:0}
+
+@media (prefers-reduced-motion:reduce){
+  .rn-pulso{display:none}
+  .rn-neurona,.rn-surco{animation:none}
+  .red-neuronal{transition:none}
+}

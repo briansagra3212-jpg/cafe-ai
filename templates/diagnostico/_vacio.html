@@ -1,0 +1,27 @@
+{# Estado vacío con ilustración de línea. Parámetros: tipo (hojas|fincas|costos|busqueda), titulo, texto, url, accion, url2, accion2 #}
+<div class="vacio vacio-{{ tipo|default:'hojas' }}">
+  <svg class="vacio-ilustracion" viewBox="0 0 160 120" aria-hidden="true">
+    <ellipse class="vacio-suelo" cx="80" cy="106" rx="54" ry="5"/>
+    {% if tipo == 'fincas' %}
+    <path class="vacio-trazo" d="M18 98c14-20 30-30 46-30s26 10 38 10 22-12 40-12"/>
+    <path class="vacio-trazo vacio-tenue" d="M26 104c18-12 34-16 52-16s30 6 44 6 16-4 22-6"/>
+    <path class="vacio-trazo vacio-tenue" d="M44 82l6-8 6 8M98 76l5-7 5 7M70 90l4-6 4 6"/>
+    <g class="vacio-acento vacio-flota"><path d="M80 22a14 14 0 0 1 14 14c0 11-14 26-14 26S66 47 66 36a14 14 0 0 1 14-14Z"/><circle cx="80" cy="36" r="4.5"/></g>
+    {% elif tipo == 'costos' %}
+    <path class="vacio-trazo" d="M54 22h52v76l-6-4-7 4-6-4-7 4-6-4-7 4-6-4-7 4Z"/>
+    <path class="vacio-trazo vacio-tenue" d="M64 38h32M64 50h24M64 62h28M64 74h18"/>
+    <g class="vacio-acento vacio-flota"><circle cx="108" cy="84" r="13"/><path d="M108 77v14M104 80.5c0-1.6 1.8-2.5 4-2.5s4 .9 4 2.6-2 2.3-4 2.6-4 1-4 2.7 1.8 2.6 4 2.6 4-1 4-2.5"/></g>
+    {% elif tipo == 'busqueda' %}
+    <path class="vacio-trazo vacio-tenue" d="M40 70c6-16 22-24 38-18-4 16-20 24-38 18Z"/>
+    <path class="vacio-trazo vacio-tenue" d="M40 70l26-12"/>
+    <g class="vacio-acento vacio-flota"><circle cx="92" cy="50" r="20"/><path d="M106 64l16 16"/><path d="M84 50h16" class="vacio-pulso"/></g>
+    {% else %}
+    <path class="vacio-trazo" d="M44 84C50 50 80 30 116 30c-2 36-28 62-62 62-4 0-7-1-10-8Z"/>
+    <path class="vacio-trazo vacio-tenue" d="M44 84c18-18 40-36 70-52M64 66l-2-16M64 66l16-2M82 52l-2-14M82 52l16-2M98 40l-1-8M98 40l10-1"/>
+    <g class="vacio-acento"><path class="vacio-esquinas" d="M28 26v-8h8M124 18h8v8M132 94v8h-8M36 102h-8v-8"/><path class="vacio-escaner" d="M30 60h100"/></g>
+    {% endif %}
+  </svg>
+  <h2>{{ titulo }}</h2>
+  {% if texto %}<p>{{ texto }}</p>{% endif %}
+  {% if url or url2 %}<div class="vacio-acciones">{% if url %}<a class="button" href="{{ url }}">{{ accion }}</a>{% endif %}{% if url2 %}<a class="button button-outline" href="{{ url2 }}">{{ accion2 }}</a>{% endif %}</div>{% endif %}
+</div>

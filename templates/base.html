@@ -42,14 +42,16 @@
   <link rel="stylesheet" href="{% static 'css/agronomia.css' %}">
   <link rel="stylesheet" href="{% static 'css/shell.css' %}">
   <link rel="stylesheet" href="{% static 'css/neuro.css' %}">
+  <link rel="stylesheet" href="{% static 'css/red-neuronal.css' %}">
   <link rel="stylesheet" href="{% static 'css/nutricion.css' %}">
   <link rel="stylesheet" href="{% static 'css/ciclo.css' %}">
   <link rel="stylesheet" href="{% static 'css/modelo.css' %}">
+  <link rel="stylesheet" href="{% static 'css/mejoras.css' %}">
   <link rel="stylesheet" href="{% static 'css/movil.css' %}">
   <link rel="stylesheet" href="{% static 'css/compacto.css' %}">
   {% block head_extra %}{% endblock %}
   <script src="{% static 'js/upload.js' %}" defer></script>
-  <script src="{% static 'js/neuro.js' %}" defer></script>
+  <script src="{% static 'js/red-neuronal.js' %}" defer></script>
   <script src="{% static 'js/ui.js' %}" defer></script>
 </head>
 <body class="{% if user.is_authenticated %}has-shell{% else %}no-shell{% endif %}">
@@ -73,14 +75,14 @@
   {% with ruta=request.resolver_match.url_name %}
   <header class="mobile-bar">
     <button class="icon-button" type="button" data-nav-open aria-label="Abrir navegación"><svg class="icon"><use href="#i-menu"/></svg></button>
-    <a class="brand brand-compact" href="{% url 'panel' %}"><span class="brand-logo" aria-hidden="true"><canvas data-neuro="logo"></canvas></span><strong>Café AI</strong></a>
+    <a class="brand brand-compact" href="{% url 'panel' %}"><span class="brand-logo" aria-hidden="true"><svg class="logo-red" viewBox="0 0 36 36" aria-hidden="true"><path class="lr-hoja" d="M4.5 27.5C6 17.5 12.5 11.5 21 11c-.6 9.4-6.8 16-15 16.8"/><path class="lr-vena" d="M4.5 27.5 21 11M9 23.5l-.4-4.6M9 23.5l4.6-.3M13.4 19l-.3-4.4M13.4 19l4.4-.3"/><path class="lr-axon" d="M21 11 28.5 6.5M21 11l9 3.5M21 11l5.5 9.5M28.5 6.5l1.5 8M30 14.5l-3.5 6"/><circle cx="28.5" cy="6.5" r="2.1"/><circle cx="30" cy="14.5" r="2.1"/><circle cx="26.5" cy="20.5" r="2.1"/></svg></span><strong>Café AI</strong></a>
     <a class="icon-button" href="{% url 'subir' %}" aria-label="Nueva hoja"><svg class="icon"><use href="#i-plus"/></svg></a>
   </header>
   <div class="nav-backdrop" data-nav-close></div>
   <aside class="side-nav" id="side-nav" aria-label="Navegación principal">
     <div class="side-nav-head">
       <a class="brand" href="{% url 'panel' %}">
-        <span class="brand-logo" aria-hidden="true"><canvas data-neuro="logo"></canvas></span>
+        <span class="brand-logo" aria-hidden="true"><svg class="logo-red" viewBox="0 0 36 36" aria-hidden="true"><path class="lr-hoja" d="M4.5 27.5C6 17.5 12.5 11.5 21 11c-.6 9.4-6.8 16-15 16.8"/><path class="lr-vena" d="M4.5 27.5 21 11M9 23.5l-.4-4.6M9 23.5l4.6-.3M13.4 19l-.3-4.4M13.4 19l4.4-.3"/><path class="lr-axon" d="M21 11 28.5 6.5M21 11l9 3.5M21 11l5.5 9.5M28.5 6.5l1.5 8M30 14.5l-3.5 6"/><circle cx="28.5" cy="6.5" r="2.1"/><circle cx="30" cy="14.5" r="2.1"/><circle cx="26.5" cy="20.5" r="2.1"/></svg></span>
         <span class="brand-copy"><strong>Café AI</strong><small>Inteligencia agrícola</small></span>
       </a>
     </div>

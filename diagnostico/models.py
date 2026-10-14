@@ -164,6 +164,8 @@ class DiagnosticoHoja(models.Model):
     detalle_ia = models.JSONField("detalle del análisis v4 (hojas detectadas)", default=dict, blank=True)
     # Evidencia de inferencia real: huella de la foto y de los pesos, tiempo, dispositivo y fecha (ver trazabilidad.py)
     trazabilidad = models.JSONField("trazabilidad de la inferencia", default=dict, blank=True)
+    # Análisis lanzado desde el modo demostración (fotos de la partición bloqueada): no cuenta en el panel del cultivo
+    demostracion = models.BooleanField("diagnóstico de demostración", default=False)
 
     class Meta:
         ordering = ["-creado_en"]
@@ -186,6 +188,21 @@ class DiagnosticoHoja(models.Model):
     @property
     def estado_nombre(self):
         return dict(self.ESTADOS).get(self.estado_efectivo, "En proceso")
+
+
+class FotoMuestra(models.Model):
+    """Hojas adicionales del mismo lote analizadas junto con la principal; el diagnóstico combina todas."""
+    diagnostico = models.ForeignKey(DiagnosticoHoja, on_delete=models.CASCADE, related_name="muestras")
+    orden = models.PositiveSmallIntegerField(default=2)
+    foto = models.ImageField(upload_to=ruta_hojas)
+    deficiencia = models.CharField(max_length=80, blank=True)
+    confianza = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    probabilidades = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["orden"]
+        verbose_name = "hoja adicional de la muestra"
+        verbose_name_plural = "hojas adicionales de la muestra"
 
 
 class SeguimientoFoto(models.Model):
@@ -249,6 +266,8 @@ class Aplicacion(models.Model):
     unidad = models.CharField(max_length=10, default="kg")
     area_ha = models.DecimalField("área (ha)", max_digits=8, decimal_places=2, null=True, blank=True)
     costo = models.PositiveIntegerField("costo (COP)", null=True, blank=True)
+    # Lo que realmente se pagó; `costo` guarda el estimado del plan al registrar la aplicación
+    costo_real = models.PositiveIntegerField("costo real pagado (COP)", null=True, blank=True)
     responsable = models.CharField(max_length=80, blank=True)
     notas = models.CharField(max_length=240, blank=True)
     plan = models.ForeignKey("PlanNutricional", on_delete=models.SET_NULL, null=True, blank=True,

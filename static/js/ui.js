@@ -242,7 +242,7 @@
           // Sin hoja en la foto, foto inválida o sin conexión: se explica aquí mismo y se deja probar otra foto.
           const d = e.datos || {};
           const [tituloError, texto] = d.sin_hoja ? ['No se detectó una hoja', d.mensaje]
-            : e.estado === 403 ? ['Tu sesión expiró', 'Recarga la página e inicia sesión de nuevo.']
+            : e.estado === 403 ? ['La sesión expiró', 'Recargue la página e inicie sesión de nuevo.']
               : e.estado ? ['Revise la foto', d.mensaje || 'No se pudo analizar esta imagen. Pruebe con otra foto.']
                 : ['Sin conexión con el aplicativo', 'Verifique que el teléfono esté conectado a la misma red (Wi-Fi) que el computador donde corre Café AI e intente de nuevo.'];
           pasos.forEach((p) => p.classList.remove('is-current'));

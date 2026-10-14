@@ -1,3 +1,67 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Historial | Diagnóstico Nutricional del Café{% endblock %}
-{% block content %}<section class="narrow"><div class="page-heading heading-row"><div><span class="eyebrow">REGISTRO DEL CULTIVO</span><h1>Historial de hojas</h1><p>Búsqueda, filtros y evolución de los diagnósticos registrados.</p></div><a class="button" href="{% url 'subir' %}">+ Analizar hoja</a></div><form class="filter-bar" method="get"><input type="search" name="q" value="{{ request.GET.q }}" placeholder="Buscar por título..."><select name="estado"><option value="">Todos los estados</option><option value="en_proceso" {% if request.GET.estado == 'en_proceso' %}selected{% endif %}>En proceso</option><option value="insuficiente" {% if request.GET.estado == 'insuficiente' %}selected{% endif %}>Tratamiento insuficiente</option><option value="resuelto" {% if request.GET.estado == 'resuelto' %}selected{% endif %}>Problema resuelto</option></select><button class="button button-small" type="submit">Filtrar</button></form>{% if diagnosticos %}<div class="history-list">{% for item in diagnosticos %}<div class="history-item {% if item.estado_efectivo == 'insuficiente' %}item-warning{% endif %}"><a class="history-link" href="{% url 'detalle' item.pk %}"><div><h2>{{ item.titulo }}</h2><span class="date">{{ item.creado_en|date:'d \d\e F \d\e Y, H:i' }}{% if item.finca %} · {{ item.finca.nombre }}{% endif %}{% if item.lote %} · L{{ item.lote.numero }} ({{ item.lote.get_estado_display|lower }}){% endif %}</span><span class="status-pill status-{{ item.estado_efectivo }}">{{ item.estado_nombre }}</span></div><span class="arrow">→</span></a><button class="delete-icon" type="button" data-open-modal="#delete-{{ item.pk }}" aria-label="Borrar {{ item.titulo }}">×</button></div><dialog class="confirm-dialog" id="delete-{{ item.pk }}"><div class="modal-icon">!</div><h2>¿Quieres borrar este registro?</h2><p>Se eliminarán la imagen, el diagnóstico y el seguimiento de <strong>{{ item.titulo }}</strong>.</p><div class="modal-actions"><button class="button button-outline" type="button" data-close-modal>Cancelar</button><form method="post" action="{% url 'eliminar' item.pk %}">{% csrf_token %}<button class="button button-danger" type="submit">Sí, borrar</button></form></div></dialog>{% endfor %}</div>{% else %}<div class="empty-state"><span class="empty-icon">＋</span><h2>No encontramos diagnósticos</h2><p>Prueba con otro filtro o analiza una nueva hoja.</p><a class="button" href="{% url 'subir' %}">Analizar hoja</a></div>{% endif %}</section>{% endblock %}
+{% block content %}
+<section class="narrow historial">
+  <div class="page-heading heading-row"><div><span class="eyebrow">REGISTRO DEL CULTIVO</span><h1>Historial de hojas</h1><p>Búsqueda, filtros y evolución de los diagnósticos registrados.</p></div><a class="button" href="{% url 'subir' %}">+ Analizar hoja</a></div>
+
+  {% if total_usuario or hay_demos %}
+  <form class="hist-filtros" method="get" data-filtros-historial>
+    <div class="hist-campo hist-campo-texto"><label for="f-q">Buscar</label><input id="f-q" type="search" name="q" value="{{ f.q }}" placeholder="Título del diagnóstico"></div>
+    <div class="hist-campo"><label for="f-finca">Finca</label><select id="f-finca" name="finca" data-filtro-finca>
+      <option value="">Todas</option>{% for fi in fincas %}<option value="{{ fi.pk }}" {% if f.finca == fi.pk|stringformat:'s' %}selected{% endif %}>{{ fi.nombre }}</option>{% endfor %}
+      <option value="sin" {% if f.finca == 'sin' %}selected{% endif %}>Sin finca</option></select></div>
+    <div class="hist-campo"><label for="f-lote">Lote</label><select id="f-lote" name="lote" data-filtro-lote {% if not f.finca or f.finca == 'sin' %}disabled{% endif %}>
+      <option value="">Todos</option>{% for fi in fincas %}{% for l in fi.lista_lotes.all %}<option value="{{ l.pk }}" data-finca="{{ fi.pk }}" {% if f.lote == l.pk|stringformat:'s' %}selected{% endif %}>L{{ l.numero }}{% if l.nombre %} · {{ l.nombre }}{% endif %}</option>{% endfor %}{% endfor %}</select></div>
+    <div class="hist-campo"><label for="f-def">Resultado</label><select id="f-def" name="deficiencia">
+      <option value="">Todos</option>{% for clave, nombre in clases %}<option value="{{ clave }}" {% if f.deficiencia == clave %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></div>
+    <div class="hist-campo"><label for="f-estado">Estado</label><select id="f-estado" name="estado">
+      <option value="">Todos</option><option value="en_proceso" {% if f.estado == 'en_proceso' %}selected{% endif %}>En proceso</option><option value="insuficiente" {% if f.estado == 'insuficiente' %}selected{% endif %}>Tratamiento insuficiente</option><option value="resuelto" {% if f.estado == 'resuelto' %}selected{% endif %}>Problema resuelto</option></select></div>
+    <div class="hist-campo"><label for="f-desde">Desde</label><input id="f-desde" type="date" name="desde" value="{{ f.desde|date:'Y-m-d' }}"></div>
+    <div class="hist-campo"><label for="f-hasta">Hasta</label><input id="f-hasta" type="date" name="hasta" value="{{ f.hasta|date:'Y-m-d' }}"></div>
+    {% if hay_demos %}<label class="hist-check"><input type="checkbox" name="demo" value="1" {% if f.demo == '1' %}checked{% endif %}> Incluir demostraciones</label>{% endif %}
+    <div class="hist-botones"><button class="button button-small" type="submit">Filtrar</button>{% if activos or f.demo %}<a class="button button-small button-ghost" href="{% url 'historial' %}">Limpiar{% if activos %} ({{ activos }}){% endif %}</a>{% endif %}</div>
+  </form>
+  {% endif %}
+
+  {% if diagnosticos %}
+  <div class="hist-analitica">
+    {% if evolucion %}
+    <div class="viz-card hist-evolucion">
+      <header class="viz-head"><div><span class="eyebrow">EVOLUCIÓN</span><h3>Diagnósticos por mes</h3></div>
+        <div class="hist-leyenda"><span><i class="leyenda-def"></i>Con deficiencia</span><span><i class="leyenda-sana"></i>Sin deficiencia</span></div></header>
+      <div class="hist-grafica"><canvas id="evolucion-chart" aria-label="Diagnósticos por mes con y sin deficiencia" role="img"></canvas></div>
+      <table class="sr-only"><caption>Diagnósticos por mes</caption><thead><tr><th>Mes</th><th>Con deficiencia</th><th>Sin deficiencia</th></tr></thead>
+        <tbody>{% for mes, con, sin in evolucion.filas %}<tr><td>{{ mes }}</td><td>{{ con }}</td><td>{{ sin }}</td></tr>{% endfor %}</tbody></table>
+      {{ evolucion|json_script:"evolucion-data" }}
+    </div>
+    {% endif %}
+    <div class="viz-card hist-clases">
+      <header class="viz-head"><div><span class="eyebrow">EN ESTE FILTRO</span><h3>Deficiencias encontradas</h3></div><span class="viz-note">{{ diagnosticos|length }} registro{{ diagnosticos|length|pluralize }}</span></header>
+      {% if por_clase %}<ul class="hist-barras">{% for c in por_clase %}<li><span>{{ c.deficiencia }}</span><b style="--w:{{ c.altura }}%"></b><em>{{ c.total }}</em></li>{% endfor %}</ul>
+      {% else %}<p class="viz-foot">Todas las hojas de este filtro están sin deficiencia.</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="history-list">{% for item in diagnosticos %}
+    <div class="history-item {% if item.estado_efectivo == 'insuficiente' %}item-warning{% endif %}">
+      <a class="history-link" href="{% url 'detalle' item.pk %}"><div><h2>{{ item.titulo }}</h2>
+        <span class="date">{{ item.creado_en|date:'d \d\e F \d\e Y, H:i' }}{% if item.finca %} · {{ item.finca.nombre }}{% endif %}{% if item.lote %} · L{{ item.lote.numero }} ({{ item.lote.get_estado_display|lower }}){% endif %}</span>
+        <span class="hist-resultado">{{ item.deficiencia }} · {{ item.confianza|floatformat:1 }} %</span>
+        <span class="status-pill status-{{ item.estado_efectivo }}">{{ item.estado_nombre }}</span>{% if item.demostracion %} <span class="pn-tag">Demostración</span>{% endif %}</div><span class="arrow">→</span></a>
+      <button class="delete-icon" type="button" data-open-modal="#delete-{{ item.pk }}" aria-label="Borrar {{ item.titulo }}">×</button>
+    </div>
+    <dialog class="confirm-dialog" id="delete-{{ item.pk }}"><div class="modal-icon">!</div><h2>¿Borrar este registro?</h2><p>Se eliminarán la imagen, el diagnóstico y el seguimiento de <strong>{{ item.titulo }}</strong>.</p><div class="modal-actions"><button class="button button-outline" type="button" data-close-modal>Cancelar</button><form method="post" action="{% url 'eliminar' item.pk %}">{% csrf_token %}<button class="button button-danger" type="submit">Sí, borrar</button></form></div></dialog>
+  {% endfor %}</div>
+  {% elif total_usuario or hay_demos %}
+  {% url 'historial' as limpiar %}{% include 'diagnostico/_vacio.html' with tipo='busqueda' titulo='Ningún diagnóstico coincide con el filtro' texto='Pruebe con otras fechas, otra finca u otro resultado.' url=limpiar accion='Quitar filtros' %}
+  {% else %}
+  {% url 'subir' as subir %}{% include 'diagnostico/_vacio.html' with tipo='hojas' titulo='Aún no hay hojas analizadas' texto='Tome la foto de una hoja con síntomas: el modelo identifica la deficiencia y propone un plan de manejo orientativo.' url=subir accion='Analizar la primera hoja' %}
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+<script src="{% static 'js/charts-theme.js' %}" defer></script>
+<script src="{% static 'js/historial.js' %}" defer></script>
+{% endblock %}

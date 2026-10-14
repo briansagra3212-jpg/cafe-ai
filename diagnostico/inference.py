@@ -10,6 +10,8 @@ from PIL import Image
 from torchvision import models, transforms
 from django.conf import settings
 
+from . import calidad
+
 MODEL_SPECS = {
     "aislada": {"path": settings.MODEL_PATH, "backbone": "b0", "size": 224},
     "campo": {"path": settings.MODEL_CAMPO_PATH, "backbone": "b2", "size": 260},
@@ -141,6 +143,7 @@ def analyze_image(image):
         "rgb_medio": [round(sum_r / leaf), round(sum_g / leaf), round(sum_b / leaf)],
         "indice_verdor": round(sum_exg / leaf, 3),
         "histograma": {key: [round(value * 100 / leaf, 2) for value in values] for key, values in hist.items()},
+        "calidad": calidad.evaluar(image),
     }
 
 
@@ -296,3 +299,43 @@ def prediction_metrics(probabilities):
         "entropia": round(entropy, 3),
         "clases_relevantes": sum(1 for p in values if p >= 0.05),
     }
+
+
+MAX_HOJAS_MUESTRA = 5
+
+
+def combinar(resultados, model_key):
+    """Diagnóstico de una muestra de varias hojas del mismo lote: media geométrica de sus distribuciones.
+
+    Es el mismo método que el motor v4 usa con las hojas de una mata (ia_v4.media_geometrica). En la simulación por planta
+    del entrenamiento (C:/cafe_ai/v4/reports/plant_level_sim.csv) la exactitud macro pasa de 74,6 % con 1 hoja a 90,9 % con
+    5, aunque la deficiencia de magnesio no mejora. El primer resultado es la hoja principal (foto, composición de color y
+    cajas del detector)."""
+    if len(resultados) == 1:
+        return resultados[0]
+    from .ia_v4 import media_geometrica
+    claves = list(resultados[0]["probabilidades"])
+    agregado = media_geometrica([[r["probabilidades"].get(c, 0) / 100 for c in claves] for r in resultados])
+    probs = {c: float(p) for c, p in zip(claves, agregado)}
+    orden = sorted(probs, key=probs.get, reverse=True)
+    label, second = orden[0], orden[1]
+    combinado = dict(resultados[0])
+    combinado.update({
+        "deficiencia": DISPLAY_LABELS.get(label, label), "plan_accion": PLANS[label], "causa_probable": CAUSES[label],
+        "cronograma": build_timeline(label), "confianza": round(probs[label] * 100, 2),
+        "segunda_opcion": DISPLAY_LABELS.get(second, second),
+        "severidad": _severidad_y_riesgo(label, 0)[0],
+        "probabilidades": {c: round(p * 100, 3) for c, p in probs.items()},
+        "tiempo_inferencia_ms": sum(r.get("tiempo_inferencia_ms") or 0 for r in resultados),
+    })
+    if resolver_modelo(model_key) in V4_MODOS:
+        motor = motor_v4()
+        combinado["nivel_confianza"] = "alta" if probs[label] >= motor.t_alta else "media" if probs[label] >= motor.t_media else "baja"
+    detalle = dict(combinado.get("detalle_ia") or {})
+    detalle["muestra"] = {
+        "n": len(resultados), "metodo": "media geométrica",
+        "coinciden": sum(1 for r in resultados if r["deficiencia"] == combinado["deficiencia"]),
+        "hojas": [{"deficiencia": r["deficiencia"], "confianza": r["confianza"]} for r in resultados],
+    }
+    combinado["detalle_ia"] = detalle
+    return combinado

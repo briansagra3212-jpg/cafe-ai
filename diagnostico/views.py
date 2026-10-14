@@ -7,6 +7,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from datetime import timedelta
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db.models import Avg, Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -19,11 +20,12 @@ from django.http import Http404
 
 from . import agronomia, cenicafe, ciclo, geocoding, nutricion, precios, trazabilidad
 from .seguridad import ip_cliente, limitar
+from .subidas import validar_imagen
 from .auth_forms import RegistroForm
 from .forms import AnalisisSueloForm, AplicacionForm, DiagnosticoHojaForm, FincaForm, SeguimientoFotoForm
 from . import inference
 from .inference import DISPLAY_LABELS, NUTRIENT_INFO, SinHojaError, classify_leaf, prediction_metrics, resolver_modelo
-from .models import AnalisisSuelo, Aplicacion, DiagnosticoHoja, Finca, Lote, PlanNutricional, SeguimientoFoto
+from .models import AnalisisSuelo, Aplicacion, DiagnosticoHoja, Finca, FotoMuestra, Lote, PlanNutricional, SeguimientoFoto
 
 
 seguridad = logging.getLogger("seguridad")
@@ -75,10 +77,13 @@ def subir_hoja(request):
         form = DiagnosticoHojaForm(request.POST, request.FILES, usuario=request.user)
         es_fetch = request.headers.get("x-requested-with") == "fetch"
         resultado = None
+        extras = request.FILES.getlist("fotos_extra")[:inference.MAX_HOJAS_MUESTRA - 1]
         if form.is_valid():
             modelo = resolver_modelo(form.cleaned_data["modelo"])
             try:
                 resultado = classify_leaf(request.FILES["foto"], modelo)
+                resultados_extra = _analizar_extras(extras, modelo)
+                resultado = inference.combinar([resultado] + resultados_extra, modelo)
             except SinHojaError as error:
                 # No hay hoja en la foto: se avisa en lugar de inventar un diagnóstico (y en lugar de un error 500).
                 if es_fetch:
@@ -97,9 +102,14 @@ def subir_hoja(request):
             for campo, valor in resultado.items():
                 setattr(diagnostico, campo, valor)
             diagnostico.trazabilidad = trazabilidad.registrar(request.FILES["foto"], modelo, resultado)
+            if extras:
+                diagnostico.trazabilidad["muestras"] = [{"imagen_sha256": trazabilidad.sha256_archivo(f)} for f in extras]
             diagnostico.proxima_revision = timezone.localdate() + timedelta(days=21)
             diagnostico.cronograma = agronomia.plan(diagnostico)["calendario"]
             diagnostico.save()
+            for orden, (archivo, r) in enumerate(zip(extras, resultados_extra), start=2):
+                FotoMuestra.objects.create(diagnostico=diagnostico, orden=orden, foto=archivo, deficiencia=r["deficiencia"],
+                                           confianza=r["confianza"], probabilidades=r["probabilidades"])
             if request.headers.get("x-requested-with") == "fetch":
                 # La pantalla de análisis muestra el resultado real antes de ir al diagnóstico.
                 principales = sorted(diagnostico.probabilidades.items(), key=lambda kv: kv[1], reverse=True)[:3]
@@ -129,7 +139,23 @@ def subir_hoja(request):
         "lote_actual": lote_actual,
         "sin_finca": request.GET.get("sin_finca") == "1" or (request.method == "POST" and not finca_actual),
         "v4": inference.v4_disponible(),
+        "max_extra": inference.MAX_HOJAS_MUESTRA - 1,
     })
+
+
+def _analizar_extras(archivos, modelo):
+    """Hojas adicionales del mismo lote: se validan como la principal y se analizan con el mismo modelo."""
+    resultados = []
+    for n, archivo in enumerate(archivos, start=2):
+        try:
+            validar_imagen(archivo)
+        except ValidationError as error:
+            raise SinHojaError(f"Hoja {n}: {' '.join(error.messages)}")
+        try:
+            resultados.append(classify_leaf(archivo, modelo))
+        except SinHojaError:
+            raise SinHojaError(f"No se reconoce una hoja en la foto adicional n.º {n}. Retírela o reemplácela e intente de nuevo.")
+    return resultados
 
 
 def _finca_json(finca_obj):
@@ -153,18 +179,77 @@ def _finca_json(finca_obj):
 @login_required
 def historial(request):
     diagnosticos = DiagnosticoHoja.objects.filter(usuario=request.user).select_related("finca", "lote")
-    query = request.GET.get("q", "").strip()
-    estado = request.GET.get("estado", "")
-    if query:
-        diagnosticos = diagnosticos.filter(titulo__icontains=query)
-    if estado in dict(DiagnosticoHoja.ESTADOS):
-        diagnosticos = diagnosticos.filter(estado=estado)
-    return render(request, "diagnostico/historial.html", {"diagnosticos": diagnosticos})
+    g = request.GET
+    f = {"q": g.get("q", "").strip(), "estado": g.get("estado", ""), "finca": g.get("finca", ""), "lote": g.get("lote", ""),
+         "deficiencia": g.get("deficiencia", ""), "desde": _fecha(g.get("desde")), "hasta": _fecha(g.get("hasta")),
+         "demo": g.get("demo", "")}
+    if f["q"]:
+        diagnosticos = diagnosticos.filter(titulo__icontains=f["q"])
+    if f["estado"] in dict(DiagnosticoHoja.ESTADOS):
+        diagnosticos = diagnosticos.filter(estado=f["estado"])
+    if f["finca"] == "sin":
+        diagnosticos = diagnosticos.filter(finca__isnull=True)
+    elif f["finca"].isdigit():
+        diagnosticos = diagnosticos.filter(finca_id=int(f["finca"]))
+        if f["lote"].isdigit():
+            diagnosticos = diagnosticos.filter(lote_id=int(f["lote"]))
+    if f["deficiencia"] in DISPLAY_LABELS:
+        diagnosticos = diagnosticos.filter(Q(deficiencia=DISPLAY_LABELS[f["deficiencia"]]) | Q(deficiencia=f["deficiencia"]))
+    if f["desde"]:
+        diagnosticos = diagnosticos.filter(creado_en__date__gte=f["desde"])
+    if f["hasta"]:
+        diagnosticos = diagnosticos.filter(creado_en__date__lte=f["hasta"])
+    if f["demo"] != "1":
+        diagnosticos = diagnosticos.filter(demostracion=False)
+    fincas_usuario = Finca.objects.filter(usuario=request.user).prefetch_related("lista_lotes")
+    activos = sum(1 for k in ("q", "estado", "finca", "deficiencia", "desde", "hasta") if f[k])
+    return render(request, "diagnostico/historial.html", {
+        "diagnosticos": diagnosticos, "f": f, "fincas": fincas_usuario, "activos": activos,
+        "clases": [(k, v) for k, v in DISPLAY_LABELS.items()],
+        "evolucion": _evolucion(diagnosticos), "por_clase": _frecuentes(diagnosticos),
+        "hay_demos": DiagnosticoHoja.objects.filter(usuario=request.user, demostracion=True).exists(),
+        "total_usuario": DiagnosticoHoja.objects.filter(usuario=request.user, demostracion=False).count(),
+    })
+
+
+def _fecha(texto):
+    try:
+        return timezone.datetime.strptime(texto or "", "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def _evolucion(diagnosticos):
+    """Diagnósticos por mes (con y sin deficiencia), del primer al último mes del filtro; máximo 24 meses."""
+    conteo = {}
+    for creado, deficiencia in diagnosticos.values_list("creado_en", "deficiencia"):
+        local = timezone.localtime(creado)
+        mes = (local.year, local.month)
+        fila = conteo.setdefault(mes, [0, 0])
+        fila[0 if (agronomia.clave_de(deficiencia) or deficiencia) == "healthy" else 1] += 1
+    if not conteo:
+        return None
+    a, m = min(conteo)
+    fin = max(conteo)
+    meses = []
+    while (a, m) <= fin:
+        meses.append((a, m))
+        a, m = (a + 1, 1) if m == 12 else (a, m + 1)
+    meses = meses[-24:]
+    etiquetas = [f"{MESES_CORTOS[mm - 1]} {str(aa)[2:]}" for aa, mm in meses]
+    sanas = [conteo.get(k, [0, 0])[0] for k in meses]
+    deficiencias = [conteo.get(k, [0, 0])[1] for k in meses]
+    return {"etiquetas": etiquetas, "sanas": sanas, "deficiencias": deficiencias,
+            "filas": list(zip(etiquetas, deficiencias, sanas))}
 
 
 @login_required
 def panel(request):
-    registros = DiagnosticoHoja.objects.filter(usuario=request.user)
+    registros = DiagnosticoHoja.objects.filter(usuario=request.user, demostracion=False)
+    finca = Finca.objects.filter(usuario=request.user).order_by("-creada_en").first()
     context = {
         "total": registros.count(),
         "saludables": registros.filter(deficiencia__icontains="saludable").count(),
@@ -175,8 +260,30 @@ def panel(request):
         "proximos": registros.filter(proxima_revision__isnull=False, proxima_revision__lte=timezone.localdate() + timedelta(days=7)).order_by("proxima_revision")[:5],
         "hoy": timezone.localdate(),
         "v4": inference.v4_disponible(),
+        "finca_reciente": finca,
+        "total_fincas": Finca.objects.filter(usuario=request.user).count(),
+        "proxima_accion": _proxima_accion(request.user, finca, registros),
     }
     return render(request, "diagnostico/panel.html", context)
+
+
+def _proxima_accion(usuario, finca, registros):
+    """Tarjeta «Próxima acción» del inicio en el celular: revisión vencida o cercana, luego la guía de nutrición."""
+    hoy = timezone.localdate()
+    revision = registros.filter(proxima_revision__isnull=False, estado=DiagnosticoHoja.EN_PROCESO).order_by("proxima_revision").first()
+    if revision and revision.proxima_revision <= hoy + timedelta(days=7):
+        dias = (revision.proxima_revision - hoy).days
+        cuando = "vencida" if dias < 0 else "hoy" if dias == 0 else f"en {dias} día{'s' if dias != 1 else ''}"
+        return {"titulo": f"Revisar «{revision.titulo}»", "detalle": f"Foto de seguimiento {cuando}",
+                "url": reverse("detalle", args=[revision.pk]) + "#seguimiento", "tipo": "revision"}
+    if finca:
+        siguiente = ciclo.construir(finca).get("siguiente")
+        if siguiente:
+            return {**siguiente, "tipo": "nutricion"}
+    if not registros.exists():
+        return {"titulo": "Analizar la primera hoja", "detalle": "Tome la foto de una hoja con síntomas.", "url": reverse("subir"),
+                "tipo": "inicio"}
+    return None
 
 
 def _frecuentes(registros):
@@ -375,6 +482,7 @@ def eliminar(request, pk):
     diagnostico = get_object_or_404(DiagnosticoHoja, pk=pk, usuario=request.user)
     if request.method == "POST":
         seguridad.info("diagnostico eliminado id=%s usuario=%s", pk, request.user.pk)
+        _borrar_mapas(pk)
         diagnostico.delete()
     return redirect("historial")
 
@@ -771,11 +879,7 @@ def modelo_ia(request):
 
     Las métricas salen de diagnostico/data/evidencia_modelo.json, que genera `python manage.py generar_evidencia_ia` a
     partir de los archivos reales del entrenamiento (C:/cafe_ai/v4)."""
-    archivo = settings.BASE_DIR / "diagnostico" / "data" / "evidencia_modelo.json"
-    evidencia = json.loads(archivo.read_text(encoding="utf-8")) if archivo.exists() else None
-    if evidencia:
-        prueba = evidencia.get("prueba_imagenes_nuevas", [])
-        evidencia["aciertos_prueba"] = sum(1 for p in prueba if p["acierto"])
+    evidencia = _evidencia()
     base = settings.DATABASES["default"]
     ruta_bd = Path(str(base["NAME"]))
     usuario = request.user
@@ -795,3 +899,228 @@ def modelo_ia(request):
                "tamano_kb": round(ruta_bd.stat().st_size / 1024) if ruta_bd.exists() else None},
         "modelos": {k: trazabilidad.describir(k) for k in ("v4_hoja", "aislada")},
     })
+
+
+# ---------------------------------------------------------------- mapa de calor (Grad-CAM)
+def _carpeta_mapas():
+    carpeta = Path(settings.MEDIA_ROOT) / "mapas"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    return carpeta
+
+
+def _borrar_mapas(pk):
+    for archivo in _carpeta_mapas().glob(f"{int(pk)}-*.jpg"):
+        try:
+            archivo.unlink(missing_ok=True)
+        except OSError:  # Windows: abierto por otra respuesta; se reemplaza en la próxima generación
+            pass
+
+
+@login_required
+def mapa_calor(request, pk):
+    """JPEG de la hoja con el mapa Grad-CAM de la clase diagnosticada; se genera la primera vez y se guarda."""
+    from django.http import FileResponse
+    from . import explicacion
+    diagnostico = get_object_or_404(DiagnosticoHoja, pk=pk, usuario=request.user)
+    if not diagnostico.foto:
+        raise Http404
+    huella = hashlib.sha256(f"{diagnostico.foto.name}|{diagnostico.modelo}|{diagnostico.deficiencia}".encode()).hexdigest()[:12]
+    mapa = _carpeta_mapas() / f"{diagnostico.pk}-{huella}.jpg"
+    base = _carpeta_mapas() / f"{diagnostico.pk}-{huella}-base.jpg"
+    if not (mapa.exists() and base.exists()):
+        if limitar("mapa_calor", request.user.pk, maximo=30, ventana=60):
+            return HttpResponse(status=429)
+        try:
+            datos_base, datos_mapa = explicacion.generar(diagnostico)
+        except Exception:
+            logging.getLogger("django.request").exception("No se pudo generar el mapa de calor del diagnóstico %s", pk)
+            raise Http404
+        _borrar_mapas(diagnostico.pk)
+        base.write_bytes(datos_base)
+        mapa.write_bytes(datos_mapa)
+    # ?capa=base: el mismo encuadre sin el mapa (en IA v4 es el recorte de la hoja), para mezclarlos en la página
+    respuesta = FileResponse(open(base if request.GET.get("capa") == "base" else mapa, "rb"), content_type="image/jpeg")
+    respuesta["Cache-Control"] = "private, max-age=3600"
+    respuesta["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    return respuesta
+
+
+# ---------------------------------------------------------------- evidencia del modelo en PDF
+def _evidencia():
+    archivo = settings.BASE_DIR / "diagnostico" / "data" / "evidencia_modelo.json"
+    if not archivo.exists():
+        return None
+    evidencia = json.loads(archivo.read_text(encoding="utf-8"))
+    evidencia["aciertos_prueba"] = sum(1 for p in evidencia.get("prueba_imagenes_nuevas", []) if p["acierto"])
+    return evidencia
+
+
+@login_required
+def modelo_ia_pdf(request):
+    from . import reporte_modelo
+    evidencia = _evidencia()
+    if not evidencia:
+        raise Http404
+    pdf = reporte_modelo.generar(evidencia, inference.v4_disponible())
+    respuesta = HttpResponse(pdf, content_type="application/pdf")
+    respuesta["Content-Disposition"] = 'attachment; filename="evidencia_modelo_ia.pdf"'
+    return respuesta
+
+
+# ---------------------------------------------------------------- modo demostración (acceso discreto desde «Modelo de IA»)
+DEMO_DIR = settings.BASE_DIR / "diagnostico" / "data" / "demo"
+
+
+def _demo_fotos():
+    archivo = DEMO_DIR / "demo.json"
+    return json.loads(archivo.read_text(encoding="utf-8")) if archivo.exists() else []
+
+
+def _analizar_demo(usuario, item):
+    """Analiza una foto de la partición bloqueada con el mismo flujo de una subida y la guarda marcada como demostración."""
+    from django.core.files import File
+    modelo = resolver_modelo(DiagnosticoHoja.MODELO_V4_HOJA)
+    with open(DEMO_DIR / item["archivo"], "rb") as f:
+        archivo = File(f, name=item["archivo"])
+        resultado = classify_leaf(archivo, modelo)
+        diagnostico = DiagnosticoHoja(usuario=usuario, titulo=f"Demostración · {item['original']}", modelo=modelo,
+                                      demostracion=True)
+        for campo, valor in resultado.items():
+            setattr(diagnostico, campo, valor)
+        diagnostico.trazabilidad = trazabilidad.registrar(archivo, modelo, resultado)
+        diagnostico.trazabilidad["demo"] = {"archivo": item["archivo"], "original": item["original"],
+                                            "clase_real": item["clase_real"], "fold": item["fold"]}
+        diagnostico.cronograma = agronomia.plan(diagnostico)["calendario"]
+        archivo.seek(0)
+        diagnostico.foto.save(item["archivo"], archivo, save=False)
+    diagnostico.save()
+    return diagnostico
+
+
+@login_required
+def modelo_demo(request):
+    fotos = _demo_fotos()
+    por_archivo = {i["archivo"]: i for i in fotos}
+    if request.method == "POST":
+        accion = request.POST.get("accion")
+        if accion == "borrar":
+            for d in DiagnosticoHoja.objects.filter(usuario=request.user, demostracion=True):
+                _borrar_mapas(d.pk)
+                d.delete()
+            return redirect("modelo_demo")
+        if limitar("demo", request.user.pk, maximo=40, ventana=600):
+            return redirect("modelo_demo")
+        try:
+            if accion == "todas":
+                for item in fotos:
+                    _analizar_demo(request.user, item)
+                return redirect(f"{reverse('modelo_demo')}#resultados")
+            item = por_archivo.get(request.POST.get("archivo"))
+            if item:
+                return redirect("detalle", pk=_analizar_demo(request.user, item).pk)
+        except SinHojaError as error:
+            request.session["demo_mensaje"] = str(error)
+        return redirect("modelo_demo")
+    ultimos = {}
+    for d in DiagnosticoHoja.objects.filter(usuario=request.user, demostracion=True).order_by("creado_en"):
+        archivo = (d.trazabilidad or {}).get("demo", {}).get("archivo")
+        if archivo:
+            ultimos[archivo] = d
+    filas = []
+    for item in fotos:
+        d = ultimos.get(item["archivo"])
+        filas.append({**item, "real": DISPLAY_LABELS.get(item["clase_real"]), "diagnostico": d,
+                      "acierto": bool(d) and agronomia.clave_de(d.deficiencia) == item["clase_real"]})
+    analizadas = [f for f in filas if f["diagnostico"]]
+    return render(request, "diagnostico/modelo_demo.html", {
+        "filas": filas, "analizadas": len(analizadas), "aciertos": sum(1 for f in analizadas if f["acierto"]),
+        "v4": inference.v4_disponible(), "mensaje": request.session.pop("demo_mensaje", None),
+        "total_demos": DiagnosticoHoja.objects.filter(usuario=request.user, demostracion=True).count(),
+    })
+
+
+@login_required
+def modelo_demo_foto(request, archivo):
+    from django.http import FileResponse
+    if archivo not in {i["archivo"] for i in _demo_fotos()}:
+        raise Http404
+    respuesta = FileResponse(open(DEMO_DIR / archivo, "rb"), content_type="image/jpeg")
+    respuesta["Cache-Control"] = "private, max-age=86400"
+    return respuesta
+
+
+# ---------------------------------------------------------------- bitácora de costos de la finca
+@login_required
+def finca_costos(request, pk):
+    finca_obj = get_object_or_404(Finca, pk=pk, usuario=request.user)
+    plan = PlanNutricional.objects.filter(finca=finca_obj).first()
+    if request.method == "POST":
+        aplicacion = get_object_or_404(Aplicacion, pk=request.POST.get("aplicacion"), usuario=request.user, finca=finca_obj)
+        valor = "".join(ch for ch in request.POST.get("costo_real", "") if ch.isdigit())[:10]
+        aplicacion.costo_real = int(valor) if valor else None
+        aplicacion.save(update_fields=["costo_real"])
+        if request.headers.get("x-requested-with") == "fetch":
+            return JsonResponse({"ok": True, "costo_real": aplicacion.costo_real})
+        return redirect(f"{reverse('finca_costos', args=[pk])}#aplicaciones")
+    aplicaciones = Aplicacion.objects.filter(usuario=request.user, finca=finca_obj).select_related("lote", "diagnostico")
+    contexto = {"finca": finca_obj, "plan": plan, "aplicaciones": aplicaciones, "costos": None}
+    if plan:
+        datos = nutricion.calcular(plan, nutricion.clima_historico(finca_obj.latitud, finca_obj.longitud))
+        contexto["costos"] = _comparar_costos(plan, datos, aplicaciones.filter(fecha__gte=plan.inicio))
+        contexto["aplicaciones"] = aplicaciones.filter(fecha__gte=plan.inicio)
+        contexto["anteriores"] = aplicaciones.filter(fecha__lt=plan.inicio).count()
+    return render(request, "diagnostico/finca_costos.html", contexto)
+
+
+def _pagado(aplicacion):
+    """Costo real si se registró; si no, el estimado guardado al registrar la aplicación."""
+    return aplicacion.costo_real if aplicacion.costo_real is not None else (aplicacion.costo or 0)
+
+
+def _comparar_costos(plan, datos, aplicaciones):
+    """Costo estimado por el plan frente al registrado y al pagado, por fracción y acumulado por mes."""
+    filas = []
+    eventos = ([(0, "Encalado", datos["encalado"]["fecha"], datos["encalado"]["costo"])] if datos["encalado"] else []) + \
+              [(fr["n"], f"Fracción {fr['n']}", fr["fecha"], fr["costo"]) for fr in datos["fracciones"]]
+    for n, nombre, fecha, estimado in sorted(eventos, key=lambda e: e[2]):
+        propias = [a for a in aplicaciones if a.plan_id == plan.pk and a.fraccion == n]
+        filas.append({"n": n, "nombre": nombre, "fecha": fecha, "estimado": round(estimado),
+                      "registrado": sum(a.costo or 0 for a in propias) if propias else None,
+                      "pagado": sum(_pagado(a) for a in propias) if propias else None,
+                      "con_real": sum(1 for a in propias if a.costo_real is not None), "aplicaciones": len(propias)})
+    otras = [a for a in aplicaciones if a.plan_id != plan.pk or a.fraccion is None]
+    estimado_total = sum(f["estimado"] for f in filas)
+    pagado_total = sum(_pagado(a) for a in aplicaciones)
+    ejecutado = [f for f in filas if f["pagado"] is not None]
+    estimado_ejecutado = sum(f["estimado"] for f in ejecutado)
+    # Acumulado por mes del ciclo (12 meses desde el inicio del plan)
+    inicio = plan.inicio.replace(day=1)
+    meses = [(inicio.year + (inicio.month - 1 + k) // 12, (inicio.month - 1 + k) % 12 + 1) for k in range(12)]
+    plan_mes = {m: 0 for m in meses}
+    real_mes = {m: 0 for m in meses}
+    for f in filas:
+        clave = (f["fecha"].year, f["fecha"].month)
+        if clave in plan_mes:
+            plan_mes[clave] += f["estimado"]
+    for a in aplicaciones:
+        clave = (a.fecha.year, a.fecha.month)
+        if clave in real_mes:
+            real_mes[clave] += _pagado(a)
+    hoy = timezone.localdate()
+    acum_plan, acum_real, sp, sr = [], [], 0, 0
+    for m in meses:
+        sp += plan_mes[m]
+        sr += real_mes[m]
+        acum_plan.append(round(sp))
+        acum_real.append(round(sr) if m <= (hoy.year, hoy.month) else None)
+    area = float(plan.finca.area_ha) or 1
+    return {
+        "filas": filas, "otras": otras, "otras_total": sum(_pagado(a) for a in otras),
+        "estimado_total": estimado_total, "pagado_total": pagado_total,
+        "estimado_ejecutado": estimado_ejecutado, "pagado_plan": sum(f["pagado"] for f in ejecutado),
+        "diferencia": sum(f["pagado"] for f in ejecutado) - estimado_ejecutado if ejecutado else None,
+        "sin_real": sum(1 for a in aplicaciones if a.costo_real is None),
+        "pagado_ha": pagado_total / area, "estimado_ha": estimado_total / area,
+        "avance": round(len(ejecutado) * 100 / len(filas)) if filas else 0,
+        "serie": {"etiquetas": [f"{MESES_CORTOS[m - 1]} {str(a)[2:]}" for a, m in meses], "plan": acum_plan, "real": acum_real},
+    }

@@ -85,7 +85,7 @@ def registrar(archivo, modelo, resultado):
         "modelo": modelo, "pesos": describir(modelo)["pesos"],
         "dispositivo": detalle.get("dispositivo", "CPU"), "tta": detalle.get("tta", False),
         "tiempo_inferencia_ms": resultado.get("tiempo_inferencia_ms"),
-        "hojas_detectadas": len(detalle.get("hojas", [])) if detalle else None,
+        "hojas_detectadas": len(detalle["hojas"]) if "hojas" in detalle else None,
         "fecha_hora": timezone.now().isoformat(timespec="seconds"),
         "librerias": {p: _version(p) for p in ("torch", "torchvision", "ultralytics", "django")},
     }

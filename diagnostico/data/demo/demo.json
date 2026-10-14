@@ -1,0 +1,101 @@
+[
+ {
+  "archivo": "boron-B.jpg",
+  "original": "B (16).jpg",
+  "clase_real": "boron-B",
+  "fuente": "CoLeaf-DB",
+  "fold": 5,
+  "px": [
+   1600,
+   1200
+  ]
+ },
+ {
+  "archivo": "calcium-Ca.jpg",
+  "original": "Ca (111).JPG",
+  "clase_real": "calcium-Ca",
+  "fuente": "CoLeaf-DB",
+  "fold": 5,
+  "px": [
+   1600,
+   1200
+  ]
+ },
+ {
+  "archivo": "iron-Fe.jpg",
+  "original": "Fe (11).jpg",
+  "clase_real": "iron-Fe",
+  "fuente": "CoLeaf-DB",
+  "fold": 5,
+  "px": [
+   1600,
+   1200
+  ]
+ },
+ {
+  "archivo": "magnesium-Mg.jpg",
+  "original": "Mg (18).jpg",
+  "clase_real": "magnesium-Mg",
+  "fuente": "CoLeaf-DB",
+  "fold": 5,
+  "px": [
+   1600,
+   1200
+  ]
+ },
+ {
+  "archivo": "manganese-Mn.jpg",
+  "original": "Mn (19).jpg",
+  "clase_real": "manganese-Mn",
+  "fuente": "CoLeaf-DB",
+  "fold": 5,
+  "px": [
+   1600,
+   1200
+  ]
+ },
+ {
+  "archivo": "nitrogen-N.jpg",
+  "original": "N (12).jpg",
+  "clase_real": "nitrogen-N",
+  "fuente": "CoLeaf-DB",
+  "fold": 5,
+  "px": [
+   1600,
+   1200
+  ]
+ },
+ {
+  "archivo": "phosphorus-P.jpg",
+  "original": "P (11).jpg",
+  "clase_real": "phosphorus-P",
+  "fuente": "CoLeaf-DB",
+  "fold": 5,
+  "px": [
+   529,
+   1346
+  ]
+ },
+ {
+  "archivo": "potassium-K.jpg",
+  "original": "K (15).jpg",
+  "clase_real": "potassium-K",
+  "fuente": "CoLeaf-DB",
+  "fold": 5,
+  "px": [
+   1600,
+   1200
+  ]
+ },
+ {
+  "archivo": "healthy.jpg",
+  "original": "SANAS_ROCOLE_80.jpg",
+  "clase_real": "healthy",
+  "fuente": "CoffeeLeaf-CO",
+  "fold": 5,
+  "px": [
+   512,
+   960
+  ]
+ }
+]

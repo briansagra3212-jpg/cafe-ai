@@ -44,3 +44,11 @@ def clave(diccionario, llave):
 def nutriente(codigo):
     """'P2O5' -> 'P₂O₅'."""
     return {"P2O5": "P₂O₅", "K2O": "K₂O"}.get(codigo, codigo)
+
+
+@register.filter
+def restar(a, b):
+    try:
+        return (a or 0) - (b or 0)
+    except TypeError:
+        return None

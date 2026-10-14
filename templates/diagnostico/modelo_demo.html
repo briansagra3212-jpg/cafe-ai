@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Demostración | Modelo de IA{% endblock %}
+{% block content %}
+<section class="narrow demo">
+  <a class="back-link" href="{% url 'modelo_ia' %}#prueba">← Volver al modelo de IA</a>
+  <div class="page-heading heading-row"><div><span class="eyebrow">MODO DEMOSTRACIÓN</span><h1>Inferencia en vivo</h1>
+    <p>Fotos de la partición de prueba bloqueada (fold 5): ninguno de los modelos de IA v4 las usó para entrenar. Cada análisis se ejecuta en este momento con el mismo flujo de una subida normal y queda registrado como demostración.</p></div>
+    <form method="post" data-espera="Analizando las 9 fotos…">{% csrf_token %}<input type="hidden" name="accion" value="todas"><button class="button" type="submit">Analizar las 9</button></form></div>
+
+  {% if not v4 %}<div class="plan-alerta plan-alerta-warn"><b>!</b><p><strong>IA v4 no está disponible en este equipo: se usará el modelo de respaldo EfficientNet-B0.</strong> Ese modelo se entrenó con una partición aleatoria de los mismos datasets y pudo ver estas fotos durante su entrenamiento, por lo que sus aciertos aquí no demuestran generalización. Para la sustentación, ejecute la aplicación con los pesos de IA v4.</p></div>{% endif %}
+  {% if mensaje %}<div class="plan-alerta plan-alerta-warn"><b>!</b><p>{{ mensaje }}</p></div>{% endif %}
+  <p class="mia-nota">Modelo que se usará: <b>{% if v4 %}IA v4 (detector YOLO11m + ensamble de 5 YOLO11m-cls){% else %}EfficientNet-B0 (respaldo: los pesos de IA v4 no están disponibles){% endif %}</b>. Las fotos se copiaron reducidas a 1.600 px desde CoLeaf-DB y CoffeeLeaf-CO.</p>
+
+  <ul class="demo-grid">
+    {% for f in filas %}
+    <li class="demo-item {% if f.diagnostico %}{% if f.acierto %}is-ok{% else %}is-error{% endif %}{% endif %}">
+      <img src="{% url 'modelo_demo_foto' f.archivo %}" alt="Hoja de la clase {{ f.real|lower }}" loading="lazy">
+      <div class="demo-copy">
+        <span class="eyebrow">CLASE REAL</span><strong>{{ f.real }}</strong>
+        <small class="mono">{{ f.original }} · {{ f.fuente }}</small>
+        {% if f.diagnostico %}
+        <p class="demo-resultado"><span class="pn-tag {% if f.acierto %}pn-tag-ok{% else %}pn-tag-diagnostico{% endif %}">{% if f.acierto %}Acierto{% else %}Error{% endif %}</span>
+          {{ f.diagnostico.deficiencia }} · {{ f.diagnostico.confianza|floatformat:1 }} %{% if f.diagnostico.tiempo_inferencia_ms %} · {{ f.diagnostico.tiempo_inferencia_ms }} ms{% endif %}</p>
+        <a class="demo-enlace" href="{% url 'detalle' f.diagnostico.pk %}#trazabilidad">Ver trazabilidad (registro n.º {{ f.diagnostico.pk }}) →</a>
+        {% endif %}
+      </div>
+      <form method="post" data-espera="Analizando…">{% csrf_token %}<input type="hidden" name="accion" value="analizar"><input type="hidden" name="archivo" value="{{ f.archivo }}">
+        <button class="button button-small {% if f.diagnostico %}button-outline{% endif %}" type="submit">{% if f.diagnostico %}Analizar de nuevo{% else %}Analizar ahora{% endif %}</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <div class="demo-pie" id="resultados">
+    {% if analizadas %}<p><b>{{ aciertos }} de {{ analizadas }}</b> aciertos en esta sesión de demostración.</p>{% endif %}
+    {% if total_demos %}<form method="post">{% csrf_token %}<input type="hidden" name="accion" value="borrar"><button class="button button-small button-ghost" type="submit">Borrar las {{ total_demos }} demostraciones</button></form>{% endif %}
+  </div>
+  <p class="mia-nota">Los diagnósticos de demostración no cuentan en el panel del cultivo y se ocultan del historial salvo que se marque «Incluir demostraciones».</p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/modelo-ia.js' %}" defer></script>{% endblock %}

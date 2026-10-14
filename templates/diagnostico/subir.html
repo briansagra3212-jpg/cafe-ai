@@ -39,14 +39,14 @@
           <img src="{% static 'img/finca-logo.svg' %}" alt="" class="finca-empty-logo">
           <div>
             <strong>Aún no hay fincas registradas</strong>
-            <p>Registre una finca para ubicar el terreno en el mapa y seguir la salud de cada lote, o continúa con un diagnóstico independiente.</p>
+            <p>Registre una finca para ubicar el terreno en el mapa y seguir la salud de cada lote, o continúe con un diagnóstico independiente.</p>
             <div class="finca-empty-actions">
               <a class="button" href="{% url 'finca_nueva' %}?next=subir">+ Agregar finca</a>
               <a class="button button-outline" href="?sin_finca=1" data-skip-finca>Seguir sin finca</a>
             </div>
           </div>
         </div>
-        <p class="finca-skipped" data-finca-skipped {% if not sin_finca %}hidden{% endif %}>Continuarás <strong>sin finca</strong>. <a href="{% url 'finca_nueva' %}?next=subir">Agregar una finca</a></p>
+        <p class="finca-skipped" data-finca-skipped {% if not sin_finca %}hidden{% endif %}>El diagnóstico se registrará <strong>sin finca</strong>. <a href="{% url 'finca_nueva' %}?next=subir">Agregar una finca</a></p>
         {% endif %}
         {{ form.finca.errors }}
       </fieldset>
@@ -54,7 +54,7 @@
       <div class="upload-rest {% if not fincas and not sin_finca %}is-locked{% endif %}" data-upload-rest>
         <label for="id_titulo"><span class="step-tag">PASO 2</span> Título de referencia</label>{{ form.titulo }}{{ form.titulo.errors }}
         <fieldset class="model-picker modelo-picker">
-          <legend><span class="step-tag">PASO 3</span> ¿Cómo tomaste la foto?</legend>
+          <legend><span class="step-tag">PASO 3</span> ¿Cómo se tomó la foto?</legend>
           <p class="model-picker-intro">Con esta información se selecciona el modelo adecuado para la imagen.</p>
           <div class="modelo-options">
             <label class="modelo-card">
@@ -104,7 +104,7 @@
               </span>
               <span class="modelo-copy">
                 <strong>Hoja suelta</strong>
-                <span>La arrancaste y la pusiste sobre un fondo blanco o claro.</span>
+                <span>Separada de la planta y ubicada sobre un fondo blanco o claro.</span>
                 {% if v4 %}<span class="modelo-tags"><em>Fondo claro</em><em>Una hoja</em><em>448 px</em></span>
                 <small>IA v4 · detector + 5 modelos YOLO11</small>{% else %}<span class="modelo-tags"><em>Fondo claro</em><em>Detalle fino</em><em>224 px</em></span>
                 <small>Modelo EfficientNet-B0</small>{% endif %}
@@ -161,7 +161,7 @@
               </span>
               <span class="modelo-copy">
                 <strong>Hoja en la planta</strong>
-                <span>Sigue en la mata, con ramas u otras hojas alrededor.</span>
+                <span>Todavía en la mata, con ramas u otras hojas alrededor.</span>
                 {% if v4 %}<span class="modelo-tags modelo-tags-campo"><em>Follaje</em><em>Varias hojas</em><em>Mata completa</em></span>
                 <small>IA v4 · detecta cada hoja y combina el diagnóstico</small>{% else %}<span class="modelo-tags modelo-tags-campo"><em>Follaje</em><em>Luz natural</em><em>260 px</em></span>
                 <small>Modelo EfficientNet-B2</small>{% endif %}
@@ -169,7 +169,7 @@
               <span class="modelo-radio" aria-hidden="true"></span>
             </label>
           </div>
-          <p class="field-hint">¿En caso de duda: si en la foto se ven ramas u otras hojas, seleccione «Hoja en la planta».{% if v4 %} Con varias hojas de la misma mata el diagnóstico es más confiable.{% endif %}</p>
+          <p class="field-hint">En caso de duda: si en la foto se ven ramas u otras hojas, seleccione «Hoja en la planta».{% if v4 %} Con varias hojas de la misma mata el diagnóstico es más confiable.{% endif %}</p>
           {% if form.modelo.errors %}<span class="error">{{ form.modelo.errors }}</span>{% endif %}
         </fieldset>
         <label><span class="step-tag">PASO 4</span> Imagen de la hoja</label>
@@ -179,6 +179,14 @@
             <label class="button button-outline" for="id_foto"><span class="solo-escritorio">Elegir desde el equipo</span><span class="solo-movil">Elegir de la galería</span></label>
           </div>{{ form.foto }}<p>JPG, PNG o WebP · Las fotos grandes se reducen solas antes de enviarse</p></div>
         <div class="preview" data-preview hidden><img data-preview-image alt="Hoja seleccionada"><strong data-file-name></strong></div>
+        <div class="calidad-aviso" data-calidad hidden role="status" aria-live="polite"></div>
+        <div class="muestra-extra" data-muestra data-maximo="{{ max_extra }}" hidden>
+          <div class="muestra-cabecera"><strong>Más hojas del mismo lote <span class="muestra-opcional">OPCIONAL</span></strong>
+            <small>Hasta {{ max_extra }} hojas adicionales. El diagnóstico combina todas (media geométrica): con varias hojas el resultado es más estable.</small></div>
+          <ul class="muestra-lista" data-muestra-lista></ul>
+          <label class="button button-outline button-small muestra-agregar" data-muestra-agregar><input type="file" accept="image/*" multiple hidden data-muestra-selector>+ Agregar hoja</label>
+          <input type="file" name="fotos_extra" accept="image/*" multiple hidden data-muestra-input>
+        </div>
         {{ form.foto.errors }}<p class="field-hint">La imagen se guarda en el historial de la cuenta y no se comparte con otros usuarios.</p><button class="button" type="submit">Analizar hoja →</button>
       </div>
     </form>
@@ -191,22 +199,22 @@
         {% with finca=fincas.0 %}{% include 'diagnostico/_finca_mini.html' with etiqueta="FINCA SELECCIONADA" con_enlace=True seleccionable=True %}
         <div class="lote-seleccion" data-lote-seleccion>
           <span class="lote-code" data-lote-sel-code>—</span>
-          <div><span class="eyebrow">LOTE · OPCIONAL</span><strong data-lote-sel-texto>Toca un lote en el plano</strong></div>
+          <div><span class="eyebrow">LOTE · OPCIONAL</span><strong data-lote-sel-texto>Toque un lote en el plano</strong></div>
           <button type="button" class="lote-quitar" data-lote-quitar hidden>Quitar</button>
         </div>{% endwith %}
       </div>
       {% endif %}
       <div class="finca-placeholder" data-mini-placeholder {% if fincas and finca_actual %}hidden{% endif %}>
         <img src="{% static 'img/finca-logo.svg' %}" alt="">
-        <strong>{% if fincas %}Diagnóstico sin finca{% else %}Tu finca aparecerá aquí{% endif %}</strong>
-        <p>{% if fincas %}Seleccione una finca para ver el plano de sus lotes.{% else %}Al registrar una finca verás el plano de sus lotes mientras analizas cada hoja.{% endif %}</p>
+        <strong>{% if fincas %}Diagnóstico sin finca{% else %}La finca aparecerá aquí{% endif %}</strong>
+        <p>{% if fincas %}Seleccione una finca para ver el plano de sus lotes.{% else %}Al registrar una finca se muestra el plano de sus lotes durante el análisis de cada hoja.{% endif %}</p>
       </div>
     </div>
   </aside>
 </section>
 {{ fincas_json|json_script:"fincas-data" }}
 <div class="neuro-overlay" data-neuro-overlay hidden role="status" aria-live="polite">
-  <canvas data-neuro="overlay" aria-hidden="true"></canvas>
+  <div class="red-neuronal" data-red="overlay"></div>
   <div class="neuro-overlay-panel">
     <span class="neuro-kicker">ANALIZANDO TU HOJA</span>
     <div class="neuro-overlay-head"><img data-overlay-img alt=""><div><strong data-overlay-titulo>Un momento…</strong><small data-overlay-modelo>EfficientNet</small></div></div>

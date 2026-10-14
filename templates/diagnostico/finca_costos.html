@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% load static agro %}
+{% block title %}Costos · {{ finca.nombre }} | Diagnóstico Nutricional del Café{% endblock %}
+{% block content %}
+<section class="narrow costos">
+  <a class="back-link" href="{% url 'finca_detalle' finca.pk %}">← {{ finca.nombre }}</a>
+  <div class="page-heading heading-row"><div><span class="eyebrow">BITÁCORA DE COSTOS</span><h1>Costos de fertilización</h1>
+    <p>Lo que estimó el plan nutricional frente a lo que realmente se pagó en cada aplicación{% if plan %}, ciclo desde el {{ plan.inicio|date:"d/m/Y" }}{% endif %}.</p></div>
+    {% if plan %}<a class="button button-outline" href="{% url 'plan_nutricional' finca.pk %}">Ver plan nutricional</a>{% endif %}</div>
+
+  {% if not plan %}
+  {% url 'plan_nutricional' finca.pk as url_plan %}{% include 'diagnostico/_vacio.html' with tipo='costos' titulo='Esta finca aún no tiene plan nutricional' texto='El plan calcula el costo estimado de cada fracción de fertilización; aquí se compara con lo que realmente se paga.' url=url_plan accion='Crear el plan nutricional' %}
+  {% else %}
+  <div class="mia-kpis costos-kpis">
+    <div class="mia-kpi mia-kpi-main"><span>Estimado del ciclo</span><strong>{{ costos.estimado_total|pesos }}</strong><small>{{ costos.estimado_ha|pesos }} por hectárea · {{ costos.filas|length }} aplicaciones previstas</small></div>
+    <div class="mia-kpi"><span>Pagado hasta hoy</span><strong>{{ costos.pagado_total|pesos }}</strong><small>{{ costos.pagado_ha|pesos }} por hectárea</small></div>
+    <div class="mia-kpi"><span>Diferencia en lo ejecutado</span><strong class="{% if costos.diferencia > 0 %}costo-sube{% elif costos.diferencia < 0 %}costo-baja{% endif %}">{% if costos.diferencia is None %}—{% else %}{% if costos.diferencia > 0 %}+{% endif %}{{ costos.diferencia|pesos }}{% endif %}</strong><small>{% if costos.diferencia is None %}Sin fracciones registradas{% else %}Pagado − estimado de las fracciones hechas{% endif %}</small></div>
+    <div class="mia-kpi"><span>Avance del plan</span><strong>{{ costos.avance }} %</strong><small>Fracciones con aplicaciones registradas</small></div>
+  </div>
+
+  <div class="viz-card costos-grafica-card">
+    <header class="viz-head"><div><span class="eyebrow">ACUMULADO DEL CICLO</span><h3>Estimado frente a pagado</h3></div>
+      <div class="hist-leyenda"><span><i class="leyenda-plan"></i>Estimado por el plan</span><span><i class="leyenda-real"></i>Pagado</span></div></header>
+    <div class="costos-grafica"><canvas id="costos-chart" role="img" aria-label="Costo acumulado estimado y pagado por mes"></canvas></div>
+    {{ costos.serie|json_script:"costos-data" }}
+  </div>
+
+  <section class="plan-section">
+    <div class="section-heading"><div><span class="eyebrow">POR APLICACIÓN DEL PLAN</span><h2>Fracciones y encalado</h2></div></div>
+    <div class="tabla-scroll"><table class="viz-table">
+      <thead><tr><th>Aplicación</th><th>Fecha prevista</th><th class="num">Estimado</th><th class="num">Registrado</th><th class="num">Pagado</th><th class="num">Diferencia</th></tr></thead>
+      <tbody>{% for f in costos.filas %}<tr><td><b>{{ f.nombre }}</b></td><td>{{ f.fecha|date:"d/m/Y" }}</td><td class="num">{{ f.estimado|pesos }}</td>
+        <td class="num">{% if f.registrado is None %}<span class="muted">Pendiente</span>{% else %}{{ f.registrado|pesos }}{% endif %}</td>
+        <td class="num">{% if f.pagado is None %}—{% else %}{{ f.pagado|pesos }}{% if f.con_real < f.aplicaciones %} <small class="muted" title="Algunos lotes sin costo real: se usa el estimado">*</small>{% endif %}{% endif %}</td>
+        <td class="num">{% if f.pagado is not None %}{% with d=f.pagado|restar:f.estimado %}<span class="{% if d > 0 %}costo-sube{% elif d < 0 %}costo-baja{% endif %}">{% if d > 0 %}+{% endif %}{{ d|pesos }}</span>{% endwith %}{% endif %}</td></tr>{% endfor %}</tbody>
+      <tfoot><tr><td>Total</td><td></td><td class="num">{{ costos.estimado_total|pesos }}</td><td></td><td class="num">{{ costos.pagado_plan|pesos }}</td><td></td></tr></tfoot>
+    </table></div>
+    <p class="mia-nota">* Mientras no se escriba el costo real, se toma el estimado que el plan guardó al registrar la aplicación. Precios de referencia: DANE · SIPSA-I o los precios propios del plan.</p>
+  </section>
+
+  <section class="plan-section" id="aplicaciones">
+    <div class="section-heading"><div><span class="eyebrow">BITÁCORA</span><h2>Aplicaciones registradas en el ciclo</h2></div>{% if costos.sin_real %}<span class="timeline-note">{{ costos.sin_real }} sin costo real</span>{% endif %}</div>
+    {% if aplicaciones %}
+    <div class="tabla-scroll"><table class="viz-table costos-bitacora">
+      <thead><tr><th>Fecha</th><th>Producto</th><th>Lote</th><th>Origen</th><th class="num">Cantidad</th><th class="num">Estimado</th><th class="num">Costo real pagado</th></tr></thead>
+      <tbody>{% for a in aplicaciones %}<tr><td>{{ a.fecha|date:"d/m/Y" }}</td><td>{{ a.producto }}</td><td>{% if a.lote %}L{{ a.lote.numero }}{% else %}—{% endif %}</td>
+        <td>{% if a.plan_id %}{% if a.fraccion == 0 %}Encalado{% else %}Fracción {{ a.fraccion }}{% endif %}{% elif a.diagnostico %}<a href="{% url 'detalle' a.diagnostico.pk %}">Diagnóstico</a>{% else %}Manual{% endif %}</td>
+        <td class="num">{{ a.cantidad|floatformat:1 }} {{ a.unidad }}</td><td class="num">{% if a.costo %}{{ a.costo|pesos }}{% else %}—{% endif %}</td>
+        <td class="num"><form class="costo-real" method="post" data-costo-real>{% csrf_token %}<input type="hidden" name="aplicacion" value="{{ a.pk }}">
+          <input type="text" inputmode="numeric" name="costo_real" value="{{ a.costo_real|default_if_none:'' }}" placeholder="{{ a.costo|default_if_none:'' }}" aria-label="Costo real de {{ a.producto }} el {{ a.fecha|date:'d/m/Y' }}">
+          <button class="button button-small button-outline" type="submit">Guardar</button></form></td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if costos.otras %}<p class="mia-nota">Incluye {{ costos.otras|length }} aplicación{{ costos.otras|length|pluralize:"es" }} fuera del plan (desde diagnósticos), por {{ costos.otras_total|pesos }}.</p>{% endif %}
+    {% else %}
+    {% url 'plan_nutricional' finca.pk as url_plan %}{% include 'diagnostico/_vacio.html' with tipo='costos' titulo='Sin aplicaciones registradas en este ciclo' texto='Al marcar una fracción como aplicada en el plan nutricional, aparece aquí con su costo estimado para escribir lo que realmente se pagó.' url=url_plan accion='Ir al plan nutricional' %}
+    {% endif %}
+    {% if anteriores %}<p class="mia-nota">{{ anteriores }} aplicación{{ anteriores|pluralize:"es" }} de ciclos anteriores no se incluye{{ anteriores|pluralize:"n" }}.</p>{% endif %}
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+<script src="{% static 'js/charts-theme.js' %}" defer></script>
+<script src="{% static 'js/costos.js' %}" defer></script>
+{% endblock %}

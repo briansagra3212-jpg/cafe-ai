@@ -15,6 +15,7 @@
     <div class="finca-hero-actions">
       <a class="button" href="{% url 'subir' %}?finca={{ finca.pk }}">+ Analizar hoja</a>
       <a class="button button-outline" href="{% url 'plan_nutricional' finca.pk %}">Plan nutricional</a>
+      <a class="button button-outline" href="{% url 'finca_costos' finca.pk %}">Costos</a>
       <a class="button button-outline" href="{% url 'guia_ciclo' %}?finca={{ finca.pk }}">Guía desde el inicio</a>
       <a class="button button-outline" href="{% url 'finca_editar' finca.pk %}">Editar finca</a>
     </div>
@@ -32,7 +33,7 @@
       </div>
       <div class="map-frame" data-vista-panel="satelite">
         <div class="map-canvas" data-finca-map data-mode="full" data-plano="{{ finca.plano_json }}"></div>
-        <span class="map-empty-note">Añade una dirección para ver el satélite · use la vista Plano o <a href="{% url 'finca_editar' finca.pk %}">edita la finca</a></span>
+        <span class="map-empty-note">Agregue una dirección para ver el satélite · use la vista Plano o <a href="{% url 'finca_editar' finca.pk %}">edite la finca</a></span>
       </div>
       <div class="plano-frame" data-vista-panel="plano" hidden>
         <div class="plano" data-finca-plano data-plano="{{ finca.plano_json }}" data-selectable></div>
@@ -134,7 +135,7 @@
     {% endfor %}
   </section>
   {% else %}
-  <div class="empty-state"><span class="empty-icon">＋</span><h2>Sin diagnósticos todavía</h2><p>Analice la primera hoja de esta finca para ver sus gráficas.</p><a class="button" href="{% url 'subir' %}?finca={{ finca.pk }}">Analizar hoja</a></div>
+  {% url 'subir' as url_subir %}{% with pk_texto=finca.pk|stringformat:'s' %}{% with url_hoja=url_subir|add:'?finca='|add:pk_texto %}{% include 'diagnostico/_vacio.html' with tipo='hojas' titulo='Sin diagnósticos todavía' texto='Analice la primera hoja de esta finca para ver sus gráficas.' url=url_hoja accion='Analizar hoja' %}{% endwith %}{% endwith %}
   {% endif %}
 </section>
 {{ graficas|json_script:"finca-graficas" }}

@@ -172,7 +172,7 @@ def servir_media(request, ruta):
 
     @login_required
     def _vista(request):
-        from .models import DiagnosticoHoja, Finca, SeguimientoFoto
+        from .models import DiagnosticoHoja, Finca, FotoMuestra, SeguimientoFoto
         ruta_limpia = ruta.replace("\\", "/")
         if ".." in ruta_limpia.split("/") or ruta_limpia.startswith("/"):
             raise Http404
@@ -186,6 +186,7 @@ def servir_media(request, ruta):
         dueño = (u.is_superuser
                  or DiagnosticoHoja.objects.filter(foto=ruta_limpia, usuario=u).exists()
                  or SeguimientoFoto.objects.filter(foto=ruta_limpia, diagnostico__usuario=u).exists()
+                 or FotoMuestra.objects.filter(foto=ruta_limpia, diagnostico__usuario=u).exists()
                  or Finca.objects.filter(foto=ruta_limpia, usuario=u).exists())
         if not dueño:
             registro.warning("acceso a media denegado usuario=%s ruta=%s", u.pk, ruta_limpia[:100])

@@ -4,7 +4,7 @@
      servidor de Café AI se muestra la página «sin conexión».
    - Nunca guarda fotos ni respuestas de los formularios.
    - Si el almacenamiento del navegador falla (modo privado, disco lleno), todo sigue funcionando desde la red. */
-const VERSION = 'cafe-ai-v2';
+const VERSION = 'cafe-ai-v3';
 const BASICOS = ['/offline/', '/static/css/styles.css', '/static/css/shell.css', '/static/css/movil.css',
   '/static/img/app/icono-192.png', '/static/manifest.webmanifest'];
 

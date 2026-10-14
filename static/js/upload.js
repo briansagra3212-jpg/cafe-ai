@@ -53,6 +53,119 @@ function mostrarVista(file) {
   fileName.textContent = `${file.name} · ${(file.size / 1024 / 1024).toLocaleString('es-CO', { maximumFractionDigits: 1 })} MB`;
   preview.hidden = false;
   dropzone?.classList.add('has-file');
+  revisarCalidad(file);
+  const muestra = document.querySelector('[data-muestra]');
+  if (muestra) muestra.hidden = false;
+}
+
+/* ---------- Calidad de la foto: mismo cálculo y umbrales que diagnostico/calidad.py ---------- */
+const CALIDAD = { lado: 512, nitidez: 12, brilloMin: 60, brilloMax: 235, reflejos: 12 };
+
+async function medirCalidad(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const escala = Math.min(1, CALIDAD.lado / Math.max(bmp.width, bmp.height));
+  const w = Math.max(3, Math.round(bmp.width * escala));
+  const h = Math.max(3, Math.round(bmp.height * escala));
+  const lienzo = document.createElement('canvas');
+  lienzo.width = w; lienzo.height = h;
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0, w, h);
+  bmp.close?.();
+  const px = ctx.getImageData(0, 0, w, h).data;
+  const g = new Float32Array(w * h);
+  let suma = 0;
+  let quemados = 0;
+  for (let i = 0; i < w * h; i++) {
+    const v = (px[i * 4] * 299 + px[i * 4 + 1] * 587 + px[i * 4 + 2] * 114) / 1000;
+    g[i] = v; suma += v;
+    if (v >= 250) quemados++;
+  }
+  let n = 0; let media = 0; let m2 = 0;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      const lap = g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i];
+      n++; const d = lap - media; media += d / n; m2 += d * (lap - media);
+    }
+  }
+  return { nitidez: n ? m2 / n : 0, brillo: suma / (w * h), reflejos: (quemados * 100) / (w * h) };
+}
+
+async function revisarCalidad(file) {
+  const caja = document.querySelector('[data-calidad]');
+  if (!caja || typeof createImageBitmap !== 'function') return;
+  try {
+    const m = await medirCalidad(file);
+    const avisos = [];
+    if (m.nitidez < CALIDAD.nitidez) avisos.push('La foto se ve borrosa: enfoque la hoja y mantenga quieto el teléfono.');
+    if (m.brillo < CALIDAD.brilloMin) avisos.push('La foto está oscura: tómela con luz natural, sin sombra sobre la hoja.');
+    else if (m.brillo > CALIDAD.brilloMax) avisos.push('La foto está sobreexpuesta: evite el sol directo o el flash.');
+    if (m.reflejos > CALIDAD.reflejos && m.brillo <= CALIDAD.brilloMax) avisos.push('Hay reflejos fuertes: incline un poco la hoja o busque sombra uniforme.');
+    caja.replaceChildren();
+    caja.classList.toggle('is-ok', !avisos.length);
+    if (avisos.length) {
+      const t = document.createElement('strong');
+      t.textContent = 'Revise la foto antes de analizar (puede continuar de todos modos):';
+      const ul = document.createElement('ul');
+      avisos.forEach((a) => { const li = document.createElement('li'); li.textContent = a; ul.appendChild(li); });
+      caja.append(t, ul);
+    } else {
+      caja.textContent = '✓ Foto nítida y bien iluminada.';
+    }
+    caja.hidden = false;
+  } catch (e) {
+    caja.hidden = true; // formato que el navegador no decodifica: el servidor evalúa la calidad igualmente
+  }
+}
+
+/* ---------- Hojas adicionales del mismo lote ---------- */
+(function () {
+  const bloque = document.querySelector('[data-muestra]');
+  if (!bloque) return;
+  const selector = bloque.querySelector('[data-muestra-selector]');
+  const campo = bloque.querySelector('[data-muestra-input]');
+  const lista = bloque.querySelector('[data-muestra-lista]');
+  const agregar = bloque.querySelector('[data-muestra-agregar]');
+  const maximo = Number(bloque.dataset.maximo) || 4;
+  let hojas = [];
+
+  const sincronizar = () => {
+    if (!ponerLista(campo, hojas)) { selector.name = campo.name; campo.removeAttribute('name'); }
+    lista.replaceChildren(...hojas.map((file, i) => {
+      const li = document.createElement('li');
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(file); img.alt = `Hoja ${i + 2}`;
+      const etiqueta = document.createElement('span');
+      etiqueta.textContent = `Hoja ${i + 2}`;
+      const quitar = document.createElement('button');
+      quitar.type = 'button'; quitar.className = 'muestra-quitar'; quitar.textContent = '×';
+      quitar.setAttribute('aria-label', `Quitar la hoja ${i + 2}`);
+      quitar.addEventListener('click', () => { hojas.splice(i, 1); sincronizar(); });
+      li.append(img, etiqueta, quitar);
+      return li;
+    }));
+    agregar.hidden = hojas.length >= maximo;
+  };
+
+  selector.addEventListener('change', async () => {
+    const nuevos = [...selector.files].slice(0, maximo - hojas.length);
+    selector.value = '';
+    agregar.classList.add('is-ocupado');
+    for (const file of nuevos) hojas.push(await reducirFoto(file));
+    agregar.classList.remove('is-ocupado');
+    sincronizar();
+  });
+})();
+
+function ponerLista(input, files) {
+  try {
+    const dt = new DataTransfer();
+    files.forEach((f) => dt.items.add(f));
+    input.files = dt.files;
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 /* Mientras se reduce la foto se bloquea el botón de envío para no mandar la versión pesada. */

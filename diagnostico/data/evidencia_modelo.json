@@ -1,4 +1,51 @@
 {
+ "comparacion": [
+  {
+   "clave": "aislada",
+   "nombre": "EfficientNet-B0 (V3)",
+   "arquitectura": "CNN EfficientNet-B0, ajuste fino de los 5 últimos bloques",
+   "entrada": "224 px, foto completa",
+   "parametros": "4.019.077",
+   "imagenes_entrenamiento": 2940,
+   "evaluacion": "203 imágenes, partición aleatoria por archivo",
+   "exactitud": 85.7,
+   "f1_macro": 82.5,
+   "valida": false,
+   "nota": "La partición aleatoria por archivo dejó copias aumentadas de una misma foto en entrenamiento y prueba: la cifra está inflada por fuga de datos.",
+   "tiempo_ms": 16,
+   "fuente": "results/model_info_v3.json"
+  },
+  {
+   "clave": "campo",
+   "nombre": "EfficientNet-B2 (Campo PRO)",
+   "arquitectura": "CNN EfficientNet-B2, MixUp/CutMix y TTA",
+   "entrada": "260 px, foto completa",
+   "parametros": "8.427.019",
+   "imagenes_entrenamiento": 7212,
+   "evaluacion": "524 imágenes, partición aleatoria por archivo",
+   "exactitud": 94.5,
+   "f1_macro": 92.9,
+   "valida": false,
+   "nota": "Además de la fuga de datos, las hojas sanas eran fotos de campo y las deficientes hojas sobre papel: el modelo pudo aprender el fondo en lugar del síntoma.",
+   "tiempo_ms": 25,
+   "fuente": "results/campo_pro/model_info_campo_pro.json"
+  },
+  {
+   "clave": "v4_hoja",
+   "nombre": "IA v4 (YOLO11)",
+   "arquitectura": "Detector YOLO11m + ensamble de 5 YOLO11m-cls con TTA de 8 vistas",
+   "entrada": "832 px (detector) y recorte de 448 px",
+   "parametros": "20.053.779 + 5 × 10.364.745",
+   "imagenes_entrenamiento": null,
+   "evaluacion": "213 hojas físicas de la partición bloqueada (agrupada por hoja, sin gemelas)",
+   "exactitud": 86.9,
+   "f1_macro": 75.1,
+   "valida": true,
+   "nota": "Única evaluación sin fuga: la partición agrupa las fotos de una misma hoja y el fold 5 no se usó para entrenar ni para elegir épocas.",
+   "tiempo_ms": 6504,
+   "fuente": "v4/reports/locked_nat.csv"
+  }
+ ],
  "prueba_imagenes_nuevas": [
   {
    "imagen": "B (16).jpg",
@@ -100,7 +147,7 @@
    "acierto": true
   }
  ],
- "generado": "2026-10-13T16:23:03",
+ "generado": "2026-10-13T17:34:57",
  "origen": "C:\\cafe_ai",
  "archivos": {
   "oof": "C:\\cafe_ai\\v4\\reports\\oof9_nat_s1_m448.csv",

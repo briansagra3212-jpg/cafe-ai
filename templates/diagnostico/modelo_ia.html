@@ -1,10 +1,12 @@
 {% extends 'base.html' %}
 {% load static agro %}
 {% block title %}Modelo de IA | Diagnóstico Nutricional del Café{% endblock %}
+{% block scripts %}<script src="{% static 'js/modelo-ia.js' %}" defer></script>{% endblock %}
 {% block content %}
 <section class="narrow mia">
-  <div class="page-heading"><span class="eyebrow">COMPONENTE DE INTELIGENCIA ARTIFICIAL</span><h1>Modelo de IA y evidencia técnica</h1>
+  <div class="page-heading heading-row"><div><span class="eyebrow">COMPONENTE DE INTELIGENCIA ARTIFICIAL</span><h1>Modelo de IA y evidencia técnica</h1>
     <p>Algoritmo que procesa la fotografía, flujo del diagnóstico, datos de entrenamiento, métricas de desempeño e integración con la base de datos.</p></div>
+    {% if e %}<a class="button button-outline" href="{% url 'modelo_ia_pdf' %}">Descargar evidencia (PDF)</a>{% endif %}</div>
 
   {% if e %}
   <div class="mia-kpis">
@@ -13,7 +15,7 @@
     <div class="mia-kpi"><span>Sensibilidad media</span><strong>{{ e.bloqueado.sensibilidad_macro|floatformat:1 }} %</strong><small>Promedio de las 9 clases</small></div>
     <div class="mia-kpi"><span>Especificidad media</span><strong>{{ e.bloqueado.especificidad_macro|floatformat:1 }} %</strong><small>Promedio de las 9 clases</small></div>
   </div>
-  <div class="plan-alerta plan-alerta-ok"><b>✓</b><p><strong>Objetivo específico (b): exactitud mínima del 75 %.</strong> Se cumple en la prueba bloqueada: {{ e.bloqueado.exactitud|floatformat:1 }} % en las 9 clases y {{ e.bloqueado.exactitud_deficiencias|floatformat:1 }} % considerando solo las 8 deficiencias, sobre hojas que ningún modelo utilizó para entrenar. En validación cruzada: {{ e.validacion_cruzada.exactitud|floatformat:1 }} % y {{ e.validacion_cruzada.exactitud_deficiencias|floatformat:1 }} %.</p></div>
+  <div class="plan-alerta plan-alerta-ok"><b>✓</b><p><strong>Objetivo específico (b): exactitud mínima del 75 %.</strong> Se cumple en la prueba bloqueada: {{ e.bloqueado.exactitud|floatformat:1 }} % en las 9 clases y {{ e.bloqueado.exactitud_deficiencias|floatformat:1 }} % considerando solo las 8 deficiencias, sobre hojas que ninguno de los modelos de IA v4 utilizó para entrenar. En validación cruzada: {{ e.validacion_cruzada.exactitud|floatformat:1 }} % y {{ e.validacion_cruzada.exactitud_deficiencias|floatformat:1 }} %.</p></div>
   {% endif %}
 
   <!-- 1. Algoritmo -->
@@ -28,7 +30,7 @@
         <ol>
           <li><b>Detector YOLO11m</b> (832 px): localiza cada hoja en la foto y descarta el fondo. Si no encuentra ninguna, la aplicación avisa «No se detectó una hoja» y no emite diagnóstico.</li>
           <li><b>Clasificador YOLO11m-cls</b> (448 px): cada hoja recortada pasa por un <b>ensamble de 5 modelos</b> (uno por partición de la validación cruzada), cada uno con 8 vistas (giros y espejos). La capa final <i>softmax</i> entrega la probabilidad de 9 clases; se promedian las 40 salidas y la clase con mayor probabilidad es el diagnóstico.</li>
-          <li><b>Planta completa</b>: con varias hojas detectadas, el diagnóstico de la planta es la media geométrica de las probabilidades de sus hojas.</li>
+          <li><b>Planta completa o muestra de varias hojas</b>: con varias hojas (detectadas en la misma foto o subidas juntas, hasta 5 por lote), el diagnóstico es la media geométrica de sus probabilidades. En la simulación del entrenamiento la sensibilidad media pasa de 74,6 % con 1 hoja a 90,9 % con 5 (excepto magnesio).</li>
         </ol>
         <p class="mia-nota">Niveles de confianza calibrados en la prueba bloqueada: <b>alta</b> (≥ 99,9 %), <b>media</b> (95–99,9 %) y <b>baja</b> (&lt; 95 %; requiere confirmación en campo).</p>
       </article>
@@ -68,7 +70,7 @@
         <p><b>Depuración:</b> CoLeaf-DB tiene varias fotos de la misma hoja (880 fotos = 557 hojas físicas). Se agruparon con comparación de imágenes (SIFT + RANSAC) para que una hoja nunca quede a la vez en entrenamiento y prueba, y se excluyeron 146 fotos con etiquetas contradictorias.</p>
         <p><b>División:</b> 6 particiones estratificadas y agrupadas por hoja (<i>StratifiedGroupKFold</i>). Particiones 0–4: validación cruzada (cada modelo entrena con 4 y se valida con 1). Partición 5: <b>prueba bloqueada</b>, evaluada una sola vez al final.</p>
       </div>
-      <figure class="viz-card mia-figura"><img src="{% static 'img/modelo/dataset.png' %}" alt="Hojas por clase en desarrollo y en prueba bloqueada"></figure>
+      <figure class="viz-card mia-figura"><img class="fig-claro" src="{% static 'img/modelo/dataset.png' %}" alt="Hojas por clase en desarrollo y en prueba bloqueada"><img class="fig-oscuro" src="{% static 'img/modelo/dataset_oscuro.png' %}" alt="Hojas por clase en desarrollo y en prueba bloqueada" loading="lazy"></figure>
     </div>
     <div class="tabla-scroll"><table class="viz-table mia-tabla">
       <thead><tr><th>Clase</th><th>Fuente</th><th class="num">Hojas</th><th class="num">Entrenamiento*</th><th class="num">Validación*</th><th class="num">Prueba</th></tr></thead>
@@ -88,7 +90,7 @@
       <div><dt>Hardware</dt><dd>GPU NVIDIA RTX 4080 Super (16 GB)</dd></div>
       <div><dt>Selección</dt><dd>Último punto de control (sin elegir época con la prueba)</dd></div>
     </dl>
-    <figure class="viz-card mia-figura"><img src="{% static 'img/modelo/curvas_entrenamiento.png' %}" alt="Curvas de pérdida y exactitud de validación por época de los 5 modelos">
+    <figure class="viz-card mia-figura"><img class="fig-claro" src="{% static 'img/modelo/curvas_entrenamiento.png' %}" alt="Curvas de pérdida y exactitud de validación por época de los 5 modelos"><img class="fig-oscuro" src="{% static 'img/modelo/curvas_entrenamiento_oscuro.png' %}" alt="Curvas de pérdida y exactitud de validación por época de los 5 modelos" loading="lazy">
       <figcaption>Pérdida de entrenamiento y validación, y exactitud top-1 en validación por época de los 5 clasificadores. Exactitud final por modelo: {% for c in e.curvas %}{{ c.exactitud_final|floatformat:1 }} %{% if not forloop.last %} · {% endif %}{% endfor %}.</figcaption></figure>
   </section>
 
@@ -96,8 +98,8 @@
   <section class="plan-section" id="evaluacion">
     <div class="section-heading"><div><span class="eyebrow">5 · EVALUACIÓN</span><h2>Matriz de confusión y métricas de desempeño</h2></div></div>
     <div class="mia-grid-2">
-      <figure class="viz-card mia-figura"><img src="{% static 'img/modelo/matriz_bloqueado.png' %}" alt="Matriz de confusión en la prueba bloqueada"><figcaption>Prueba bloqueada: {{ e.bloqueado.n }} hojas nunca vistas.</figcaption></figure>
-      <figure class="viz-card mia-figura"><img src="{% static 'img/modelo/matriz_validacion.png' %}" alt="Matriz de confusión en la validación cruzada"><figcaption>Validación cruzada: {{ e.validacion_cruzada.n }} hojas (cada una evaluada por el modelo que no la vio).</figcaption></figure>
+      <figure class="viz-card mia-figura"><img class="fig-claro" src="{% static 'img/modelo/matriz_bloqueado.png' %}" alt="Matriz de confusión en la prueba bloqueada"><img class="fig-oscuro" src="{% static 'img/modelo/matriz_bloqueado_oscuro.png' %}" alt="Matriz de confusión en la prueba bloqueada" loading="lazy"><figcaption>Prueba bloqueada: {{ e.bloqueado.n }} hojas nunca vistas.</figcaption></figure>
+      <figure class="viz-card mia-figura"><img class="fig-claro" src="{% static 'img/modelo/matriz_validacion.png' %}" alt="Matriz de confusión en la validación cruzada"><img class="fig-oscuro" src="{% static 'img/modelo/matriz_validacion_oscuro.png' %}" alt="Matriz de confusión en la validación cruzada" loading="lazy"><figcaption>Validación cruzada: {{ e.validacion_cruzada.n }} hojas (cada una evaluada por el modelo que no la vio).</figcaption></figure>
     </div>
     <div class="tabla-scroll"><table class="viz-table mia-tabla">
       <thead><tr><th>Clase</th><th class="num">n (prueba)</th><th class="num">Sensibilidad</th><th class="num">Especificidad</th><th class="num">Precisión</th><th class="num">F1</th><th class="num">Sensibilidad (validación cruzada)</th></tr></thead>
@@ -105,13 +107,22 @@
         <td class="num">{% for v in e.validacion_cruzada.por_clase %}{% if v.clase == c.clase %}{{ v.sensibilidad|floatformat:1 }} %{% endif %}{% endfor %}</td></tr>{% endfor %}</tbody>
       <tfoot><tr><td>Promedio (macro)</td><td class="num">{{ e.bloqueado.n }}</td><td class="num">{{ e.bloqueado.sensibilidad_macro|floatformat:1 }} %</td><td class="num">{{ e.bloqueado.especificidad_macro|floatformat:1 }} %</td><td></td><td class="num">{{ e.bloqueado.f1_macro|floatformat:1 }} %</td><td class="num">{{ e.validacion_cruzada.sensibilidad_macro|floatformat:1 }} %</td></tr></tfoot>
     </table></div>
+    <h3 class="mia-subtitulo" id="comparacion">Comparación con las versiones anteriores del modelo</h3>
+    <div class="tabla-scroll"><table class="viz-table mia-tabla mia-comparacion">
+      <thead><tr><th>Versión</th><th>Arquitectura</th><th>Entrada</th><th class="num">Parámetros</th><th>Evaluación</th><th class="num">Exactitud</th><th class="num">F1 macro</th><th class="num">Tiempo por foto*</th></tr></thead>
+      <tbody>{% for m in e.comparacion %}<tr {% if m.valida %}class="is-top"{% endif %}><td><b>{{ m.nombre }}</b>{% if m.valida %} <span class="pn-tag pn-tag-ok">En uso</span>{% else %} <span class="pn-tag pn-tag-diagnostico">Cifra inflada</span>{% endif %}</td>
+        <td>{{ m.arquitectura }}</td><td>{{ m.entrada }}</td><td class="num mono">{{ m.parametros|default:"—" }}</td><td>{{ m.evaluacion }}</td>
+        <td class="num">{{ m.exactitud|floatformat:1 }} %</td><td class="num">{{ m.f1_macro|floatformat:1 }} %</td><td class="num">{% if m.tiempo_ms %}{{ m.tiempo_ms|miles }} ms{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <ul class="mia-notas-modelos">{% for m in e.comparacion %}<li><b>{{ m.nombre }}:</b> {{ m.nota }} <span class="mono">({{ m.fuente }})</span></li>{% endfor %}</ul>
+    <p class="mia-nota">Las exactitudes de las versiones EfficientNet no son comparables con la de IA v4: se midieron sobre particiones con fuga de datos y por eso parecen más altas. * Tiempo medio por foto en CPU: EfficientNet medido sobre las 9 fotos de prueba; IA v4 incluye el detector, los 5 clasificadores y las 8 vistas de TTA.</p>
     <p class="mia-nota"><b>Sensibilidad</b> = proporción de hojas de una clase que el modelo reconoce (VP / (VP + FN)). <b>Especificidad</b> = proporción de hojas de otras clases que no confunde con ella (VN / (VN + FP)). <b>Detector de hojas</b>: precisión {{ e.detector.precision|floatformat:1 }} %, recall {{ e.detector.recall|floatformat:1 }} %, mAP50 {{ e.detector.map50|floatformat:1 }} %, mAP50-95 {{ e.detector.map50_95|floatformat:1 }} %.</p>
   </section>
 
   <!-- 6. Prueba con imágenes nuevas -->
   {% if e.prueba_imagenes_nuevas %}
   <section class="plan-section" id="prueba">
-    <div class="section-heading"><div><span class="eyebrow">6 · PRUEBA CON IMÁGENES NUEVAS</span><h2>Diagnóstico real sobre fotos no usadas en el entrenamiento</h2></div>
+    <div class="section-heading"><div><span class="eyebrow" data-acceso-oculto="{% url 'modelo_demo' %}">6 · PRUEBA CON IMÁGENES NUEVAS</span><h2>Diagnóstico real sobre fotos no usadas en el entrenamiento</h2></div>
       <span class="timeline-note">{{ e.aciertos_prueba }} de {{ e.prueba_imagenes_nuevas|length }} aciertos</span></div>
     <p class="mia-nota">Imágenes de la partición bloqueada (verificado contra la tabla de particiones del entrenamiento), procesadas por el modelo instalado en la aplicación con <code>python manage.py probar_v4</code>. Los errores se muestran tal como salieron: el modelo no tiene resultados precargados.</p>
     <div class="tabla-scroll"><table class="viz-table mia-tabla">

@@ -27,6 +27,13 @@ NOMBRE = {"nitrogen-N": "Nitrógeno", "phosphorus-P": "Fósforo", "potassium-K":
           "magnesium-Mg": "Magnesio", "iron-Fe": "Hierro", "manganese-Mn": "Manganeso", "boron-B": "Boro", "healthy": "Hoja sana"}
 # Paleta categórica validada (skill dataviz) y tinta neutra
 AZUL, NARANJA, TINTA, GRIS = "#2a78d6", "#eb6834", "#161616", "#6f6f6f"
+# Tema claro y oscuro de las figuras: mismo par de tonos, con el paso más claro sobre el fondo oscuro (--paper #262626)
+TEMAS = {
+    "claro": {"sufijo": "", "fondo": "#ffffff", "tinta": TINTA, "gris": GRIS, "borde": "#c6c6c6", "rejilla": "#e0e0e0",
+              "azul": AZUL, "naranja": NARANJA, "sobre_azul": "#ffffff"},
+    "oscuro": {"sufijo": "_oscuro", "fondo": "#262626", "tinta": "#f4f4f4", "gris": "#c6c6c6", "borde": "#525252",
+               "rejilla": "#393939", "azul": "#4589ff", "naranja": "#ff8a5c", "sobre_azul": "#161616"},
+}
 
 
 def wilson(aciertos, n, z=1.96):
@@ -72,6 +79,62 @@ def metricas(filas):
         "f1_macro": round(sum(x["f1"] for x in validas) / len(validas), 1),
         "por_clase": por_clase, "matriz": m,
     }
+
+
+def _parametros(modelo):
+    return sum(p.numel() for p in modelo.parameters())
+
+
+def _tiempo_efficientnet(clave):
+    """Tiempo medio (ms) del modelo de respaldo en las 9 fotos de la demostración, en el equipo donde corre el comando."""
+    from diagnostico.inference import classify_leaf
+    fotos = sorted((Path(settings.BASE_DIR) / "diagnostico" / "data" / "demo").glob("*.jpg"))
+    tiempos = []
+    for f in fotos:
+        with open(f, "rb") as a:
+            tiempos.append(classify_leaf(a, clave)["tiempo_inferencia_ms"])
+    return round(sum(tiempos[1:]) / (len(tiempos) - 1)) if len(tiempos) > 1 else None  # sin la primera (carga del modelo)
+
+
+def comparar_modelos(origen, lk, prueba):
+    """Versiones del modelo con las métricas que registró cada entrenamiento (C:/cafe_ai/results y v4/reports)."""
+    from diagnostico.inference import get_model
+    res = origen / "results"
+    b0 = json.loads((res / "model_info_v3.json").read_text(encoding="utf-8"))
+    b2 = json.loads((res / "campo_pro" / "model_info_campo_pro.json").read_text(encoding="utf-8"))
+    try:
+        from ultralytics.nn.tasks import ClassificationModel, DetectionModel
+        p_cls = _parametros(ClassificationModel("yolo11m-cls.yaml", nc=9, verbose=False))
+        p_det = _parametros(DetectionModel("yolo11m.yaml", nc=1, verbose=False))
+    except Exception:
+        p_cls = p_det = None
+    miles = lambda n: f"{n:,}".replace(",", ".")
+    ms_v4 = [p["ms"] for p in prueba if p.get("ms")]
+    return [
+        {"clave": "aislada", "nombre": "EfficientNet-B0 (V3)", "arquitectura": "CNN EfficientNet-B0, ajuste fino de los 5 últimos bloques",
+         "entrada": "224 px, foto completa", "parametros": miles(_parametros(get_model("aislada"))),
+         "imagenes_entrenamiento": b0["train_images"], "evaluacion": f"{b0['test_images']} imágenes, partición aleatoria por archivo",
+         "exactitud": round(100 * b0["test_accuracy"], 1), "f1_macro": round(100 * b0["test_macro_f1"], 1), "valida": False,
+         "nota": "La partición aleatoria por archivo dejó copias aumentadas de una misma foto en entrenamiento y prueba: "
+                 "la cifra está inflada por fuga de datos.",
+         "tiempo_ms": _tiempo_efficientnet("aislada"), "fuente": "results/model_info_v3.json"},
+        {"clave": "campo", "nombre": "EfficientNet-B2 (Campo PRO)", "arquitectura": "CNN EfficientNet-B2, MixUp/CutMix y TTA",
+         "entrada": "260 px, foto completa", "parametros": miles(_parametros(get_model("campo"))),
+         "imagenes_entrenamiento": b2["train_images"], "evaluacion": f"{b2['test_images']} imágenes, partición aleatoria por archivo",
+         "exactitud": round(100 * b2["test_accuracy"], 1), "f1_macro": round(100 * b2["test_macro_f1"], 1), "valida": False,
+         "nota": "Además de la fuga de datos, las hojas sanas eran fotos de campo y las deficientes hojas sobre papel: "
+                 "el modelo pudo aprender el fondo en lugar del síntoma.",
+         "tiempo_ms": _tiempo_efficientnet("campo"), "fuente": "results/campo_pro/model_info_campo_pro.json"},
+        {"clave": "v4_hoja", "nombre": "IA v4 (YOLO11)", "arquitectura": "Detector YOLO11m + ensamble de 5 YOLO11m-cls con TTA de 8 vistas",
+         "entrada": "832 px (detector) y recorte de 448 px",
+         "parametros": f"{miles(p_det)} + 5 × {miles(p_cls)}" if p_cls else None,
+         "imagenes_entrenamiento": None,
+         "evaluacion": f"{lk['n']} hojas físicas de la partición bloqueada (agrupada por hoja, sin gemelas)",
+         "exactitud": lk["exactitud"], "f1_macro": lk["f1_macro"], "valida": True,
+         "nota": "Única evaluación sin fuga: la partición agrupa las fotos de una misma hoja y el fold 5 no se usó para "
+                 "entrenar ni para elegir épocas.",
+         "tiempo_ms": round(sum(ms_v4) / len(ms_v4)) if ms_v4 else None, "fuente": "v4/reports/locked_nat.csv"},
+    ]
 
 
 class Command(BaseCommand):
@@ -137,62 +200,71 @@ class Command(BaseCommand):
                     "recall": round(100 * float(det["metrics/recall(B)"]), 1), "map50": round(100 * float(det["metrics/mAP50(B)"]), 1),
                     "map50_95": round(100 * float(det["metrics/mAP50-95(B)"]), 1)}
 
-        # ---- Figuras ----
+        # ---- Figuras: versión clara y oscura (la página muestra la del tema activo) ----
+        from matplotlib.colors import LinearSegmentedColormap
         etiquetas = [CORTO[c] for c in CLASES]
+        for t in TEMAS.values():
+            plt.rcParams.update({"figure.facecolor": t["fondo"], "axes.facecolor": t["fondo"], "savefig.facecolor": t["fondo"],
+                                 "axes.edgecolor": t["borde"], "axes.labelcolor": t["tinta"], "text.color": t["tinta"],
+                                 "xtick.color": t["gris"], "ytick.color": t["gris"]})
+            mapa = LinearSegmentedColormap.from_list("secuencial", [t["fondo"], t["azul"]])
+            suf = t["sufijo"]
 
-        def matriz_fig(res, titulo, nombre):
-            m = res["matriz"]
-            norm = [[(v / sum(fila) if sum(fila) else 0) for v in fila] for fila in m]
-            fig, ax = plt.subplots(figsize=(5.6, 4.8), dpi=150)
-            ax.imshow(norm, cmap="Blues", vmin=0, vmax=1)
-            for i in range(len(CLASES)):
-                for j in range(len(CLASES)):
-                    if m[i][j]:
-                        ax.text(j, i, m[i][j], ha="center", va="center", fontsize=8,
-                                color="white" if norm[i][j] > 0.55 else TINTA)
-            ax.set_xticks(range(len(CLASES)), etiquetas)
-            ax.set_yticks(range(len(CLASES)), etiquetas)
-            ax.set_xlabel("Clase predicha por el modelo")
-            ax.set_ylabel("Clase real")
-            ax.set_title(titulo, fontsize=10, color=TINTA, loc="left")
-            ax.spines[:].set_visible(False)
+            def matriz_fig(res, titulo, nombre, t=t, mapa=mapa, suf=suf):
+                m = res["matriz"]
+                norm = [[(v / sum(fila) if sum(fila) else 0) for v in fila] for fila in m]
+                fig, ax = plt.subplots(figsize=(5.6, 4.8), dpi=150)
+                ax.imshow(norm, cmap=mapa, vmin=0, vmax=1)
+                for i in range(len(CLASES)):
+                    for j in range(len(CLASES)):
+                        if m[i][j]:
+                            ax.text(j, i, m[i][j], ha="center", va="center", fontsize=8,
+                                    color=t["sobre_azul"] if norm[i][j] > 0.55 else t["tinta"])
+                ax.set_xticks(range(len(CLASES)), etiquetas)
+                ax.set_yticks(range(len(CLASES)), etiquetas)
+                ax.set_xlabel("Clase predicha por el modelo")
+                ax.set_ylabel("Clase real")
+                ax.set_title(titulo, fontsize=10, color=t["tinta"], loc="left")
+                ax.spines[:].set_visible(False)
+                fig.tight_layout()
+                fig.savefig(figuras / f"{nombre}{suf}.png")
+                plt.close(fig)
+
+            matriz_fig(lk, f"Prueba bloqueada · {lk['n']} hojas nunca vistas · exactitud {lk['exactitud']} %", "matriz_bloqueado")
+            matriz_fig(cv, f"Validación cruzada (5 folds) · {cv['n']} hojas · exactitud {cv['exactitud']} %", "matriz_validacion")
+
+            if curvas:
+                fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.4), dpi=150)
+                for k, c in enumerate(curvas):
+                    a1.plot(c["epoca"], c["perdida_entrenamiento"], color=t["azul"], lw=1.6, alpha=.9, label="Entrenamiento" if k == 0 else None)
+                    a1.plot(c["epoca"], c["perdida_validacion"], color=t["naranja"], lw=1.6, alpha=.9, label="Validación" if k == 0 else None)
+                    a2.plot(c["epoca"], c["exactitud_validacion"], color=t["azul"], lw=1.6, alpha=.85)
+                a1.set_title("Pérdida por época (5 modelos)", fontsize=10, loc="left", color=t["tinta"])
+                a1.set_xlabel("Época")
+                a1.legend(frameon=False, labelcolor=t["tinta"])
+                a2.set_title("Exactitud top-1 en validación (%)", fontsize=10, loc="left", color=t["tinta"])
+                a2.set_xlabel("Época")
+                a2.set_ylim(60, 100)
+                for a in (a1, a2):
+                    a.grid(axis="y", color=t["rejilla"], lw=.6)
+                    a.set_axisbelow(True)
+                fig.tight_layout()
+                fig.savefig(figuras / f"curvas_entrenamiento{suf}.png")
+                plt.close(fig)
+
+            fig, ax = plt.subplots(figsize=(7, 3.2), dpi=150)
+            x = range(len(CLASES))
+            ax.bar([i - .2 for i in x], [d["desarrollo"] for d in dataset], width=.4, color=t["azul"], label="Entrenamiento + validación (folds 0–4)")
+            ax.bar([i + .2 for i in x], [d["prueba"] for d in dataset], width=.4, color=t["naranja"], label="Prueba bloqueada (fold 5)")
+            ax.set_xticks(list(x), etiquetas)
+            ax.set_ylabel("Hojas físicas")
+            ax.legend(frameon=False, fontsize=8, labelcolor=t["tinta"])
+            ax.grid(axis="y", color=t["rejilla"], lw=.6)
+            ax.set_axisbelow(True)
+            ax.set_title("Hojas por clase y partición", fontsize=10, loc="left", color=t["tinta"])
             fig.tight_layout()
-            fig.savefig(figuras / nombre)
+            fig.savefig(figuras / f"dataset{suf}.png")
             plt.close(fig)
-
-        matriz_fig(lk, f"Prueba bloqueada · {lk['n']} hojas nunca vistas · exactitud {lk['exactitud']} %", "matriz_bloqueado.png")
-        matriz_fig(cv, f"Validación cruzada (5 folds) · {cv['n']} hojas · exactitud {cv['exactitud']} %", "matriz_validacion.png")
-
-        if curvas:
-            fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.4), dpi=150)
-            for k, c in enumerate(curvas):
-                a1.plot(c["epoca"], c["perdida_entrenamiento"], color=AZUL, lw=1.6, alpha=.9, label="Entrenamiento" if k == 0 else None)
-                a1.plot(c["epoca"], c["perdida_validacion"], color=NARANJA, lw=1.6, alpha=.9, label="Validación" if k == 0 else None)
-                a2.plot(c["epoca"], c["exactitud_validacion"], color=AZUL, lw=1.6, alpha=.85)
-            a1.set_title("Pérdida por época (5 modelos)", fontsize=10, loc="left", color=TINTA)
-            a1.set_xlabel("Época")
-            a1.legend(frameon=False)
-            a2.set_title("Exactitud top-1 en validación (%)", fontsize=10, loc="left", color=TINTA)
-            a2.set_xlabel("Época")
-            a2.set_ylim(60, 100)
-            for a in (a1, a2):
-                a.grid(axis="y", color="#e0e0e0", lw=.6)
-            fig.tight_layout()
-            fig.savefig(figuras / "curvas_entrenamiento.png")
-            plt.close(fig)
-
-        fig, ax = plt.subplots(figsize=(7, 3.2), dpi=150)
-        x = range(len(CLASES))
-        ax.bar([i - .2 for i in x], [d["desarrollo"] for d in dataset], width=.4, color=AZUL, label="Entrenamiento + validación (folds 0–4)")
-        ax.bar([i + .2 for i in x], [d["prueba"] for d in dataset], width=.4, color=NARANJA, label="Prueba bloqueada (fold 5)")
-        ax.set_xticks(list(x), etiquetas)
-        ax.set_ylabel("Hojas físicas")
-        ax.legend(frameon=False, fontsize=8)
-        ax.grid(axis="y", color="#e0e0e0", lw=.6)
-        ax.set_title("Hojas por clase y partición", fontsize=10, loc="left", color=TINTA)
-        fig.tight_layout()
-        fig.savefig(figuras / "dataset.png")
-        plt.close(fig)
 
         for nombre in ("results.png", "confusion_matrix_normalized.png", "BoxPR_curve.png"):
             fuente = v4 / "runs" / "det" / "leaf_v4" / nombre
@@ -215,6 +287,7 @@ class Command(BaseCommand):
                                "confianza": r["confianza"], "nivel": r["nivel"], "ms": r["ms"], "acierto": real == predicha})
 
         evidencia = {
+            "comparacion": comparar_modelos(origen, lk, prueba),
             "prueba_imagenes_nuevas": prueba,
             "generado": datetime.now().isoformat(timespec="seconds"), "origen": str(origen),
             "archivos": {k: str(v) for k, v in archivos.items()},

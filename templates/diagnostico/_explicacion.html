@@ -1,0 +1,43 @@
+{# Calidad de la foto, mapa de calor Grad-CAM y hojas adicionales de la muestra #}
+{% with calidad=diagnostico.analisis_imagen.calidad muestra=diagnostico.detalle_ia.muestra %}
+<section class="explica" id="explicacion" aria-labelledby="explica-titulo">
+  <div class="section-heading"><div><span class="eyebrow">EXPLICACIÓN DEL RESULTADO</span><h2 id="explica-titulo">Dónde miró el modelo</h2></div>
+    {% if calidad %}<span class="calidad-chip {% if calidad.adecuada %}is-ok{% else %}is-aviso{% endif %}">{% if calidad.adecuada %}Foto adecuada{% else %}Foto con {{ calidad.avisos|length }} aviso{{ calidad.avisos|length|pluralize }}{% endif %}</span>{% endif %}</div>
+  {% if calidad and not calidad.adecuada %}
+  <div class="plan-alerta plan-alerta-warn calidad-avisos"><b>!</b><div><p><strong>La calidad de la foto puede afectar el diagnóstico.</strong></p>
+    <ul>{% for a in calidad.avisos %}<li>{{ a.texto }}</li>{% endfor %}</ul></div></div>
+  {% endif %}
+  <div class="explica-grid">
+    <figure class="viz-card explica-mapa" data-mapa-calor>
+      <div class="explica-lienzo">
+        <img class="explica-base" data-src="{% url 'mapa_calor' diagnostico.pk %}?capa=base" alt="Encuadre analizado por el modelo, sin el mapa" data-mapa-base hidden>
+        <img class="explica-calor" src="{% url 'mapa_calor' diagnostico.pk %}" alt="Mapa de calor Grad-CAM de la clase {{ diagnostico.deficiencia|lower }}" loading="lazy" data-mapa-img>
+        <span class="explica-cargando" data-mapa-estado>Calculando el mapa de calor…</span>
+      </div>
+      <figcaption>
+        <label class="explica-control">Original <input type="range" min="0" max="100" value="100" data-mapa-rango aria-label="Mezcla entre la foto original y el mapa de calor"> Mapa de calor</label>
+        <span class="explica-escala">Menor<i></i>Mayor influencia</span>
+      </figcaption>
+    </figure>
+    <div class="viz-card explica-texto">
+      <span class="eyebrow">GRAD-CAM</span>
+      <h3>Zonas que más pesaron en «{{ diagnostico.deficiencia|lower }}»</h3>
+      <p>El mapa resalta las regiones de la imagen que más aumentaron la probabilidad de la clase elegida. Se calcula con <b>Grad-CAM</b> (Selvaraju et al., 2017): los mapas de activación de la última capa convolucional se ponderan con el gradiente de esa clase.</p>
+      <p class="mia-nota">{% if diagnostico.es_v4 %}En IA v4 se calcula sobre el recorte de 448 px de la hoja principal y se promedian los mapas de los 5 clasificadores.{% else %}En EfficientNet la última capa convolucional tiene 7 × 7 celdas, por eso el mapa es difuso.{% endif %} Si las zonas resaltadas no coinciden con los síntomas visibles, conviene confirmar el diagnóstico en campo.</p>
+      {% if calidad %}<dl class="explica-metricas"><div><dt>Nitidez</dt><dd>{{ calidad.nitidez|floatformat:0 }}</dd></div><div><dt>Brillo</dt><dd>{{ calidad.brillo|floatformat:0 }} / 255</dd></div><div><dt>Reflejos</dt><dd>{{ calidad.reflejos|floatformat:1 }} %</dd></div></dl>{% endif %}
+    </div>
+  </div>
+
+  {% if muestra %}
+  <div class="viz-card muestra">
+    <header class="viz-head"><div><span class="eyebrow">MUESTRA DEL LOTE</span><h3>Diagnóstico combinado de {{ muestra.n }} hojas</h3></div>
+      <span class="viz-note">{{ muestra.coinciden }} de {{ muestra.n }} coinciden con el resultado</span></header>
+    <ol class="muestra-hojas">
+      <li class="{% if muestra.hojas.0.deficiencia == diagnostico.deficiencia %}is-ok{% endif %}"><img src="{{ diagnostico.foto.url }}" alt="Hoja 1"><span><b>Hoja 1</b>{{ muestra.hojas.0.deficiencia }} · {{ muestra.hojas.0.confianza|floatformat:1 }} %</span></li>
+      {% for m in diagnostico.muestras.all %}<li class="{% if m.deficiencia == diagnostico.deficiencia %}is-ok{% endif %}"><img src="{{ m.foto.url }}" alt="Hoja {{ m.orden }}" loading="lazy"><span><b>Hoja {{ m.orden }}</b>{{ m.deficiencia }} · {{ m.confianza|floatformat:1 }} %</span></li>{% endfor %}
+    </ol>
+    <p class="viz-foot">El resultado combina las probabilidades de las {{ muestra.n }} hojas con la media geométrica, el mismo método que IA v4 usa con las hojas de una mata. Con más hojas del mismo lote el diagnóstico es más estable.</p>
+  </div>
+  {% endif %}
+</section>
+{% endwith %}

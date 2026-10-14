@@ -40,12 +40,7 @@
     </a>
   </div>
   {% else %}
-  <div class="empty-state finca-empty-state">
-    <img src="{% static 'img/finca-logo.svg' %}" alt="" class="finca-empty-logo">
-    <h2>Registro de la primera finca</h2>
-    <p>Al escribir la dirección, el terreno se muestra sobre el mapa satelital, dividido en lotes.</p>
-    <a class="button" href="{% url 'finca_nueva' %}">+ Agregar finca</a>
-  </div>
+  {% url 'finca_nueva' as url_finca %}{% include 'diagnostico/_vacio.html' with tipo='fincas' titulo='Aún no hay fincas registradas' texto='Al escribir la dirección, el terreno se muestra sobre el mapa satelital, dividido en lotes, y cada diagnóstico queda asociado a su lote.' url=url_finca accion='+ Agregar finca' %}
   {% endif %}
 </section>
 {% endblock %}

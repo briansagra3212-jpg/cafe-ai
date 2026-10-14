@@ -21,6 +21,7 @@
     <div class="pn-hero-actions">
       <a class="button" href="{% url 'plan_pdf' finca.pk %}">Orden de trabajo PDF</a>
       <a class="button button-outline" href="#configurar">Ajustar plan</a>
+      <a class="button button-outline" href="{% url 'finca_costos' finca.pk %}">Costos reales</a>
       <a class="button button-outline" href="{% url 'guia_ciclo' %}?finca={{ finca.pk }}">Guía desde el inicio</a>
     </div>
   </header>
