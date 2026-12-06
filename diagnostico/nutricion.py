@@ -894,7 +894,7 @@ def calcular(plan, clima=None):
             break
     if finca.sombra == "alto":
         alertas.append("Sombra mayor de 55 %: Cenicafé indica que ese cafetal no responde a la fertilización, por eso las dosis son cero. "
-                       "Regula la sombra antes de invertir en abonos.")
+                       "Conviene regular la sombra antes de invertir en abonos.")
     sin_suelo = sum(1 for r in resultado_lotes if not r["suelo"]["origen"])
     if sin_suelo and not juvenil:
         alertas.append(f"{sin_suelo} lote{'s' if sin_suelo > 1 else ''} sin análisis de suelo: se usan las dosis altas del criterio base de "
@@ -903,10 +903,10 @@ def calcular(plan, clima=None):
         recomendadas = cenicafe.fracciones_recomendadas(lluvia_anual)
         if recomendadas != plan.fracciones:
             alertas.append(f"Con ≈ {round(lluvia_anual):,} mm de lluvia al año ({cenicafe.categoria_lluvia(lluvia_anual)}) Cenicafé sugiere "
-                           f"{recomendadas} aplicaciones por año; el plan usa {plan.fracciones}. Puedes cambiarlo en «Ajustes».".replace(",", "."))
+                           f"{recomendadas} aplicaciones por año; el plan usa {plan.fracciones}. Se puede cambiar en «Ajustes».".replace(",", "."))
         if lluvia_anual > cenicafe.LLUVIA_MUY_ALTA_MM:
-            alertas.append("Lluvia muy alta (> 3.500 mm): Cenicafé indica que podrías aumentar los nutrientes ≈ 25 % por lavado y que no "
-                           "fertilices en los meses de mayor lluvia (LIB2022).")
+            alertas.append("Lluvia muy alta (> 3.500 mm): Cenicafé indica que se podrían aumentar los nutrientes ≈ 25 % por lavado y evitar "
+                           "fertilizar en los meses de mayor lluvia (LIB2022).")
     hechas = sum(fr["hechos"] for fr in fracciones)
     return {
         "finca": finca, "plan": plan, "lotes": resultado_lotes, "inicio": inicio, "fin": fin, "recetas": recetas, "fracciones": fracciones,

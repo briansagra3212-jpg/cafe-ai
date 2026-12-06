@@ -310,7 +310,7 @@ def interpretar_suelo(analisis, etapa="produccion", densidad=DENSIDAD_REFERENCIA
                        "boro. No se debe encalar; Cenicafé señala que el sulfato de amonio ayuda a bajar el pH.")
     if al is not None and al > cenicafe.AL_INOCUO:
         alertas.append(f"Aluminio {fmt(float(round(al, 2)))} cmol/kg: sobre 1,0 hay riesgo de toxicidad. En suelos de origen "
-                       "volcánico el laboratorio suele sobreestimarlo; guíate por el pH.")
+                       "volcánico el laboratorio suele sobreestimarlo; conviene guiarse por el pH.")
     mo = valores.get("materia_organica")
     if mo is not None and mo < cenicafe.PULPA_MO_BAJA:
         alertas.append(f"Materia orgánica {fmt(float(round(mo, 1)))} %: por debajo de 6 % Cenicafé recomienda aplicar pulpa de café "
