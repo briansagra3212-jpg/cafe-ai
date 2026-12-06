@@ -1,0 +1,8 @@
+{
+  "name": "Cafe AI (demo)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "bash despliegue/codespace_instalar.sh",
+  "postStartCommand": "bash despliegue/codespace_iniciar.sh",
+  "forwardPorts": [8000],
+  "portsAttributes": { "8000": { "label": "Cafe AI", "onAutoForward": "notify" } }
+}
