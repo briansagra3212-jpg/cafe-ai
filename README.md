@@ -55,7 +55,15 @@ Desde octubre de 2026 el diagnóstico usa por defecto el sistema v4 entrenado en
 3. **Nivel de confianza calibrado**: `alta` (prob ≥ 0,999; 157 de 158 aciertos en hojas nunca vistas), `media` (0,95–0,999; 86–92 %) y `baja` (< 0,95; ~60 %).
 4. **Modo planta**: con varias hojas, el diagnóstico de la planta es la media geométrica de sus probabilidades; la página del diagnóstico dibuja la caja de cada hoja.
 
-Exactitud honesta (validación agrupada por hoja física): **86,6 %** en 9 clases y **78,4 %** en deficiencias. Las versiones EfficientNet reportaban 85–94 %, pero esas cifras estaban infladas por fuga de datos.
+Exactitud honesta (validación agrupada por hoja física): **86,6 %** en 9 clases y **78,4 %** en deficiencias.
+
+Cómo leer las cifras (todas salen de hojas fotografiadas en condiciones controladas, no de fincas reales):
+
+- **78,4 %** es la validación cruzada: 475 de 606 fotos con deficiencia. **78,0 %** (96 de 123) es el fold bloqueado, un conjunto aparte; en el fold bloqueado, además, 89 de 90 hojas sanas y 185 de 213 en las nueve clases (86,9 %). Los «78,1 %» y «90 de 90» de versiones anteriores eran un error de redondeo y de transcripción; el archivo `reports/locked_nat.csv` es la fuente.
+- **157 de 158** es el nivel `alta` sumando tres conjuntos del fold bloqueado: hojas naturales (21 de 21), composiciones (33 de 34) y escenas sintéticas (103 de 103). Solo los 21 de 21 son fotos reales de hojas.
+- Los intervalos de confianza del libro son bootstrap agrupado por hoja; `generar_evidencia_ia` usa intervalos de Wilson, más estrechos.
+
+Las versiones EfficientNet reportaban 85–94 %, pero esas cifras estaban infladas por fuga de datos.
 
 **Instalación** (una sola vez): doble clic en `instalar_y_probar_v4.bat`, o bien
 
@@ -94,6 +102,7 @@ Copia `.env.example` como `.env`. Todo es opcional en tu equipo; en producción 
 - **Plan nutricional anual** (`/fincas/<id>/nutricion/`): dosis por lote tomadas de las tablas de Cenicafé según el análisis de suelo y ajustadas por densidad y sombra (producción) o por edad (levante y zoca); mezcla de fertilizantes simples al menor costo; calendario según la lluvia histórica; ventana de aplicación de 7 días; registro en bitácora; orden de trabajo en PDF.
 - **Análisis de suelo**: interpretación con los rangos de Cenicafé (pH, materia orgánica, P, S, K, Ca, Mg, Al, B, Fe, Mn, Zn, CICE y saturación de aluminio), relaciones entre bases y encalado por pH y calcio.
 - **Diagnóstico de hojas con IA**: confianza, segunda posibilidad, severidad, causa probable y plan de corrección con dosis oficiales (sin fertilización foliar, que Cenicafé no respalda). Estados *En proceso*, *Tratamiento insuficiente* y *Problema resuelto*, fotos de seguimiento y reporte PDF.
+- **Modo agrónomo**: el agrónomo confirma, corrige o descarta cada diagnóstico. `python manage.py exportar_validaciones` los exporta a CSV (sin fotos ni datos personales: solo altitud, variedad, etapa y un identificador anónimo de la finca) para armar una base validada por zona y variedad.
 - **Fincas**: ubicación en mapa, lotes, variedad, altitud, densidad, sombra, etapa y fecha de siembra.
 - **Mis precios**: precios oficiales del DANE o estimados, que cada usuario puede cambiar por insumo.
 
@@ -252,13 +261,20 @@ No la publiques en un lugar abierto: avisa a quien administre la instalación, r
 
 ---
 
-## Pruebas
+## Pruebas y auditoría
 
 ```powershell
-python manage.py test diagnostico
+python manage.py test diagnostico    # toda la batería (240 pruebas)
+python manage.py auditar             # auditoría con informe por requisito → AUDITORIA_RESULTADOS.md
 ```
 
-Cubren las tablas de Cenicafé (producción, levante, zoca, encalado), el plan nutricional, la guía, los precios y la seguridad.
+Las pruebas cubren las tablas de Cenicafé (producción, levante, zoca, encalado), el plan nutricional, la guía, los precios y la seguridad.
+
+**Auditoría completa** ([AUDITORIA.md](AUDITORIA.md)): 41 requisitos (19 funcionales, 16 no funcionales, 6 restricciones) derivados de la aplicación, con criterio de aceptación y norma de referencia (ISO/IEC 25010, OWASP Top 10 / ASVS, WCAG 2.1 AA, Ley 1581 de 2012, Cenicafé). 111 pruebas automáticas (`diagnostico/tests_auditoria.py`) cubren seguridad, funcionalidad, restricciones, fiabilidad sin internet, rendimiento, accesibilidad, exactitud agronómica, privacidad y mantenibilidad; cada una declara qué requisito verifica y el informe incluye la matriz de trazabilidad. Resultado de la última ejecución: [AUDITORIA_RESULTADOS.md](AUDITORIA_RESULTADOS.md) (111/111, 41/41 requisitos).
+
+Hallazgos corregidos: rangos validados sólo en el navegador (ahora también en el servidor), fotos que quedaban en disco al borrar registros, precios fuera de rango ajustados en silencio. Además se hizo mutación manual (se rompieron 10 controles a propósito y la auditoría los detecta). Lo que **no** se puede automatizar (pentest externo, validación por un agrónomo, modelo con fotos nuevas, usabilidad con caficultores) está listado en la sección 7 de AUDITORIA.md.
+
+Tras actualizar el código, aplica la migración nueva: `python manage.py migrate`.
 
 ## Estructura del proyecto
 
@@ -275,7 +291,9 @@ diagnostico/
   inference.py           modelos de IA: despacho entre v4 y EfficientNet
   ia_v4.py               motor v4 (detector + ensamble YOLO11, TTA, niveles de confianza)
   views.py / urls.py     vistas y rutas
-  tests.py, tests_seguridad.py
+  auditoria.py           requisitos (RF/RNF/RS) y decorador @cubre
+  limpieza.py            borra las fotos del disco al borrar registros
+  tests.py, tests_seguridad.py, tests_auditoria.py
 templates/, static/      interfaz
 modelos_v4/              pesos del modelo v4 y final_config.json
 modelos.sha256           huellas SHA-256 de los modelos (.pth y .pt)
