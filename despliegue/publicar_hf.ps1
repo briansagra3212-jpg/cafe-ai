@@ -8,7 +8,10 @@ $tmp = Join-Path $env:TEMP "hf_$Space"
 if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
 New-Item -ItemType Directory $tmp | Out-Null
 # Solo archivos versionados (sin db, media, .secret_key ni respaldos)
-git -C $raiz archive HEAD | tar -x -C $tmp
+$tar = Join-Path $env:TEMP "hf_$Space.tar"
+git -C $raiz archive -o $tar HEAD
+tar -xf $tar -C $tmp
+Remove-Item $tar
 Set-Location $tmp
 $cab = "---`ntitle: Cafe AI`nemoji: ☕`ncolorFrom: green`ncolorTo: yellow`nsdk: docker`napp_port: 7860`npinned: false`n---`n`n"
 $cab + (Get-Content README.md -Raw -Encoding utf8) | Set-Content README.md -Encoding utf8
