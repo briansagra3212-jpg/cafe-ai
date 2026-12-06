@@ -1,0 +1,20 @@
+{# Lista de recomendaciones. Parámetros: lista, vista ('productor' | 'agronomo') #}
+{% if lista %}
+<ul class="rec-lista">
+  {% for r in lista %}
+  <li class="rec rec-{{ r.estado }} {% if r.vencida %}is-vencida{% endif %}">
+    <span class="rec-prioridad rec-p-{{ r.prioridad }}" title="Prioridad {{ r.get_prioridad_display|lower }}">{{ r.get_prioridad_display }}</span>
+    <a class="rec-cuerpo" href="{% url 'recomendacion' r.pk %}">
+      <strong>{{ r.titulo }}</strong>
+      <small>{{ r.get_tipo_display }}{% if vista == 'productor' %} · {{ r.finca.nombre }}{% endif %}{% if r.lote %} · {{ r.lote.codigo }}{% endif %}
+        {% if vista == 'productor' %} · {{ r.autor.perfil.nombre_visible|default:r.autor.username }}{% endif %}
+        {% if r.fecha_limite %} · {% if r.vencida %}<b class="texto-alerta">vencida el {{ r.fecha_limite|date:"d/m" }}</b>{% else %}hasta el {{ r.fecha_limite|date:"d/m/Y" }}{% endif %}{% endif %}</small>
+      {% if r.respuesta %}<em class="rec-respuesta">«{{ r.respuesta|truncatechars:120 }}»</em>{% endif %}
+    </a>
+    <span class="rec-estado status-pill">{{ r.get_estado_display }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+{% include 'diagnostico/_vacio.html' with tipo='busqueda' titulo='Sin recomendaciones' texto='Las recomendaciones técnicas del agrónomo aparecerán aquí y en «Qué hago hoy».' %}
+{% endif %}

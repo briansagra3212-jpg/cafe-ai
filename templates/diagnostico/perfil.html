@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Mi perfil | Café AI{% endblock %}
+{% block content %}
+<section class="narrow perfil-pagina">
+  <div class="page-heading"><span class="eyebrow">CUENTA</span><h1>Mi perfil</h1><p>Los datos profesionales aparecen en las validaciones de diagnósticos y en los informes técnicos.</p></div>
+  <form class="form-panel perfil-form" method="post">{% csrf_token %}{{ form.non_field_errors }}
+    <fieldset class="rol-opciones"><legend>Uso de la aplicación</legend>
+      {% for r in form.rol %}<label class="rol-opcion">{{ r.tag }}<span><strong>{{ r.choice_label }}</strong><small>{% if r.data.value == 'agronomo' %}Asesora fincas de productores: seguimiento del suelo y de las deficiencias, recomendaciones, visitas e informes.{% else %}Diagnostica sus hojas, lleva sus fincas, el plan nutricional y los costos.{% endif %}</small></span></label>{% endfor %}
+    </fieldset>
+    <label for="id_nombre">Nombre completo</label>{{ form.nombre }}{{ form.nombre.errors }}
+    <div class="perfil-dos">
+      <div><label for="id_matricula">Matrícula profesional (COPNIA)</label>{{ form.matricula }}<p class="field-hint">{{ form.matricula.help_text }}</p></div>
+      <div><label for="id_entidad">Empresa o entidad</label>{{ form.entidad }}</div>
+    </div>
+    <label for="id_telefono">Teléfono</label>{{ form.telefono }}
+    <button class="button" type="submit">Guardar perfil</button>
+  </form>
+</section>
+{% endblock %}

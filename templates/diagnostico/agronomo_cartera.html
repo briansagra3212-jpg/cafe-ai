@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% load agro %}
+{% block title %}Cartera de fincas | Café AI{% endblock %}
+{% block content %}
+<section class="narrow cartera">
+  <div class="page-heading heading-row"><div><span class="eyebrow">ASESORÍA TÉCNICA · {{ perfil.nombre_visible|upper }}{% if perfil.matricula %} · MAT. {{ perfil.matricula }}{% endif %}</span><h1>Cartera de fincas</h1>
+    <p>Seguimiento del suelo, de las deficiencias diagnosticadas y de las recomendaciones en las fincas que asesora.</p></div>
+    <form class="vincular" method="post">{% csrf_token %}
+      <label for="codigo">Vincular finca con el código del productor</label>
+      <div class="vincular-campo"><input id="codigo" name="codigo" placeholder="ABCD-2345" maxlength="12" autocomplete="off" required><button class="button" type="submit">Vincular</button></div>
+    </form></div>
+
+  {% if filas %}
+  <div class="mia-kpis cartera-kpis">
+    <div class="mia-kpi mia-kpi-main"><span>Fincas asesoradas</span><strong>{{ kpis.fincas }}</strong><small>{{ kpis.productores }} productor{{ kpis.productores|pluralize:"es" }} · {{ kpis.hectareas|floatformat:1 }} ha</small></div>
+    <div class="mia-kpi"><span>Suelo por corregir o sin análisis</span><strong class="{% if kpis.suelo_critico %}texto-alerta{% endif %}">{{ kpis.suelo_critico }}</strong><small>Semáforo rojo o gris</small></div>
+    <div class="mia-kpi"><span>Recomendaciones abiertas</span><strong>{{ kpis.abiertas }}</strong><small>{% if kpis.vencidas %}<b class="texto-alerta">{{ kpis.vencidas }} vencida{{ kpis.vencidas|pluralize }}</b>{% else %}Ninguna vencida{% endif %}</small></div>
+    <div class="mia-kpi"><span>Diagnósticos por validar</span><strong>{{ kpis.sin_validar }}</strong><small>Últimos 6 meses</small></div>
+  </div>
+
+  <div class="tabla-scroll"><table class="viz-table cartera-tabla">
+    <thead><tr><th>Finca</th><th>Productor</th><th>Suelo</th><th>Último análisis</th><th class="num">Diagnósticos (6 m)</th><th>Deficiencia frecuente</th><th class="num">Recomendaciones</th><th>Última visita</th><th></th></tr></thead>
+    <tbody>{% for r in filas %}<tr>
+      <td><a class="cartera-finca" href="{% url 'agronomo_finca' r.finca.pk %}"><b>{{ r.finca.nombre }}</b><small>{{ r.finca.area_ha|floatformat:1 }} ha · {{ r.finca.get_etapa_display|truncatechars:22 }}</small></a></td>
+      <td>{{ r.finca.usuario.perfil.nombre_visible|default:r.finca.usuario.username }}</td>
+      <td><span class="semaforo semaforo-{{ r.suelo.semaforo.color }}">{{ r.suelo.semaforo.texto }}</span></td>
+      <td>{% if r.suelo.analisis %}{{ r.suelo.analisis.fecha|date:"d/m/Y" }}{% if r.suelo.semaforo.vencido %} <b class="texto-alerta">· vencido</b>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num">{{ r.diagnosticos }}{% if r.con_deficiencia %} <small class="muted">({{ r.con_deficiencia }} con deficiencia)</small>{% endif %}</td>
+      <td>{{ r.frecuente|default:"—" }}</td>
+      <td class="num">{{ r.abiertas }}{% if r.vencidas %} <b class="texto-alerta">· {{ r.vencidas }} vencida{{ r.vencidas|pluralize }}</b>{% endif %}</td>
+      <td>{% if r.ultima_visita %}{{ r.ultima_visita.fecha|date:"d/m/Y" }}{% else %}<span class="muted">Sin visitas</span>{% endif %}</td>
+      <td><a class="button button-small button-outline" href="{% url 'agronomo_finca' r.finca.pk %}">Abrir</a></td>
+    </tr>{% if r.alertas %}<tr class="cartera-alertas"><td colspan="9"><ul>{% for a in r.alertas|slice:":3" %}<li class="alerta-{{ a.nivel }}">{{ a.texto }}</li>{% endfor %}{% if r.alertas|length > 3 %}<li class="muted">y {{ r.alertas|length|add:"-3" }} más…</li>{% endif %}</ul></td></tr>{% endif %}{% endfor %}</tbody>
+  </table></div>
+
+  <div class="cartera-grid">
+    <section class="viz-card">
+      <header class="viz-head"><div><span class="eyebrow">PENDIENTES</span><h3>Diagnósticos de la IA por validar</h3></div></header>
+      {% for d in por_validar %}<a class="cartera-diag" href="{% url 'agronomo_diagnostico' d.pk %}">{% if d.foto %}<img src="{{ d.foto.url }}" alt="" loading="lazy">{% endif %}
+        <span><b>{{ d.deficiencia|etiqueta }}</b><small>{{ d.finca.nombre }}{% if d.lote %} · {{ d.lote.codigo }}{% endif %} · {{ d.creado_en|date:"d/m/Y" }} · {{ d.confianza|floatformat:1 }} %</small></span><i aria-hidden="true">→</i></a>
+      {% empty %}<p class="viz-foot">No hay diagnósticos pendientes de validar.</p>{% endfor %}
+    </section>
+    <section class="viz-card">
+      <header class="viz-head"><div><span class="eyebrow">EN SEGUIMIENTO</span><h3>Sus recomendaciones abiertas</h3></div></header>
+      {% include 'diagnostico/_recomendaciones.html' with lista=recomendaciones vista='agronomo' %}
+    </section>
+  </div>
+  {% else %}
+  {% include 'diagnostico/_vacio.html' with tipo='fincas' titulo='Aún no asesora ninguna finca' texto='Pida al productor que, desde «Mi agrónomo», genere un código de invitación y escríbalo arriba. Verá sus fincas, el suelo y los diagnósticos, y podrá dejarle recomendaciones.' %}
+  {% endif %}
+</section>
+{% endblock %}

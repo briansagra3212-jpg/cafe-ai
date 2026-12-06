@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Mi agrónomo | Café AI{% endblock %}
+{% block content %}
+<section class="narrow asesoria">
+  <div class="page-heading"><span class="eyebrow">ASESORÍA TÉCNICA</span><h1>Mi agrónomo</h1>
+    <p>Dé acceso a su ingeniero agrónomo para que haga seguimiento al suelo y a las deficiencias de la finca y le deje recomendaciones. El agrónomo ve la información pero no puede modificar sus fincas ni sus diagnósticos.</p></div>
+
+  {% if codigo_nuevo %}
+  <div class="codigo-nuevo" role="status">
+    <span class="eyebrow">CÓDIGO PARA SU AGRÓNOMO</span>
+    <strong class="codigo">{{ codigo_nuevo }}</strong>
+    <p>Compártalo con el agrónomo: lo escribe en su <b>Cartera de fincas</b>. Vale {{ dias }} días y sirve una sola vez.</p>
+  </div>
+  {% endif %}
+
+  <div class="asesoria-grid">
+    <section class="viz-card asesoria-invitar">
+      <header class="viz-head"><div><span class="eyebrow">DAR ACCESO</span><h3>Generar un código de invitación</h3></div></header>
+      {% if fincas %}
+      <form method="post" class="asesoria-form">{% csrf_token %}<input type="hidden" name="accion" value="invitar">
+        <p class="field-hint">Fincas que podrá ver el agrónomo:</p>
+        <ul class="check-lista">{% for f in fincas %}<li><label><input type="checkbox" name="fincas" value="{{ f.pk }}" checked> {{ f.nombre }} <small>· {{ f.area_ha|floatformat:1 }} ha</small></label></li>{% endfor %}</ul>
+        <label class="check-linea"><input type="checkbox" name="suelo" value="1" checked> Permitir que registre análisis de suelo</label>
+        <button class="button" type="submit">Generar código</button>
+      </form>
+      {% else %}
+      <p class="viz-foot">Primero registre una finca. <a href="{% url 'finca_nueva' %}">Registrar finca →</a></p>
+      {% endif %}
+      {% if invitaciones %}<div class="asesoria-pendientes"><span class="eyebrow">CÓDIGOS SIN USAR</span>
+        {% for i in invitaciones %}<div class="asesoria-fila"><span><b class="mono">{{ i.codigo }}</b><small>{{ i.fincas.all|join:", " }} · vence {{ i.expira|date:"d/m H:i" }}</small></span>
+          <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="anular"><input type="hidden" name="invitacion" value="{{ i.pk }}"><button class="button button-ghost button-small" type="submit">Anular</button></form></div>{% endfor %}</div>{% endif %}
+    </section>
+
+    <section class="viz-card">
+      <header class="viz-head"><div><span class="eyebrow">CON ACCESO</span><h3>Agrónomos que asesoran sus fincas</h3></div></header>
+      {% for a in asesorias %}
+      <div class="asesoria-fila"><span class="asesor"><b>{{ a.agronomo.perfil.nombre_visible|default:a.agronomo.username }}</b>
+        <small>{{ a.finca.nombre }}{% if a.agronomo.perfil.matricula %} · Matrícula {{ a.agronomo.perfil.matricula }}{% endif %}{% if a.agronomo.perfil.entidad %} · {{ a.agronomo.perfil.entidad }}{% endif %} · desde {{ a.creada_en|date:"d/m/Y" }}</small></span>
+        <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="revocar"><input type="hidden" name="asesoria" value="{{ a.pk }}"><button class="button button-outline button-small" type="submit">Quitar acceso</button></form></div>
+      {% empty %}<p class="viz-foot">Ningún agrónomo tiene acceso todavía.</p>{% endfor %}
+    </section>
+  </div>
+
+  <section class="plan-section" id="recomendaciones">
+    <div class="section-heading"><div><span class="eyebrow">DE SU AGRÓNOMO</span><h2>Recomendaciones recibidas</h2></div></div>
+    {% include 'diagnostico/_recomendaciones.html' with lista=recomendaciones vista='productor' %}
+  </section>
+</section>
+{% endblock %}

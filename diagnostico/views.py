@@ -18,7 +18,7 @@ import logging
 
 from django.http import Http404
 
-from . import agronomia, cenicafe, ciclo, geocoding, nutricion, precios, trazabilidad
+from . import acceso, agronomia, cenicafe, ciclo, geocoding, nutricion, precios, tareas, trazabilidad
 from .seguridad import ip_cliente, limitar
 from .subidas import validar_imagen
 from .auth_forms import RegistroForm
@@ -63,7 +63,7 @@ def registro(request):
             usuario = form.save()
             seguridad.info("registro usuario=%s ip=%s", usuario.get_username(), ip_cliente(request))
             login(request, usuario)
-            return redirect("subir")
+            return redirect("agronomo_cartera" if acceso.es_agronomo(usuario) else "bienvenida")
     else:
         form = RegistroForm()
     return render(request, "registration/registro.html", {"form": form})
@@ -248,8 +248,12 @@ def _evolucion(diagnosticos):
 
 @login_required
 def panel(request):
+    perfil = acceso.perfil(request.user)
+    if perfil.es_agronomo and not Finca.objects.filter(usuario=request.user).exists():
+        return redirect("agronomo_cartera")
     registros = DiagnosticoHoja.objects.filter(usuario=request.user, demostracion=False)
     finca = Finca.objects.filter(usuario=request.user).order_by("-creada_en").first()
+    lista_tareas = tareas.tareas(request.user, limite=4)
     context = {
         "total": registros.count(),
         "saludables": registros.filter(deficiencia__icontains="saludable").count(),
@@ -263,6 +267,9 @@ def panel(request):
         "finca_reciente": finca,
         "total_fincas": Finca.objects.filter(usuario=request.user).count(),
         "proxima_accion": _proxima_accion(request.user, finca, registros),
+        "tarea": lista_tareas[0] if lista_tareas else None, "mas_tareas": max(len(lista_tareas) - 1, 0),
+        "asistente": perfil.asistente == "pendiente" and not perfil.es_agronomo,
+        "recomendaciones_abiertas": request.user.fincas.filter(recomendaciones__estado__in=("pendiente", "en_curso")).count(),
     }
     return render(request, "diagnostico/panel.html", context)
 
@@ -508,6 +515,8 @@ def _guardar_finca(request, instancia=None):
         _guardar_lotes(request, obj)
         if request.GET.get("next") == "subir":
             return form, redirect(f"{reverse('subir')}?finca={obj.pk}")
+        if request.GET.get("next") == "bienvenida":
+            return form, redirect("bienvenida")
         return form, redirect("finca_detalle", pk=obj.pk)
     return form, None
 
@@ -602,22 +611,25 @@ def lote_actualizar(request, pk, numero):
 
 @login_required
 def suelo_editar(request, pk, analisis_pk=None):
-    finca_obj = get_object_or_404(Finca, pk=pk, usuario=request.user)
+    # Dueño de la finca o agrónomo asesor con permiso para registrar análisis
+    finca_obj = acceso.finca_editable_suelo(request.user, pk)
+    volver = (f"{reverse('finca_detalle', args=[pk])}#suelo" if finca_obj.usuario_id == request.user.pk
+              else f"{reverse('agronomo_finca', args=[pk])}#suelo")
     instancia = get_object_or_404(AnalisisSuelo, pk=analisis_pk, finca=finca_obj) if analisis_pk else None
     form = AnalisisSueloForm(request.POST or None, instance=instancia, finca=finca_obj)
     if request.method == "POST":
         if request.POST.get("accion") == "eliminar" and instancia:
             instancia.delete()
-            return redirect(f"{reverse('finca_detalle', args=[pk])}#suelo")
+            return redirect(volver)
         if form.is_valid():
             obj = form.save(commit=False)
             obj.finca = finca_obj
             obj.save()
-            return redirect(f"{reverse('finca_detalle', args=[pk])}#suelo")
+            return redirect(volver)
     vista_previa = agronomia.interpretar_suelo(instancia, finca_obj.etapa, finca_obj.densidad) if instancia else None
     return render(request, "diagnostico/suelo_form.html",
                   {"form": form, "finca": finca_obj, "analisis": instancia, "vista_previa": vista_previa,
-                   "rangos": agronomia.RANGOS_SUELO})
+                   "rangos": agronomia.RANGOS_SUELO, "volver": volver})
 
 
 @login_required
@@ -689,6 +701,9 @@ def nutricion_inicio(request):
     planes = {p.finca_id: p for p in PlanNutricional.objects.filter(finca__usuario=request.user)}
     return render(request, "diagnostico/nutricion_inicio.html",
                   {"fincas": [{"finca": f, "plan": planes.get(f.pk)} for f in fincas_usuario]})
+
+
+PRECIO_MIN, PRECIO_MAX = 50, 500000
 
 
 def _entero(valor, minimo, maximo, defecto):
@@ -773,12 +788,21 @@ def plan_precios(request, pk):
         elif accion.startswith("restablecer:") and accion.split(":", 1)[1] in validos:
             plan.precios = {k: v for k, v in plan.precios.items() if k != accion.split(":", 1)[1]}
         else:
-            nuevos = {}
-            for codigo in validos:
+            nuevos, descartados = {}, []
+            for codigo in sorted(validos):
                 crudo = request.POST.get(f"precio_{codigo}", "").strip()
-                if crudo:
-                    nuevos[codigo] = _entero(crudo, 50, 500000, None)
-            plan.precios = {k: v for k, v in nuevos.items() if v}
+                if not crudo:
+                    continue
+                valor = _entero(crudo, 0, 10 ** 12, None)
+                if valor is not None and PRECIO_MIN <= valor <= PRECIO_MAX:
+                    nuevos[codigo] = valor
+                else:
+                    descartados.append(codigo)
+            plan.precios = nuevos
+            if descartados:
+                request.session["precios_mensaje"] = {"ok": False, "texto": (
+                    f"Se ignoraron {len(descartados)} precio(s) fuera del rango permitido (${PRECIO_MIN:,} a ${PRECIO_MAX:,} por kg): "
+                    "revisa los valores.".replace(",", "."))}
         plan.precios_editados = timezone.now() if plan.precios else None
         plan.save()
     return redirect(f"{reverse('plan_nutricional', args=[pk])}#precios")
@@ -921,7 +945,7 @@ def mapa_calor(request, pk):
     """JPEG de la hoja con el mapa Grad-CAM de la clase diagnosticada; se genera la primera vez y se guarda."""
     from django.http import FileResponse
     from . import explicacion
-    diagnostico = get_object_or_404(DiagnosticoHoja, pk=pk, usuario=request.user)
+    diagnostico = acceso.diagnostico_visible_o_404(request.user, pk)
     if not diagnostico.foto:
         raise Http404
     huella = hashlib.sha256(f"{diagnostico.foto.name}|{diagnostico.modelo}|{diagnostico.deficiencia}".encode()).hexdigest()[:12]

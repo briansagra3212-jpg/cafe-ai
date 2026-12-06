@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}{{ r.titulo }} | Recomendación{% endblock %}
+{% block content %}
+<section class="narrow rec-detalle">
+  <a class="back-link" href="{% if es_asesor %}{% url 'agronomo_finca' r.finca.pk %}#recomendaciones{% else %}{% url 'mi_asesoria' %}#recomendaciones{% endif %}">← Volver</a>
+  <div class="page-heading"><span class="eyebrow">RECOMENDACIÓN TÉCNICA · {{ r.get_tipo_display|upper }}</span><h1>{{ r.titulo }}</h1>
+    <p>{{ r.finca.nombre }}{% if r.lote %} · {{ r.lote.etiqueta }}{% endif %} · Prioridad <b>{{ r.get_prioridad_display|lower }}</b>{% if r.fecha_limite %} · {% if r.vencida %}<b class="texto-alerta">vencida el {{ r.fecha_limite|date:"d/m/Y" }}</b>{% else %}hasta el {{ r.fecha_limite|date:"d/m/Y" }}{% endif %}{% endif %}</p></div>
+
+  <div class="rec-grid">
+    <article class="viz-card rec-texto">
+      <header class="viz-head"><div><span class="eyebrow">DE {{ r.autor.perfil.nombre_visible|default:r.autor.username|upper }}</span><h3>{{ r.creada_en|date:"d/m/Y" }}{% if r.autor.perfil.matricula %} · Matrícula {{ r.autor.perfil.matricula }}{% endif %}</h3></div>
+        <span class="status-pill">{{ r.get_estado_display }}</span></header>
+      <div class="rec-cuerpo-texto">{% if r.detalle %}{{ r.detalle|linebreaks }}{% else %}<p class="muted">Sin detalle adicional.</p>{% endif %}</div>
+      {% if r.diagnostico or r.analisis %}<p class="viz-foot">Relacionada con:
+        {% if r.diagnostico %}{% if es_dueno %}<a href="{% url 'detalle' r.diagnostico.pk %}">{% else %}<a href="{% url 'agronomo_diagnostico' r.diagnostico.pk %}">{% endif %}diagnóstico del {{ r.diagnostico.creado_en|date:"d/m/Y" }} ({{ r.diagnostico.deficiencia|lower }})</a>{% endif %}
+        {% if r.analisis %}{% if r.diagnostico %} · {% endif %}análisis de suelo del {{ r.analisis.fecha|date:"d/m/Y" }}{% endif %}</p>{% endif %}
+      <p class="viz-foot">Recomendación orientativa del profesional que asesora la finca.</p>
+    </article>
+
+    <aside class="viz-card rec-accion">
+      {% if es_dueno %}
+      <header class="viz-head"><div><span class="eyebrow">SEGUIMIENTO</span><h3>¿Cómo va?</h3></div></header>
+      <form method="post" class="rec-form">{% csrf_token %}
+        <label for="respuesta">Comentario para el agrónomo (opcional)</label>
+        <textarea id="respuesta" name="respuesta" rows="3" placeholder="Qué se hizo, cuándo, con qué producto…">{{ r.respuesta }}</textarea>
+        <div class="rec-botones">
+          <button class="button button-outline" type="submit" name="estado" value="en_curso">En curso</button>
+          <button class="button" type="submit" name="estado" value="hecha">✓ Marcar como hecha</button>
+        </div>
+      </form>
+      {% if r.atendida_en %}<p class="viz-foot">Marcada como hecha el {{ r.atendida_en|date:"d/m/Y H:i" }}.</p>{% endif %}
+      {% else %}
+      <header class="viz-head"><div><span class="eyebrow">RESPUESTA DEL PRODUCTOR</span><h3>{% if r.respuesta %}Comentario{% else %}Sin comentarios{% endif %}</h3></div></header>
+      {% if r.respuesta %}<blockquote class="rec-cita">{{ r.respuesta|linebreaksbr }}</blockquote>{% endif %}
+      {% if r.atendida_en %}<p class="viz-foot">Atendida el {{ r.atendida_en|date:"d/m/Y H:i" }}.</p>{% endif %}
+      <form method="post" class="rec-botones">{% csrf_token %}
+        {% if r.estado != 'pendiente' %}<button class="button button-outline button-small" type="submit" name="estado" value="pendiente">Reabrir</button>{% endif %}
+        {% if r.abierta %}<button class="button button-ghost button-small" type="submit" name="estado" value="descartada">Descartar</button>{% endif %}
+      </form>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}

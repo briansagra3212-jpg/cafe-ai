@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Bienvenida | Café AI{% endblock %}
+{% block content %}
+<section class="narrow asistente">
+  <div class="page-heading"><span class="eyebrow">PRIMEROS PASOS</span><h1>Tres pasos para empezar</h1>
+    <p>Al terminarlos, la aplicación ya conoce la finca, tiene el primer diagnóstico y ordena las tareas del cultivo.</p></div>
+
+  <ol class="asistente-pasos">
+    {% for p in pasos %}
+    <li class="asistente-paso {% if p.hecho %}is-hecho{% elif p.n == actual %}is-actual{% endif %}">
+      <span class="asistente-numero" aria-hidden="true">{% if p.hecho %}✓{% else %}{{ p.n }}{% endif %}</span>
+      <div class="asistente-copia">
+        <span class="eyebrow">PASO {{ p.n }}{% if p.hecho %} · LISTO{% endif %}</span>
+        <h2>{{ p.titulo }}</h2>
+        <p>{% if p.hecho and p.resultado %}<b>{{ p.resultado }}</b>{% else %}{{ p.texto }}{% endif %}</p>
+      </div>
+      {% if p.n == actual %}<a class="button asistente-boton" href="{{ p.url }}">{{ p.boton }} <span aria-hidden="true">→</span></a>
+      {% elif p.hecho %}<a class="button button-outline button-small" href="{{ p.url }}">{% if p.n == 1 %}Agregar otra{% else %}Otra foto{% endif %}</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+
+  <div class="asistente-pie">
+    <p class="muted">¿Trabaja con un ingeniero agrónomo? Desde <a href="{% url 'mi_asesoria' %}">Mi agrónomo</a> puede darle acceso a la finca para que haga seguimiento y deje recomendaciones.</p>
+    <form method="post">{% csrf_token %}<button class="button button-ghost button-small" type="submit">Omitir y ir al panel</button></form>
+  </div>
+</section>
+{% endblock %}

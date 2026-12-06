@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import views
+from . import views, views_agronomo
 from .seguridad import LoginSeguro
 
 urlpatterns = [
@@ -41,5 +41,14 @@ urlpatterns = [
     path("diagnostico/<int:pk>/eliminar/", views.eliminar, name="eliminar"),
     path("diagnostico/<int:pk>/reporte/", views.reporte, name="reporte"),
     path("diagnostico/<int:pk>/mapa-calor.jpg", views.mapa_calor, name="mapa_calor"),
+    path("hoy/", views_agronomo.hoy, name="hoy"),
+    path("bienvenida/", views_agronomo.bienvenida, name="bienvenida"),
+    path("perfil/", views_agronomo.perfil, name="perfil"),
+    path("asesoria/", views_agronomo.mi_asesoria, name="mi_asesoria"),
+    path("recomendaciones/<int:pk>/", views_agronomo.recomendacion, name="recomendacion"),
+    path("agronomo/", views_agronomo.agronomo_cartera, name="agronomo_cartera"),
+    path("agronomo/fincas/<int:pk>/", views_agronomo.agronomo_finca, name="agronomo_finca"),
+    path("agronomo/fincas/<int:pk>/informe.pdf", views_agronomo.agronomo_informe, name="agronomo_informe"),
+    path("agronomo/diagnosticos/<int:pk>/", views_agronomo.agronomo_diagnostico, name="agronomo_diagnostico"),
     path("", views.panel, name="inicio"),
 ]

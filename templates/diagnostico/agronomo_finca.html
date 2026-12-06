@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% load static agro %}
+{% block title %}{{ finca.nombre }} · Ficha técnica | Café AI{% endblock %}
+{% block content %}
+<section class="narrow ficha">
+  <a class="back-link" href="{% url 'agronomo_cartera' %}">← Cartera de fincas</a>
+  <div class="page-heading heading-row"><div><span class="eyebrow">FICHA TÉCNICA · {{ productor.nombre_visible|upper }}</span><h1>{{ finca.nombre }}</h1>
+    <p>{{ finca.ubicacion|default:"Sin dirección registrada" }} · {{ finca.area_ha|floatformat:1 }} ha · {{ finca.lista_lotes.count }} lotes · {{ finca.get_etapa_display }} · {{ finca.densidad|miles }} plantas/ha · sombra {{ finca.get_sombra_display|lower|truncatechars:30 }}{% if finca.variedad %} · {{ finca.variedad }}{% endif %}{% if finca.altitud %} · {{ finca.altitud|miles }} m s. n. m.{% endif %}</p></div>
+    <div class="ficha-acciones">
+      {% if asesoria.puede_registrar_suelo %}<a class="button button-outline" href="{% url 'suelo_nuevo' finca.pk %}">+ Análisis de suelo</a>{% endif %}
+      <a class="button" href="{% url 'agronomo_informe' finca.pk %}">Informe técnico (PDF)</a>
+    </div></div>
+
+  <nav class="ficha-tabs" aria-label="Secciones de la ficha">
+    <a href="#resumen">Resumen</a><a href="#suelo">Suelo</a><a href="#hoja-suelo">Hoja y suelo</a><a href="#diagnosticos">Diagnósticos</a>
+    <a href="#nutricion">Nutrición</a><a href="#recomendaciones">Recomendaciones</a><a href="#visitas">Visitas</a><a href="#historia">Historia</a>
+  </nav>
+
+  <!-- Resumen -->
+  <section class="plan-section" id="resumen">
+    <div class="mia-kpis">
+      <div class="mia-kpi"><span>Estado del suelo</span><strong><span class="semaforo semaforo-{{ suelo.semaforo.color }}">{{ suelo.semaforo.texto }}</span></strong><small>{% if suelo.analisis %}Análisis del {{ suelo.analisis.fecha|date:"d/m/Y" }}{% if suelo.semaforo.vencido %} · <b class="texto-alerta">vencido</b>{% endif %}{% else %}Sin análisis registrado{% endif %}</small></div>
+      <div class="mia-kpi"><span>Diagnósticos (6 meses)</span><strong>{{ recientes.total }}</strong><small>{{ recientes.con_deficiencia }} con deficiencia · {{ recientes.sin_validar }} por validar</small></div>
+      <div class="mia-kpi"><span>Recomendaciones abiertas</span><strong>{{ abiertas }}</strong><small>{% if vencidas %}<b class="texto-alerta">{{ vencidas }} vencida{{ vencidas|pluralize }}</b>{% else %}{{ recomendaciones|length }} emitida{{ recomendaciones|length|pluralize }} en total{% endif %}</small></div>
+      <div class="mia-kpi"><span>Plan nutricional</span><strong>{% if plan_datos %}{{ plan_datos.avance }} %{% else %}—{% endif %}</strong><small>{% if plan_datos %}de avance · {{ plan_datos.economia.costo_ha|pesos }}/ha{% else %}El productor no ha creado el plan{% endif %}</small></div>
+    </div>
+    <div class="viz-card ficha-alertas">
+      <header class="viz-head"><div><span class="eyebrow">HALLAZGOS</span><h3>Alertas técnicas</h3></div><span class="viz-note">{{ alertas|length }}</span></header>
+      {% if alertas %}<ul>{% for a in alertas %}<li class="alerta-{{ a.nivel }}"><span class="alerta-tipo">{{ a.tipo|upper }}</span>{{ a.texto }}</li>{% endfor %}</ul>
+      {% else %}<p class="viz-foot">Sin alertas: suelo dentro de los rangos de Cenicafé y sin deficiencias repetidas.</p>{% endif %}
+    </div>
+  </section>
+
+  <!-- Suelo -->
+  <section class="plan-section" id="suelo">
+    <div class="section-heading"><div><span class="eyebrow">SUELO</span><h2>Estado y evolución del suelo</h2></div>
+      <span class="timeline-note">Rangos: Cenicafé, Nutrición del café 2022, Tabla 54</span></div>
+    {% if suelo.interpretacion %}
+    {% with i=suelo.interpretacion %}
+    <div class="ficha-suelo">
+      <div class="viz-card">
+        <header class="viz-head"><div><span class="eyebrow">ÚLTIMO ANÁLISIS · {{ i.analisis.fecha|date:"d/m/Y" }}{% if i.analisis.lote %} · {{ i.analisis.lote.codigo }}{% else %} · GENERAL{% endif %}</span><h3>{{ i.analisis.laboratorio|default:"Laboratorio sin registrar" }}</h3></div>
+          <span class="semaforo semaforo-{{ suelo.semaforo.color }}">{{ suelo.semaforo.texto }}</span></header>
+        <table class="viz-table">
+          <thead><tr><th>Parámetro</th><th class="num">Valor</th><th>Rango Cenicafé</th><th>Nivel</th></tr></thead>
+          <tbody>{% for f in i.filas %}<tr><td>{{ f.nombre }}{% if f.informativo %} <small class="muted">(informativo)</small>{% endif %}</td><td class="num mono">{{ f.valor|floatformat:2 }} <small>{{ f.unidad }}</small></td><td class="mono">{{ f.rango }}</td><td><span class="nivel nivel-{{ f.nivel }}">{{ f.nivel }}</span></td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <div class="ficha-suelo-lado">
+        {% if i.relaciones %}<div class="viz-card"><header class="viz-head"><div><span class="eyebrow">EQUILIBRIO DE BASES</span><h3>Relaciones</h3></div></header>
+          <dl class="ficha-relaciones">{% for r in i.relaciones %}<div class="rel-{{ r.estado }}"><dt>{{ r.nombre }}</dt><dd>{{ r.valor }}</dd><small>{{ r.ideal }}</small></div>{% endfor %}</dl></div>{% endif %}
+        <div class="viz-card"><header class="viz-head"><div><span class="eyebrow">ENCALADO</span><h3>{% if i.encalado %}Requiere cal{% else %}No requiere cal{% endif %}</h3></div></header>
+          <div class="ficha-texto">{% if i.encalado %}<p><b>{{ i.encalado.kg_ha|miles }} kg/ha</b> ({{ i.encalado.g_planta }} g por planta){% if i.encalado.producto %} de {{ i.encalado.producto }}{% endif %}.</p><p class="mia-nota">{{ i.encalado.motivo }} {{ i.encalado.calculo }}</p>{% else %}<p class="mia-nota">Con el pH y el calcio de este análisis, Cenicafé no indica encalar.</p>{% endif %}</div></div>
+      </div>
+    </div>
+    {% endwith %}
+
+    {% if series %}
+    <h3 class="mia-subtitulo">Tendencia de cada parámetro</h3>
+    <p class="mia-nota hist-leyenda"><span><i class="leyenda-plan"></i>Muestra general de la finca (línea)</span><span><i class="leyenda-real"></i>Análisis de un lote</span><span>Franja: rango medio de Cenicafé</span></p>
+    <div class="ficha-series">{% for s in series %}
+      <figure class="viz-card serie-suelo">
+        <header class="serie-cabeza"><strong>{{ s.nombre }}</strong><span class="nivel nivel-{{ s.nivel }}">{{ s.ultimo|floatformat:2 }} {{ s.unidad }}</span>
+          {% if s.tendencia %}<small class="tendencia tendencia-{{ s.tendencia.sentido }}">{% if s.tendencia.sentido == 'sube' %}▲{% elif s.tendencia.sentido == 'baja' %}▼{% else %}={% endif %} {{ s.tendencia.delta|floatformat:2 }} desde el primer análisis</small>{% else %}<small class="muted">Un solo análisis</small>{% endif %}</header>
+        <div class="serie-lienzo"><canvas data-serie="{{ forloop.counter0 }}" role="img" aria-label="Evolución de {{ s.nombre }}"></canvas></div>
+      </figure>{% endfor %}</div>
+    {{ series|json_script:"series-suelo" }}
+    {% endif %}
+
+    <h3 class="mia-subtitulo">Lote por lote</h3>
+    <div class="tabla-scroll"><table class="viz-table matriz-suelo">
+      <thead><tr><th>Lote</th><th>Análisis</th>{% for p in matriz.parametros %}<th class="num" title="Rango Cenicafé: {{ p.rango }} {{ p.unidad }}">{{ p.nombre }}<small>{{ p.unidad }}</small></th>{% endfor %}</tr></thead>
+      <tbody>{% for f in matriz.filas %}<tr><td><b>{{ f.lote.codigo }}</b>{% if f.lote.nombre %} <small>{{ f.lote.nombre }}</small>{% endif %}</td>
+        <td>{% if f.analisis %}{{ f.analisis.fecha|date:"d/m/Y" }}{% if not f.propio %} <small class="muted">(general)</small>{% endif %}{% if f.vencido %} <b class="texto-alerta">vencido</b>{% endif %}{% else %}<span class="muted">Sin análisis</span>{% endif %}</td>
+        {% for c in f.celdas %}<td class="num celda-{{ c.nivel|default:'vacia' }}">{% if c.valor is not None %}{{ c.valor|floatformat:2 }}{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="mia-nota leyenda-niveles"><span class="celda-bajo">bajo</span><span class="celda-medio">medio / adecuado</span><span class="celda-alto">alto</span> según Cenicafé. En aluminio, «alto» es mayor de 1,0 cmol/kg (riesgo de toxicidad).</p>
+    {% else %}
+    {% if asesoria.puede_registrar_suelo %}{% url 'suelo_nuevo' finca.pk as url_suelo %}{% endif %}
+    {% include 'diagnostico/_vacio.html' with tipo='costos' titulo='La finca no tiene análisis de suelo' texto='Con el análisis se interpretan pH, materia orgánica, bases, aluminio y la necesidad de cal, y se siguen en el tiempo por lote.' url=url_suelo accion='Registrar análisis de suelo' %}
+    {% endif %}
+
+    {% if analisis %}
+    <details class="ficha-historial"><summary>Historial de análisis ({{ analisis|length }})</summary>
+      <ul>{% for a in analisis %}<li><span>{{ a.fecha|date:"d/m/Y" }} · {% if a.lote %}{{ a.lote.codigo }}{% else %}General{% endif %} · {{ a.laboratorio|default:"—" }}</span>{% if asesoria.puede_registrar_suelo %}<a href="{% url 'suelo_editar' finca.pk a.pk %}">Ver o editar</a>{% endif %}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </section>
+
+  <!-- Hoja y suelo -->
+  <section class="plan-section" id="hoja-suelo">
+    <div class="section-heading"><div><span class="eyebrow">CONCORDANCIA</span><h2>Deficiencias de la hoja frente al suelo</h2></div><span class="timeline-note">Diagnósticos de los últimos 6 meses</span></div>
+    {% if concordancia %}
+    <div class="tabla-scroll"><table class="viz-table">
+      <thead><tr><th>Deficiencia (IA)</th><th>Lote</th><th class="num">Veces</th><th>Último</th><th>Nutriente en el suelo</th><th>Lectura técnica</th></tr></thead>
+      <tbody>{% for c in concordancia %}<tr class="conc-{{ c.estado }}"><td><b>{{ c.nombre }}</b></td><td>{% if c.lote %}{{ c.lote.codigo }}{% else %}—{% endif %}</td><td class="num">{{ c.veces }}</td><td>{{ c.ultima|date:"d/m/Y" }}</td>
+        <td>{{ c.campo }}: {% if c.valor is not None %}<span class="nivel nivel-{{ c.nivel }}">{{ c.valor|floatformat:2 }} {{ c.unidad }} · {{ c.nivel }}</span>{% else %}<span class="muted">sin dato</span>{% endif %}</td>
+        <td class="conc-lectura">{{ c.lectura }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if por_lote.filas %}
+    <h3 class="mia-subtitulo">Diagnósticos por lote y clase</h3>
+    <div class="tabla-scroll"><table class="viz-table matriz-lotes">
+      <thead><tr><th>Lote</th>{% for c in por_lote.clases %}<th class="num">{{ c.corto }}</th>{% endfor %}<th class="num">Total</th></tr></thead>
+      <tbody>{% for f in por_lote.filas %}<tr><td><b>{{ f.lote }}</b></td>{% for n in f.celdas %}<td class="num {% if n %}celda-conteo{% endif %}" {% if n %}style="--n:{{ n }}"{% endif %}>{{ n|default:"·" }}</td>{% endfor %}<td class="num"><b>{{ f.total }}</b></td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+    {% else %}
+    <p class="mia-nota">No hay deficiencias diagnosticadas en los últimos 6 meses.</p>
+    {% endif %}
+  </section>
+
+  <!-- Diagnósticos -->
+  <section class="plan-section" id="diagnosticos">
+    <div class="section-heading"><div><span class="eyebrow">IA</span><h2>Diagnósticos y validación</h2></div></div>
+    {% if diagnosticos %}
+    <div class="tabla-scroll"><table class="viz-table ficha-diags">
+      <thead><tr><th></th><th>Fecha</th><th>Lote</th><th>Resultado de la IA</th><th class="num">Confianza</th><th>Estado</th><th>Validación</th><th></th></tr></thead>
+      <tbody>{% for d in diagnosticos %}<tr><td>{% if d.foto %}<img class="miniatura" src="{{ d.foto.url }}" alt="" loading="lazy">{% endif %}</td><td>{{ d.creado_en|date:"d/m/Y" }}</td><td>{% if d.lote %}{{ d.lote.codigo }}{% else %}—{% endif %}</td>
+        <td><b>{{ d.deficiencia|etiqueta }}</b>{% if d.nivel_confianza %} <small class="muted">· {{ d.nivel_confianza }}</small>{% endif %}</td><td class="num">{{ d.confianza|floatformat:1 }} %</td><td><span class="status-pill status-{{ d.estado_efectivo }}">{{ d.estado_nombre }}</span></td>
+        <td>{% if d.validacion %}<span class="valid valid-{{ d.validacion.estado }}">{{ d.validacion.estado|capfirst }}</span>{% else %}<span class="muted">Pendiente</span>{% endif %}</td>
+        <td><a class="button button-small {% if d.validacion %}button-ghost{% else %}button-outline{% endif %}" href="{% url 'agronomo_diagnostico' d.pk %}">{% if d.validacion %}Ver{% else %}Validar{% endif %}</a></td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="mia-nota">El productor aún no ha diagnosticado hojas en esta finca.</p>{% endif %}
+  </section>
+
+  <!-- Nutrición -->
+  <section class="plan-section" id="nutricion">
+    <div class="section-heading"><div><span class="eyebrow">PLAN NUTRICIONAL</span><h2>Fertilización programada</h2></div></div>
+    {% if plan_datos %}
+    <div class="mia-param">
+      <div><dt>Ciclo</dt><dd>{{ plan_datos.inicio|date:"d/m/Y" }} – {{ plan_datos.fin|date:"d/m/Y" }}</dd></div>
+      <div><dt>Próxima aplicación</dt><dd>{% if plan_datos.proxima %}Fracción {{ plan_datos.proxima.n }} · {{ plan_datos.proxima.fecha|date:"d/m/Y" }} ({{ plan_datos.proxima.cuando }}){% else %}Sin aplicaciones pendientes{% endif %}</dd></div>
+      <div><dt>Avance</dt><dd>{{ plan_datos.avance }} % de las aplicaciones registradas</dd></div>
+      <div><dt>Dosis media (kg/ha/año)</dt><dd>{% for n, v in plan_datos.dosis_promedio.items %}{{ n }} {{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</dd></div>
+      <div><dt>Costo estimado</dt><dd>{{ plan_datos.economia.costo_total|pesos }} · {{ plan_datos.economia.costo_ha|pesos }}/ha</dd></div>
+      <div><dt>Lotes con análisis</dt><dd>{{ plan_datos.con_suelo }} de {{ plan_datos.lotes|length }}{% if plan_datos.sin_suelo %} · {{ plan_datos.sin_suelo }} con criterio general{% endif %}</dd></div>
+    </div>
+    {% if plan_datos.alertas %}<ul class="plan-lista">{% for a in plan_datos.alertas %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+    {% else %}<p class="mia-nota">El productor aún no ha creado el plan nutricional de esta finca. Puede recomendarle crearlo desde «Recomendaciones».</p>{% endif %}
+  </section>
+
+  <!-- Recomendaciones -->
+  <section class="plan-section" id="recomendaciones">
+    <div class="section-heading"><div><span class="eyebrow">AL PRODUCTOR</span><h2>Recomendaciones</h2></div></div>
+    <div class="ficha-dos">
+      <form class="viz-card ficha-form" method="post">{% csrf_token %}<input type="hidden" name="accion" value="recomendacion">
+        <header class="viz-head"><div><span class="eyebrow">NUEVA</span><h3>Emitir recomendación</h3></div></header>
+        <div class="ficha-campos">{{ rec_form.non_field_errors }}
+          <div class="campo-ancho"><label for="{{ rec_form.titulo.id_for_label }}">{{ rec_form.titulo.label }}</label>{{ rec_form.titulo }}{{ rec_form.titulo.errors }}</div>
+          <div><label for="{{ rec_form.tipo.id_for_label }}">Tipo</label>{{ rec_form.tipo }}</div>
+          <div><label for="{{ rec_form.prioridad.id_for_label }}">Prioridad</label>{{ rec_form.prioridad }}</div>
+          <div><label for="{{ rec_form.lote.id_for_label }}">Lote</label>{{ rec_form.lote }}</div>
+          <div><label for="{{ rec_form.fecha_limite.id_for_label }}">{{ rec_form.fecha_limite.label }}</label>{{ rec_form.fecha_limite }}</div>
+          <div class="campo-ancho"><label for="{{ rec_form.detalle.id_for_label }}">{{ rec_form.detalle.label }}</label>{{ rec_form.detalle }}</div>
+          <div><label for="{{ rec_form.diagnostico.id_for_label }}">{{ rec_form.diagnostico.label }}</label>{{ rec_form.diagnostico }}</div>
+          <div><label for="{{ rec_form.analisis.id_for_label }}">{{ rec_form.analisis.label }}</label>{{ rec_form.analisis }}</div>
+        </div>
+        <button class="button" type="submit">Enviar al productor</button>
+      </form>
+      <div>{% include 'diagnostico/_recomendaciones.html' with lista=recomendaciones vista='agronomo' %}</div>
+    </div>
+  </section>
+
+  <!-- Visitas -->
+  <section class="plan-section" id="visitas">
+    <div class="section-heading"><div><span class="eyebrow">CAMPO</span><h2>Visitas técnicas</h2></div></div>
+    <div class="ficha-dos">
+      <form class="viz-card ficha-form" method="post">{% csrf_token %}<input type="hidden" name="accion" value="visita">
+        <header class="viz-head"><div><span class="eyebrow">NUEVA</span><h3>Registrar visita</h3></div></header>
+        <div class="ficha-campos">
+          <div><label for="{{ visita_form.fecha.id_for_label }}">Fecha</label>{{ visita_form.fecha }}</div>
+          <div><label for="{{ visita_form.objetivo.id_for_label }}">Objetivo</label>{{ visita_form.objetivo }}</div>
+          <div class="campo-ancho"><span class="label-texto">{{ visita_form.lotes.label }}</span><div class="lotes-check">{{ visita_form.lotes }}</div></div>
+          <div class="campo-ancho"><label for="{{ visita_form.observaciones.id_for_label }}">Observaciones</label>{{ visita_form.observaciones }}{{ visita_form.observaciones.errors }}</div>
+        </div>
+        <button class="button" type="submit">Guardar visita</button>
+      </form>
+      <ul class="visitas">{% for v in visitas %}<li><span class="visita-fecha">{{ v.fecha|date:"d M Y" }}</span><div><strong>{{ v.objetivo|default:"Visita técnica" }}</strong>
+        <small>{{ v.agronomo.perfil.nombre_visible|default:v.agronomo.username }}{% if v.lotes.all %} · {% for l in v.lotes.all %}{{ l.codigo }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</small><p>{{ v.observaciones|linebreaksbr }}</p></div></li>
+        {% empty %}<li class="muted">Sin visitas registradas.</li>{% endfor %}</ul>
+    </div>
+  </section>
+
+  <!-- Historia -->
+  <section class="plan-section" id="historia">
+    <div class="section-heading"><div><span class="eyebrow">TRAZABILIDAD</span><h2>Historia de la finca</h2></div></div>
+    <ol class="linea-tiempo">{% for e in linea %}<li class="lt-{{ e.tipo }}"><span class="lt-fecha">{{ e.fecha|date:"d/m/Y" }}</span><span class="lt-tipo">{% if e.tipo == 'diagnostico' %}Diagnóstico{% elif e.tipo == 'suelo' %}Suelo{% elif e.tipo == 'visita' %}Visita{% else %}Recomendación{% endif %}</span>
+      <span class="lt-texto"><b>{{ e.titulo }}</b>{% if e.lote %} · {{ e.lote.codigo }}{% endif %}{% if e.detalle %} <small>{{ e.detalle|truncatechars:110 }}</small>{% endif %}</span></li>
+      {% empty %}<li class="muted">Sin registros.</li>{% endfor %}</ol>
+  </section>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+<script src="{% static 'js/charts-theme.js' %}" defer></script>
+<script src="{% static 'js/agronomo.js' %}" defer></script>
+{% endblock %}

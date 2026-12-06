@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Qué hago hoy | Café AI{% endblock %}
+{% block content %}
+<section class="hoy">
+  <header class="hoy-cabecera">
+    <span class="hoy-fecha">{{ hoy|date:"l j \d\e F" }}</span>
+    <h1>¿Qué hago hoy?</h1>
+    <p>{% if total %}{{ total }} tarea{{ total|pluralize }} en orden de urgencia.{% else %}No hay tareas pendientes.{% endif %}</p>
+  </header>
+
+  {% if principal %}
+  <article class="hoy-principal hoy-{{ principal.urgencia }}">
+    <div class="hoy-principal-cabeza">
+      {% include 'diagnostico/_icono_tarea.html' with icono=principal.icono %}
+      <span class="hoy-etiqueta">LO MÁS URGENTE{% if principal.cuando %} · {{ principal.cuando|upper }}{% endif %}</span>
+    </div>
+    <h2>{{ principal.titulo }}</h2>
+    <p>{{ principal.detalle }}</p>
+    {% if principal.recomendacion and principal.recomendacion.detalle %}<blockquote class="hoy-cita">{{ principal.recomendacion.detalle|linebreaksbr }}</blockquote>{% endif %}
+    <div class="hoy-acciones">
+      <a class="hoy-boton" href="{{ principal.url }}">{{ principal.boton }} <span aria-hidden="true">→</span></a>
+      {% if principal.recomendacion %}
+      <form method="post" action="{% url 'recomendacion' principal.recomendacion.pk %}">{% csrf_token %}
+        <input type="hidden" name="estado" value="hecha"><input type="hidden" name="volver" value="{% url 'hoy' %}">
+        <button class="hoy-boton hoy-boton-hecho" type="submit">✓ Ya la hice</button></form>
+      {% endif %}
+    </div>
+  </article>
+  {% else %}
+  <article class="hoy-principal hoy-al-dia">
+    <svg class="tarea-icono" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="m10.5 16.5 3.8 3.8 7.4-8"/></svg>
+    <h2>Todo al día</h2>
+    <p>No hay revisiones, fertilizaciones ni recomendaciones pendientes para los próximos días.</p>
+    <div class="hoy-acciones"><a class="hoy-boton" href="{% url 'subir' %}">Analizar una hoja <span aria-hidden="true">→</span></a></div>
+  </article>
+  {% endif %}
+
+  {% if siguientes %}
+  <h2 class="hoy-subtitulo">Después</h2>
+  <ul class="hoy-lista">
+    {% for t in siguientes %}
+    <li><a class="hoy-fila hoy-{{ t.urgencia }}" href="{{ t.url }}">
+      {% include 'diagnostico/_icono_tarea.html' with icono=t.icono %}
+      <span><strong>{{ t.titulo }}</strong><small>{% if t.cuando %}{{ t.cuando }} · {% endif %}{{ t.detalle }}</small></span>
+      <i aria-hidden="true">→</i></a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <a class="hoy-secundario" href="{% url 'subir' %}">📷 Analizar otra hoja</a>
+</section>
+{% endblock %}

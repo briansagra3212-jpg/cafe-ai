@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% load static agro %}
+{% block title %}{{ d.deficiencia|etiqueta }} · Validación | Café AI{% endblock %}
+{% block content %}
+<section class="narrow ficha-diag">
+  <a class="back-link" href="{% url 'agronomo_finca' d.finca.pk %}#diagnosticos">← {{ d.finca.nombre }}</a>
+  <div class="page-heading heading-row"><div><span class="eyebrow">DIAGNÓSTICO DE LA IA · {{ d.creado_en|date:"d/m/Y H:i" }}{% if d.lote %} · {{ d.lote.etiqueta|upper }}{% endif %}</span><h1>{{ d.deficiencia|etiqueta }}</h1>
+    <p>{{ d.titulo }} · {{ d.get_modelo_display }} · confianza {{ d.confianza|floatformat:1 }} %{% if d.nivel_confianza %} (nivel {{ d.nivel_confianza }}){% endif %}{% if d.segunda_opcion %} · segunda opción: {{ d.segunda_opcion|lower }}{% endif %}</p></div>
+    {% if d.validacion %}<span class="valid valid-{{ d.validacion.estado }} valid-grande">{{ d.validacion.estado|capfirst }} por {{ d.validacion.nombre }}</span>{% endif %}</div>
+
+  <div class="ficha-dos">
+    <div class="ficha-diag-fotos">
+      {% if d.foto %}<figure class="viz-card explica-mapa" data-mapa-calor>
+        <div class="explica-lienzo">
+          <img class="explica-base" data-src="{% url 'mapa_calor' d.pk %}?capa=base" alt="Encuadre analizado" data-mapa-base hidden>
+          <img class="explica-calor" src="{% url 'mapa_calor' d.pk %}" alt="Mapa de calor Grad-CAM" loading="lazy" data-mapa-img>
+          <span class="explica-cargando" data-mapa-estado>Calculando el mapa de calor…</span>
+        </div>
+        <figcaption><label class="explica-control">Original <input type="range" min="0" max="100" value="100" data-mapa-rango aria-label="Mezcla entre la foto y el mapa de calor"> Mapa de calor</label></figcaption>
+      </figure>{% endif %}
+      {% if muestras %}<div class="muestra-hojas-mini">{% for m in muestras %}<figure><img src="{{ m.foto.url }}" alt="Hoja {{ m.orden }}" loading="lazy"><figcaption>Hoja {{ m.orden }} · {{ m.deficiencia|etiqueta }} · {{ m.confianza|floatformat:0 }} %</figcaption></figure>{% endfor %}</div>{% endif %}
+      <div class="viz-card">
+        <header class="viz-head"><div><span class="eyebrow">SALIDA DEL MODELO</span><h3>Probabilidad por clase</h3></div></header>
+        <ul class="prob-barras">{% for nombre, p in probabilidades %}<li><span>{{ nombre }}</span><b style="--w:{{ p|floatformat:0 }}%"></b><em>{{ p|floatformat:1 }} %</em></li>{% endfor %}</ul>
+      </div>
+    </div>
+
+    <div class="ficha-diag-lado">
+      <form class="viz-card ficha-form validacion-form" method="post">{% csrf_token %}
+        <header class="viz-head"><div><span class="eyebrow">CRITERIO PROFESIONAL</span><h3>Validar el diagnóstico</h3></div></header>
+        <div class="ficha-texto">
+          <fieldset class="valid-opciones">{% for o in form.estado %}<label>{{ o.tag }} {{ o.choice_label }}</label>{% endfor %}</fieldset>
+          <div class="valid-clase"><label for="{{ form.clase.id_for_label }}">{{ form.clase.label }}</label>{{ form.clase }}{{ form.clase.errors }}</div>
+          <label for="{{ form.nota.id_for_label }}">{{ form.nota.label }}</label>{{ form.nota }}
+          <p class="field-hint">La validación queda registrada con su nombre{% if perfil_usuario.matricula %} y matrícula {{ perfil_usuario.matricula }}{% endif %}; el productor la ve en su diagnóstico. Las correcciones sirven para reentrenar el modelo.</p>
+          <button class="button" type="submit">Guardar validación</button>
+        </div>
+      </form>
+
+      <div class="viz-card">
+        <header class="viz-head"><div><span class="eyebrow">CONTEXTO DE CAMPO</span><h3>Verificación del productor y suelo</h3></div></header>
+        <dl class="ficha-dl">
+          <div><dt>Severidad (Cenicafé)</dt><dd>{{ plan.severidad.nivel }}</dd></div>
+          <div><dt>Prioridad</dt><dd>{{ plan.prioridad.nivel }}</dd></div>
+          <div><dt>Respuestas de verificación</dt><dd>{% if d.verificacion %}{{ d.verificacion|length }} registradas{% else %}Sin responder{% endif %}</dd></div>
+          <div><dt>Suelo del lote</dt><dd>{% if suelo %}{{ suelo.analisis.fecha|date:"d/m/Y" }} · {% for f in suelo.filas|slice:":6" %}{{ f.nombre }} <span class="nivel nivel-{{ f.nivel }}">{{ f.nivel }}</span>{% if not forloop.last %} · {% endif %}{% endfor %}{% else %}Sin análisis{% endif %}</dd></div>
+          <div><dt>Seguimiento</dt><dd>{{ seguimientos|length }} foto{{ seguimientos|length|pluralize }} · {{ aplicaciones|length }} aplicacion{{ aplicaciones|length|pluralize:"es" }}</dd></div>
+          <div><dt>Imagen (SHA-256)</dt><dd class="mono">{{ traza.imagen_sha256|truncatechars:24 }}</dd></div>
+        </dl>
+      </div>
+
+      <form class="viz-card ficha-form" method="post" action="{% url 'agronomo_finca' d.finca.pk %}">{% csrf_token %}<input type="hidden" name="accion" value="recomendacion">
+        <header class="viz-head"><div><span class="eyebrow">AL PRODUCTOR</span><h3>Recomendar a partir de este diagnóstico</h3></div></header>
+        <div class="ficha-campos">
+          <div class="campo-ancho"><label for="{{ rec_form.titulo.id_for_label }}">{{ rec_form.titulo.label }}</label>{{ rec_form.titulo }}</div>
+          <div><label for="{{ rec_form.prioridad.id_for_label }}">Prioridad</label>{{ rec_form.prioridad }}</div>
+          <div><label for="{{ rec_form.fecha_limite.id_for_label }}">{{ rec_form.fecha_limite.label }}</label>{{ rec_form.fecha_limite }}</div>
+          <div class="campo-ancho"><label for="{{ rec_form.detalle.id_for_label }}">{{ rec_form.detalle.label }}</label>{{ rec_form.detalle }}</div>
+          <div hidden>{{ rec_form.tipo }}{{ rec_form.lote }}{{ rec_form.diagnostico }}{{ rec_form.analisis }}</div>
+        </div>
+        <button class="button button-outline" type="submit">Enviar recomendación</button>
+      </form>
+      {% if recomendaciones %}<div>{% include 'diagnostico/_recomendaciones.html' with lista=recomendaciones vista='agronomo' %}</div>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/explicacion.js' %}" defer></script><script src="{% static 'js/agronomo.js' %}" defer></script>{% endblock %}
