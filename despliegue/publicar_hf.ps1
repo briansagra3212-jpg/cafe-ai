@@ -23,4 +23,5 @@ git commit -m "Despliegue Cafe AI" | Out-Null
 $tok = Read-Host "Token de Hugging Face (write)" -AsSecureString
 $t = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($tok))
 git push --force "https://${Usuario}:${t}@huggingface.co/spaces/$Usuario/$Space" main
+if ($LASTEXITCODE -ne 0) { Write-Host "FALLO la subida: revisa que el Space exista (SDK Docker) y que el token sea Write." -ForegroundColor Red; exit 1 }
 Write-Host "Listo. Abre https://$($Usuario.ToLower())-$Space.hf.space (la primera construccion tarda ~10 min)."
