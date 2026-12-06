@@ -52,3 +52,11 @@ def restar(a, b):
         return (a or 0) - (b or 0)
     except TypeError:
         return None
+
+
+@register.filter
+def etiqueta(deficiencia):
+    """Nombre en español aunque el diagnóstico antiguo haya guardado la clave en inglés («nitrogen-N»)."""
+    from ..agronomia import clave_de
+    from ..inference import DISPLAY_LABELS
+    return DISPLAY_LABELS.get(clave_de(deficiencia), deficiencia)

@@ -24,7 +24,7 @@ def _lista(nombre, defecto=""):
     return [x.strip() for x in os.environ.get(nombre, defecto).split(",") if x.strip()]
 
 
-PRUEBAS = "test" in sys.argv
+PRUEBAS = "test" in sys.argv or "auditar" in sys.argv
 
 # ---------------------------------------------------------------------------
 # Seguridad básica (ver «Seguridad» en el README)
@@ -86,6 +86,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "diagnostico.contexto.rol",
                 "diagnostico.seguridad.contexto_csp",
             ],
         },

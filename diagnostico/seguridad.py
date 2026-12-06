@@ -187,6 +187,12 @@ def servir_media(request, ruta):
                  or DiagnosticoHoja.objects.filter(foto=ruta_limpia, usuario=u).exists()
                  or SeguimientoFoto.objects.filter(foto=ruta_limpia, diagnostico__usuario=u).exists()
                  or FotoMuestra.objects.filter(foto=ruta_limpia, diagnostico__usuario=u).exists()
+                 # Agrónomo asesor de la finca: ve las fotos de sus diagnósticos (solo lectura)
+                 or DiagnosticoHoja.objects.filter(foto=ruta_limpia, finca__asesorias__agronomo=u, finca__asesorias__activa=True).exists()
+                 or SeguimientoFoto.objects.filter(foto=ruta_limpia, diagnostico__finca__asesorias__agronomo=u,
+                                                   diagnostico__finca__asesorias__activa=True).exists()
+                 or FotoMuestra.objects.filter(foto=ruta_limpia, diagnostico__finca__asesorias__agronomo=u,
+                                               diagnostico__finca__asesorias__activa=True).exists()
                  or Finca.objects.filter(foto=ruta_limpia, usuario=u).exists())
         if not dueño:
             registro.warning("acceso a media denegado usuario=%s ruta=%s", u.pk, ruta_limpia[:100])
