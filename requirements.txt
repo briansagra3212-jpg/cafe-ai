@@ -5,3 +5,4 @@ torchvision>=0.18
 reportlab>=4.0
 whitenoise>=6.6,<7
 ultralytics>=8.4,<9   # IA v4 (incluye opencv-python)
+waitress>=3.0   # servidor para publicar desde Windows

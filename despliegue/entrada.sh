@@ -1,6 +1,11 @@
 #!/bin/sh
 # Arranque en Hugging Face Spaces: prepara la base de datos y lanza gunicorn.
 set -e
+# Hugging Face define SPACE_HOST (usuario-space.hf.space): se usa como dominio permitido.
+if [ -n "$SPACE_HOST" ]; then
+    export DJANGO_ALLOWED_HOSTS="${DJANGO_ALLOWED_HOSTS:-$SPACE_HOST,localhost,127.0.0.1}"
+    export DJANGO_CSRF_ORIGINS="${DJANGO_CSRF_ORIGINS:-https://$SPACE_HOST}"
+fi
 python manage.py migrate --noinput
 python manage.py collectstatic --noinput
 
