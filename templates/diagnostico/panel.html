@@ -2,13 +2,16 @@
 {% block title %}Panel | Diagnóstico Nutricional del Café{% endblock %}
 {% block content %}
 <section class="narrow dashboard carbon-dashboard"><div class="page-heading heading-row"><div><span class="eyebrow">CENTRO DE CONTROL / CAFÉ AI</span><h1>Estado del cultivo</h1><p>Resumen de diagnósticos, tratamientos y revisiones programadas.</p></div><a class="button" href="{% url 'subir' %}">+ Nueva evaluación</a></div>
+{% if asistente %}<a class="asistente-aviso" href="{% url 'bienvenida' %}"><span class="eyebrow">PRIMEROS PASOS</span><strong>Complete los 3 pasos para empezar: finca, primera foto y tareas.</strong><i aria-hidden="true">→</i></a>{% endif %}
+{% if tarea %}<a class="panel-hoy hoy-{{ tarea.urgencia }}" href="{% url 'hoy' %}">
+  {% include 'diagnostico/_icono_tarea.html' with icono=tarea.icono %}
+  <span><em>QUÉ HAGO HOY{% if tarea.cuando %} · {{ tarea.cuando|upper }}{% endif %}</em><strong>{{ tarea.titulo }}</strong><small>{{ tarea.detalle }}{% if mas_tareas %} · {{ mas_tareas }} tarea{{ mas_tareas|pluralize }} más{% endif %}</small></span>
+  <b class="panel-hoy-boton">Ver tareas <span aria-hidden="true">→</span></b></a>{% endif %}
 <nav class="inicio-movil" aria-label="Accesos rápidos">
   <a class="inicio-tarjeta inicio-principal" href="{% url 'subir' %}"><svg class="inicio-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.6"/></svg>
     <span><strong>Nueva hoja</strong><small>Tomar la foto y diagnosticar</small></span><i aria-hidden="true">→</i></a>
   <a class="inicio-tarjeta" href="{% url 'fincas' %}"><svg class="inicio-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-2.5 6 2.5 6-2.5v13L15 20l-6-2.5L3 20Z"/><path d="M9 4.5v13M15 7v13"/></svg>
     <span><strong>Mis fincas</strong><small>{% if total_fincas %}{{ total_fincas }} finca{{ total_fincas|pluralize }}{% if finca_reciente %} · {{ finca_reciente.nombre }}{% endif %}{% else %}Registrar la primera finca{% endif %}</small></span><i aria-hidden="true">→</i></a>
-  {% if proxima_accion %}<a class="inicio-tarjeta inicio-accion inicio-{{ proxima_accion.tipo }}" href="{{ proxima_accion.url }}"><svg class="inicio-icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
-    <span><em>PRÓXIMA ACCIÓN</em><strong>{{ proxima_accion.titulo }}</strong><small>{{ proxima_accion.detalle }}</small></span><i aria-hidden="true">→</i></a>{% endif %}
 </nav>
 <div class="dashboard-intro"><span class="system-badge"><i></i> MOTOR IA OPERATIVO</span><span class="mono-label">MODELO ACTIVO · {% if v4 %}IA V4 · YOLO11{% else %}EFFICIENTNET{% endif %}</span><span class="dashboard-date">ACTUALIZADO AHORA</span></div>
 <div class="metric-grid"><div class="metric-card metric-card-primary"><span>Diagnósticos totales</span><strong>{{ total }}</strong><small>Lecturas acumuladas</small><b class="metric-arrow">↗</b></div><div class="metric-card metric-green"><span>Hojas sin deficiencia</span><strong>{{ saludables }}</strong><small>Diagnóstico «planta saludable»</small><b class="metric-arrow">●</b></div><div class="metric-card"><span>En proceso</span><strong>{{ en_proceso }}</strong><small>Tratamientos activos</small><b class="metric-arrow">◌</b></div><div class="metric-card metric-red"><span>Requieren revisión</span><strong>{{ insuficientes }}</strong><small>Atención prioritaria</small><b class="metric-arrow">!</b></div><div class="metric-card metric-green"><span>Resueltos</span><strong>{{ resueltos }}</strong><small>Seguimientos cerrados</small><b class="metric-arrow">✓</b></div></div>

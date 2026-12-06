@@ -33,7 +33,7 @@
       <ul class="gauge-legend">
         <li><i class="dot dot-low"></i>Baja &lt; {{ u.media|floatformat:"-1" }} % · confirmar con análisis</li>
         <li><i class="dot dot-mid"></i>Media {{ u.media|floatformat:"-1" }}–{{ u.alta|floatformat:"-1" }} % · revisar síntomas</li>
-        <li><i class="dot dot-high"></i>Alta ≥ {{ u.alta|floatformat:"-1" }} % · diagnóstico consistente</li>
+        <li><i class="dot dot-high"></i>Alta ≥ {{ u.alta|floatformat:"-1" }} % · más fiable, confirmar igual</li>
       </ul>{% endwith %}
       <p class="viz-foot">{% if diagnostico.es_v4 %}Umbrales calibrados del modelo v4.{% else %}Umbrales de referencia del sistema para EfficientNet.{% endif %} La confianza mide qué tan seguro está el modelo, no qué tan grave es la deficiencia.</p>
     </section>

@@ -2,7 +2,7 @@
 {% block title %}Análisis de suelo · {{ finca.nombre }} | Diagnóstico Nutricional del Café{% endblock %}
 {% block content %}
 <section class="narrow">
-  <a class="back-link" href="{% url 'finca_detalle' finca.pk %}#suelo">← Volver a {{ finca.nombre }}</a>
+  <a class="back-link" href="{{ volver }}">← Volver a {{ finca.nombre }}</a>
   <div class="page-heading"><span class="eyebrow">{% if analisis %}EDITAR ANÁLISIS DE SUELO{% else %}NUEVO ANÁLISIS DE SUELO{% endif %}</span><h1>Análisis de suelo</h1>
     <p>Copia los valores del reporte de laboratorio (muestra de 0–20 cm). Todos son opcionales: con los que tengas, el plan toma de las tablas de Cenicafé la dosis de cada nutriente y calcula el encalado. Cenicafé recomienda el análisis de «fertilidad» (pH, materia orgánica, P, K, Ca, Mg, Al) más el azufre.</p></div>
   <form class="upload-panel suelo-form" method="post">{% csrf_token %}{{ form.non_field_errors }}

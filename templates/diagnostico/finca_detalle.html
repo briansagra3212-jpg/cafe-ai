@@ -137,6 +137,11 @@
   {% else %}
   {% url 'subir' as url_subir %}{% with pk_texto=finca.pk|stringformat:'s' %}{% with url_hoja=url_subir|add:'?finca='|add:pk_texto %}{% include 'diagnostico/_vacio.html' with tipo='hojas' titulo='Sin diagnósticos todavía' texto='Analice la primera hoja de esta finca para ver sus gráficas.' url=url_hoja accion='Analizar hoja' %}{% endwith %}{% endwith %}
   {% endif %}
+  {% with recs=finca.recomendaciones.all %}{% if recs %}
+  <section class="plan-section" id="recomendaciones">
+    <div class="section-heading"><div><span class="eyebrow">ASESORÍA TÉCNICA</span><h2>Recomendaciones del agrónomo</h2></div><a class="button button-small button-outline" href="{% url 'mi_asesoria' %}">Mi agrónomo</a></div>
+    {% include 'diagnostico/_recomendaciones.html' with lista=recs vista='finca' %}
+  </section>{% endif %}{% endwith %}
 </section>
 {{ graficas|json_script:"finca-graficas" }}
 {% endblock %}
