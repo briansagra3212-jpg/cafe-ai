@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.."
 DOM="${CODESPACE_NAME}-8000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 export DJANGO_ALLOWED_HOSTS="$DOM,localhost,127.0.0.1"
-export DJANGO_CSRF_ORIGINS="https://$DOM"
+export DJANGO_CSRF_ORIGINS="https://$DOM,http://localhost:8000,http://127.0.0.1:8000"
 export DJANGO_HTTPS=1 DJANGO_PROXY=1 CAFE_V4_TTA=0
 mkdir -p logs
 python manage.py migrate --noinput >> logs/codespace.log 2>&1
