@@ -175,6 +175,8 @@ LOGGING = {
         "seguridad": {"handlers": ["archivo"] + ([] if PRUEBAS else ["consola"]), "level": "INFO", "propagate": False},
         "django.request": {"handlers": ["errores"] + ([] if PRUEBAS else ["consola"]), "level": "ERROR", "propagate": False},
         "django.server": {"handlers": ["servidor"], "level": "INFO", "propagate": False},
+        # Motivo de los rechazos CSRF (origen, referer o cookie), útil detrás de proxies.
+        "django.security.csrf": {"handlers": ["consola"], "level": "WARNING", "propagate": False},
     },
 }
 
