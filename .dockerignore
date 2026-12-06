@@ -1,0 +1,13 @@
+.venv/
+.git/
+__pycache__/
+*.pyc
+db*.sqlite3
+media/
+logs/
+staticfiles/
+_respaldo_antes_de_v4/
+prueba_*
+.secret_key
+.env
+*.bat
